@@ -33,6 +33,11 @@ public final class Cards {
 
     /** One card: rounded artwork + title (+ optional subtitle and progress). */
     public static LinearLayout card(Context c, Shape shape, String image, String title, String subtitle, float progress) {
+        return card(c, shape, image, title, subtitle, progress, null);
+    }
+
+    /** @param what the channel, film or series, so a picture can be found if the provider's won't load */
+    public static LinearLayout card(Context c, Shape shape, String image, String title, String subtitle, float progress, Item what) {
         int w, h;
         switch (shape) {
             case POSTER: w = Ui.dp(c, 160); h = Ui.dp(c, 240); break;
@@ -58,8 +63,9 @@ public final class Cards {
             img.setScaleType(ImageView.ScaleType.CENTER_CROP);
         }
         art.addView(img, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        TextView ph = null;
         if (image == null && !poster(shape)) {
-            TextView ph = Ui.title(c, initials(title), 30);
+            ph = Ui.title(c, initials(title), 30);
             ph.setTextColor(Ui.TEXT3);
             ph.setGravity(Gravity.CENTER);
             art.addView(ph, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -73,7 +79,7 @@ public final class Cards {
         card.addView(art, new LinearLayout.LayoutParams(w, h));
         final FrameLayout artF = art;
         final String imageF = image;
-        ImageLoader.load(img, image, poster(shape) ? 360 : 480, poster(shape) ? 540 : 270);
+        ImageLoader.load(img, image, what, poster(shape) ? 360 : 480, poster(shape) ? 540 : 270, ph);
 
         final TextView t = Ui.oneLine(Ui.medium(c, title, 16, Ui.TEXT2));
         t.setPadding(Ui.dp(c, 2), Ui.dp(c, 12), 0, 0);
@@ -156,7 +162,7 @@ public final class Cards {
                 box.addView(row);
             }
             final Item it = items.get(i);
-            LinearLayout card = card(c, shape, it.icon, it.name, null, 0);
+            LinearLayout card = card(c, shape, it.icon, it.name, null, 0, it);
             if (prefs != null && prefs.isWatched(it)) markWatched(card);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.rightMargin = gap;
@@ -227,7 +233,7 @@ public final class Cards {
                     sub = dur > 0 ? SeriesActivity.fmt(Math.max(0, dur - pos)) + " left" : null;
                 }
             }
-            LinearLayout card = card(c, shape, img, it.name, sub, progress);
+            LinearLayout card = card(c, shape, img, it.name, sub, progress, it);
             card.setTag(it); // Home's previews know what it is
             if (prefs != null && prefs.isWatched(it)) markWatched(card);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

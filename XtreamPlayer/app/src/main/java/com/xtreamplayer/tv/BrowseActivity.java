@@ -812,7 +812,7 @@ public class BrowseActivity extends Activity implements TopBar.Reselect {
         infoDesc.setText("");
         infoNext.setText("");
         infoProgress.removeAllViews();
-        ImageLoader.load(infoLogo, it.icon, 400, 240);
+        ImageLoader.load(infoLogo, it.icon, it, 400, 240);
         if (previewItem != it) {
             stopPreview();
             if (content.hasFocus()) schedulePreview();
@@ -1210,7 +1210,7 @@ public class BrowseActivity extends Activity implements TopBar.Reselect {
                 Ambient.tint(BrowseActivity.this, ch.icon);
                 boolean alreadyPlaying = previewItem != null && previewItem.key().equals(ch.key());
                 if (!alreadyPlaying) { // same channel as the list: carry on without restarting
-                    ImageLoader.load(infoLogo, ch.icon, 400, 240);
+                    ImageLoader.load(infoLogo, ch.icon, ch, 400, 240);
                     stopPreview();
                     schedulePreview();
                 }

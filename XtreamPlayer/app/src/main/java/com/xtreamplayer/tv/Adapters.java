@@ -112,14 +112,17 @@ public final class Adapters {
             paint();
         }
 
-        public void bind(String n, String icon, String t, String s, String tr) {
+        public void bind(String n, String icon, String t, String s, String tr) { bind(n, icon, t, s, tr, null); }
+
+        /** @param what the channel, so a logo can be found if the provider's won't load */
+        public void bind(String n, String icon, String t, String s, String tr, Item what) {
             num.setText(n == null ? "" : n);
             title.setText(t == null ? "" : t);
             sub.setText(s == null ? "" : s);
             sub.setVisibility(s == null || s.isEmpty() ? GONE : VISIBLE);
             trail.setText(tr == null ? "" : tr);
             trail.setVisibility(tr == null || tr.isEmpty() ? GONE : VISIBLE);
-            if (logoBox.getParent() != null) ImageLoader.load(logo, icon, 144, 88);
+            if (logoBox.getParent() != null) ImageLoader.load(logo, icon, what, 144, 88);
         }
 
         /** Whether the active row (the playing channel) keeps a soft background; categories don't. */
@@ -282,7 +285,7 @@ public final class Adapters {
             Item it = getItem(pos);
             String trail = prefs.isFav(it) ? "♥" : null;
             if (playingId != null && playingId.equals(it.id)) trail = "▶";
-            cell.bind(it.num == null ? String.valueOf(pos + 1) : it.num, it.icon, it.name, null, trail);
+            cell.bind(it.num == null ? String.valueOf(pos + 1) : it.num, it.icon, it.name, null, trail, it);
             cell.setActive(playingId != null && playingId.equals(it.id));
             cell.setHot(isHot(pos), false);
             return cell;
@@ -307,7 +310,7 @@ public final class Adapters {
             Item it = getItem(pos);
             cell.title.setText(prefs.isFav(it) ? "♥ " + it.name : it.name);
             cell.setWatched(prefs.isWatched(it));
-            ImageLoader.load(cell.img, it.icon, 300, 450);
+            ImageLoader.load(cell.img, it.icon, it, 300, 450);
             cell.setHot(isHot(pos), false);
             return cell;
         }

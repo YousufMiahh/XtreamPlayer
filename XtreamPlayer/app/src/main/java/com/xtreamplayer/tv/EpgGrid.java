@@ -296,7 +296,7 @@ public class EpgGrid extends View {
                 src.set(0, 0, logo.getWidth(), logo.getHeight());
                 c.drawBitmap(logo, src, r, null);
             } else if (ch.icon != null) {
-                ImageLoader.prefetch(ch.icon, 144, 88, new Runnable() { public void run() { invalidate(); } });
+                ImageLoader.prefetch(getContext(), ch.icon, ch, 144, 88, new Runnable() { public void run() { invalidate(); } });
             }
             tx += lw + Ui.dp(getContext(), 12);
             text.setColor(Ui.TEXT);

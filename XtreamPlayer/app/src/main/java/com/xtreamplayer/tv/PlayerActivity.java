@@ -807,7 +807,7 @@ public class PlayerActivity extends Activity implements Engine.Listener, PlayerT
         liveTime.setText("");
         liveNext.setText("");
         liveBar.setVisibility(View.INVISIBLE);
-        ImageLoader.load(liveLogo, it.icon, 440, 248);
+        ImageLoader.load(liveLogo, it.icon, it, 440, 248);
         fade(liveBanner, true);
         Async.MAIN.removeCallbacks(hideBanner);
         Async.MAIN.postDelayed(hideBanner, 6000);

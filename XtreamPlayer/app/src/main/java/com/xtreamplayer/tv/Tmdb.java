@@ -132,6 +132,35 @@ final class Tmdb {
     }
 
     /**
+     * The title's poster (or its wide picture), for when the provider's own won't load. One small
+     * request per title, remembered on the device. Null if TMDB has none, or can't be reached.
+     */
+    static String picture(Context c, String kind, String id, boolean wide) {
+        if (id == null || id.isEmpty()) return null;
+        SharedPreferences sp = c.getSharedPreferences("tmdb_pictures", Context.MODE_PRIVATE);
+        String ck = kind + ":" + id, v = sp.getString(ck, null);
+        if (v == null) {
+            try {
+                JSONObject o = get("/" + kind + "/" + id);
+                v = (o.isNull("poster_path") ? "" : o.optString("poster_path", "")) + "|"
+                        + (o.isNull("backdrop_path") ? "" : o.optString("backdrop_path", ""));
+            } catch (Exception e) {
+                return null; // try again next time
+            }
+            sp.edit().putString(ck, v).apply();
+        }
+        return pictureUrl(v, wide);
+    }
+
+    /** "/poster.jpg|/wide.jpg" → the one asked for, or the other if it's missing. */
+    static String pictureUrl(String v, boolean wide) {
+        int bar = v.indexOf('|');
+        String poster = v.substring(0, bar), back = v.substring(bar + 1);
+        if (wide ? !back.isEmpty() : poster.isEmpty() && !back.isEmpty()) return "https://image.tmdb.org/t/p/w780" + back;
+        return poster.isEmpty() ? null : "https://image.tmdb.org/t/p/w500" + poster;
+    }
+
+    /**
      * The title's logo (the transparent artwork Netflix and Apple TV show instead of the name), as an
      * image URL, or null. English first, then one with no words; remembered per title.
      */

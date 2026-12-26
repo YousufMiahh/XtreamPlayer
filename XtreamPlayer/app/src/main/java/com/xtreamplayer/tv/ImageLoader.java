@@ -105,12 +105,16 @@ public final class ImageLoader {
     }
 
     /** Loads an image into the cache without a view, then runs done on the main thread. */
-    public static void prefetch(final String url, final int reqW, final int reqH, final Runnable done) {
+    public static void prefetch(String url, int reqW, int reqH, Runnable done) { prefetch(null, url, null, reqW, reqH, done); }
+
+    /** @param what the channel, film or series it's for: a backup is found if the picture won't load */
+    public static void prefetch(android.content.Context ctx, final String url, final Item what, final int reqW, final int reqH, final Runnable done) {
+        final android.content.Context app = ctx == null ? null : ctx.getApplicationContext();
         if (url == null || url.isEmpty() || failedRecently(url) || CACHE.get(url) != null) return;
         POOL.execute(new Runnable() {
             public void run() {
                 if (CACHE.get(url) != null) return;
-                Bitmap bm = fetch(url, reqW, reqH);
+                Bitmap bm = fetch(app, url, what, reqW, reqH);
                 if (bm == null) {
                     FAILED.put(url, System.currentTimeMillis());
                     return;
@@ -127,28 +131,42 @@ public final class ImageLoader {
      * Still blank after both goes (the network wasn't up yet, or the image server is busy): try
      * again a little later while the card is on screen, a few times, instead of staying empty.
      */
-    private static void retryLater(final ImageView view, final String url, final int reqW, final int reqH, final android.view.View fallback) {
+    private static void retryLater(final ImageView view, final String url, final Item what, final int reqW, final int reqH, final android.view.View fallback) {
         Integer n = TRIES.get(url);
         if (n != null && n >= 4) return;
         TRIES.put(url, n == null ? 1 : n + 1);
+        again(view, url, what, reqW, reqH, fallback);
+    }
+
+    private static void again(final ImageView view, final String url, final Item what, final int reqW, final int reqH, final android.view.View fallback) {
         Async.MAIN.postDelayed(new Runnable() {
             public void run() {
-                if (url.equals(view.getTag()) && view.isAttachedToWindow() && view.getDrawable() == null) load(view, url, reqW, reqH, fallback);
+                if (url.equals(view.getTag()) && view.isAttachedToWindow() && view.getDrawable() == null) load(view, url, what, reqW, reqH, fallback);
             }
         }, RETRY_MS + 1000);
     }
 
-    public static void load(final ImageView view, final String url, final int reqW, final int reqH) { load(view, url, reqW, reqH, null); }
+    public static void load(final ImageView view, final String url, final int reqW, final int reqH) { load(view, url, null, reqW, reqH, null); }
+
+    public static void load(ImageView view, String url, Item what, int reqW, int reqH) { load(view, url, what, reqW, reqH, null); }
+
+    public static void load(ImageView view, String url, int reqW, int reqH, android.view.View fallback) { load(view, url, null, reqW, reqH, fallback); }
 
     /**
+     * @param what     the channel, film or series it's for (may be null): if the provider's picture
+     *                 won't load, or it didn't give one, a backup is found (see Backup)
      * @param fallback shown until the picture arrives, and kept if it can't be loaded (e.g. the
      *                 title in place of a missing poster). Hidden once the picture is in.
      */
-    public static void load(final ImageView view, final String url, final int reqW, final int reqH, final android.view.View fallback) {
+    public static void load(final ImageView view, String address, final Item what, final int reqW, final int reqH, final android.view.View fallback) {
+        final String url = address != null && !address.isEmpty() ? address : what == null ? null : NO_ADDRESS + what.key() + (reqW > reqH ? ":wide" : "");
+        final android.content.Context app = view.getContext().getApplicationContext();
         view.setTag(url);
         if (fallback != null) fallback.setVisibility(android.view.View.VISIBLE);
-        if (url == null || url.isEmpty() || failedRecently(url)) {
+        if (url == null || failedRecently(url)) {
             view.setImageDrawable(null);
+            Integer n = url == null ? null : TRIES.get(url);
+            if (n != null && n < 4) again(view, url, what, reqW, reqH, fallback); // failed for another card: this one is tried again too
             return;
         }
         Bitmap cached = CACHE.get(url);
@@ -162,15 +180,15 @@ public final class ImageLoader {
             public void run() {
                 if (!url.equals(view.getTag())) return; // view was recycled for another row
                 Bitmap got = CACHE.get(url); // another card may have fetched it meanwhile
-                if (got == null) got = fetch(url, reqW, reqH);
+                if (got == null) got = fetch(app, url, what, reqW, reqH);
                 if (got == null) {
                     try { Thread.sleep(1200); } catch (InterruptedException ignored) { }
                     if (!url.equals(view.getTag())) return;
-                    got = fetch(url, reqW, reqH); // one more go: often just a blip
+                    got = fetch(app, url, what, reqW, reqH); // one more go: often just a blip
                 }
                 if (got == null) {
                     FAILED.put(url, System.currentTimeMillis());
-                    retryLater(view, url, reqW, reqH, fallback);
+                    retryLater(view, url, what, reqW, reqH, fallback);
                     return;
                 }
                 final Bitmap bm = got;
@@ -184,6 +202,55 @@ public final class ImageLoader {
                 });
             }
         });
+    }
+
+    /** Stands in for the address of a picture the provider didn't give: straight to the backup. */
+    private static final String NO_ADDRESS = "backup:";
+
+    /** The provider's picture, or the backup for `what` if it won't load. */
+    private static Bitmap fetch(android.content.Context app, String url, Item what, int reqW, int reqH) {
+        boolean none = url.startsWith(NO_ADDRESS);
+        boolean down = !none && what != null && app != null && down(url);
+        Bitmap b = none || down ? null : fetch(url, reqW, reqH);
+        if (!none && !down) answered(url, b != null);
+        if (b == null && what != null && app != null) {
+            String other = null;
+            try { other = Backup.url(app, what, reqW > reqH); } catch (Exception ignored) {}
+            if (other != null) b = fetch(other, reqW, reqH);
+            if (b != null) backups++;
+        }
+        if (b == null && down) { // no backup for this one: ask the provider after all
+            b = fetch(url, reqW, reqH);
+            answered(url, b != null);
+        }
+        return b;
+    }
+
+    // A picture server that keeps failing isn't waited for: backups come first for ten minutes, then it's tried again.
+    private static final int DOWN_AFTER = 5;
+    private static final long DOWN_MS = 10 * 60_000L;
+    private static final java.util.Map<String, long[]> TROUBLE = new java.util.HashMap<>(); // host → {failures in a row, when last}
+    private static volatile int backups;
+
+    private static String host(String url) {
+        try { return new java.net.URL(url).getHost(); } catch (Exception e) { return url; }
+    }
+
+    static boolean down(String url) {
+        synchronized (TROUBLE) {
+            long[] t = TROUBLE.get(host(url));
+            return t != null && t[0] >= DOWN_AFTER && System.currentTimeMillis() - t[1] < DOWN_MS;
+        }
+    }
+
+    static void answered(String url, boolean ok) {
+        synchronized (TROUBLE) {
+            if (ok) { TROUBLE.remove(host(url)); return; }
+            long[] t = TROUBLE.get(host(url));
+            if (t == null) TROUBLE.put(host(url), t = new long[2]);
+            t[0]++;
+            t[1] = System.currentTimeMillis();
+        }
     }
 
     private static Bitmap fetch(String url, int reqW, int reqH) {
@@ -294,6 +361,7 @@ public final class ImageLoader {
     /** "312 loaded, 0 failed", plus the last problem if there was one. */
     public static String report() {
         String s = loaded + " loaded, " + failed + " failed";
+        if (backups > 0) s += ", " + backups + " from the backup (TMDB, channel logos)";
         String w = ways();
         if (!w.isEmpty()) s += ". Asked differently: " + w;
         if (lastProblem == null) return s;
