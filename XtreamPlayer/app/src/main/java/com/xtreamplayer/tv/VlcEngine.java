@@ -88,6 +88,12 @@ public class VlcEngine implements Engine {
     private boolean attached;
 
     private void attach() {
+        // VLC lets go of its view by itself when the view leaves the window (Home moves the preview
+        // from card to card): without attaching again, everything after the first card had no picture.
+        if (attached && !mp.getVLCVout().areViewsAttached()) {
+            try { mp.detachViews(); } catch (Throwable ignored) {}
+            attached = false;
+        }
         if (attached) return;
         attached = true;
         mp.attachViews(layout, null, true, false);

@@ -30,6 +30,8 @@ public final class ImageLoader {
     private static final java.util.Map<String, Long> FAILED = Collections.synchronizedMap(new java.util.HashMap<String, Long>());
     private static final long RETRY_MS = 45_000;
     private static final ExecutorService POOL = Executors.newFixedThreadPool(6);
+    /** For the title you're on (its wide picture and logo): never queued behind a screenful of posters. */
+    private static final ExecutorService NOW = Executors.newFixedThreadPool(2);
 
     private static boolean failedRecently(String url) {
         Long t = FAILED.get(url);
@@ -111,7 +113,7 @@ public final class ImageLoader {
     public static void prefetch(android.content.Context ctx, final String url, final Item what, final int reqW, final int reqH, final Runnable done) {
         final android.content.Context app = ctx == null ? null : ctx.getApplicationContext();
         if (url == null || url.isEmpty() || failedRecently(url) || CACHE.get(url) != null) return;
-        POOL.execute(new Runnable() {
+        (what == null ? NOW : POOL).execute(new Runnable() {
             public void run() {
                 if (CACHE.get(url) != null) return;
                 Bitmap bm = fetch(app, url, what, reqW, reqH);

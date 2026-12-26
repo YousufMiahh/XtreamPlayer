@@ -98,13 +98,25 @@ final class Preview implements Engine.Listener {
 
     public void onReady() {
         // A moment for the first picture, then uncover it
+        if (playing) started++;
         if (playing && onReady != null) onReady.run();
         if (playing && cover != null) cover.animate().alpha(0f).setStartDelay(300).setDuration(500).start();
     }
 
     public void onEnded() { stop(); }
 
-    public void onError(String what, boolean behindLiveWindow) { stop(); }
+    public void onError(String what, boolean behindLiveWindow) {
+        if (playing) { failed++; lastProblem = what; }
+        stop();
+    }
+
+    // How previews are getting on (Settings › About › Previews): they fail quietly on screen
+    private static volatile int started, failed;
+    private static volatile String lastProblem;
+
+    static String report() {
+        return started + " played, " + failed + " failed" + (lastProblem == null ? "" : ". Last problem: " + lastProblem);
+    }
 
     public void onPlayingChanged(boolean p) {}
 
