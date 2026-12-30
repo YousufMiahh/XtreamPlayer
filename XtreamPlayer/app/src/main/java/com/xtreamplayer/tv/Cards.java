@@ -90,7 +90,7 @@ public final class Cards {
 
         card.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             public void onFocusChange(View v, boolean has) {
-                Ui.animateFocus(v, has, 1.08f);
+                Ui.animateFocus(v, has, v.getContext() instanceof HomeActivity ? 1f : 1.08f); // Home: they widen instead
                 artF.setForeground(has ? Ui.outline(v.getContext(), 14) : null);
                 if (has) Ambient.tint(v.getContext(), imageF);
                 t.setTextColor(has ? Ui.TEXT : Ui.TEXT2);
@@ -221,12 +221,17 @@ public final class Cards {
         sv.setClipChildren(false);
         sv.setClipToPadding(false);
         sv.setFillViewport(false);
-        LinearLayout row = new LinearLayout(c);
+        boolean home = c instanceof HomeActivity;
+        LinearLayout row = home ? new SlotRow(c) : new LinearLayout(c);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setClipChildren(false);
         row.setClipToPadding(false);
-        int vp = Ui.dp(c, 22);
-        row.setPadding(Ui.dp(c, 64), vp, Ui.dp(c, 64), vp);
+        int vp = Ui.dp(c, 22), end = Ui.dp(c, 64);
+        if (home) { // room for the last card to come to the first place too
+            int w = shape == Shape.HOME_POSTER ? 196 : shape == Shape.CHANNEL ? 220 : 300;
+            end = Math.max(end, c.getResources().getDisplayMetrics().widthPixels - Ui.dp(c, 64) - Ui.dp(c, w));
+        }
+        row.setPadding(Ui.dp(c, 64), vp, end, vp);
         for (final Item it : items) {
             String sub = null;
             String img = it.icon;
@@ -247,7 +252,7 @@ public final class Cards {
             card.setTag(it); // Home's previews know what it is
             if (prefs != null && prefs.isWatched(it)) markWatched(card);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.rightMargin = Ui.dp(c, 32);
+            lp.rightMargin = Ui.dp(c, home ? 18 : 32);
             row.addView(card, lp);
             card.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) { pick.pick(it, v); }
@@ -281,6 +286,26 @@ public final class Cards {
         info.setVisibility(View.GONE);
         box.addView(info, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return box;
+    }
+
+    /**
+     * A row on Home. The card you're on is always in the first place, so moving up or down goes to
+     * the card in the first place of that row, whatever the widths of the cards.
+     */
+    private static final class SlotRow extends LinearLayout {
+        private View last;
+        SlotRow(Context c) { super(c); }
+        @Override public void requestChildFocus(View child, View focused) {
+            last = child;
+            super.requestChildFocus(child, focused);
+        }
+        @Override public void addFocusables(java.util.ArrayList<View> views, int direction, int mode) {
+            if ((direction == View.FOCUS_UP || direction == View.FOCUS_DOWN) && !hasFocus() && getChildCount() > 0) {
+                (last != null && last.getParent() == this ? last : getChildAt(0)).addFocusables(views, direction, mode);
+                return;
+            }
+            super.addFocusables(views, direction, mode);
+        }
     }
 
     /** The details area under a card's shelf (see shelf()), or null. */

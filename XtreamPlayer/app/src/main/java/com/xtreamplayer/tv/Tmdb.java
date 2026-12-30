@@ -61,7 +61,9 @@ final class Tmdb {
     static String[] cleanName(String raw) {
         String n = raw == null ? "" : raw.trim();
         n = n.replaceFirst("^[^|]{1,8}\\|\\s*", "");                                         // "NF | ", "EN| "
-        n = n.replaceFirst("^(?:[A-Z]{2}|(?i:ENG|AMZ|DSNP|ATVP|VOD|MULTI|4K|UHD|FHD|HD))\\s*[:\\-]\\s+", ""); // "EN - ", "UK: "
+        String tagged = n;
+        n = n.replaceFirst("^(?:(?:4K|8K|UHD|FHD|HD|SD)[- ][A-Z0-9+&]{1,8}|[A-Z0-9]{1,8}\\+|TOP|OSN|AMZN|VIP)\\s+-\\s+", ""); // "4K-OSN+ - ", "D+ - ", "TOP - "
+        if (n.equals(tagged)) n = n.replaceFirst("^(?:[A-Z]{2}|(?i:ENG|AMZ|DSNP|ATVP|VOD|MULTI|4K|UHD|FHD|HD))\\s*[:\\-]\\s+", ""); // "EN - ", "UK: "
         String year = null;
         Matcher m = YEAR.matcher(n);
         if (m.find()) year = m.group(1) != null ? m.group(1) : m.group(2);
@@ -87,7 +89,8 @@ final class Tmdb {
         SharedPreferences sp = cache(c);
         if (sp.contains(ck)) {
             String v = sp.getString(ck, "");
-            return v.isEmpty() ? null : v;
+            if (v.matches("\\d+")) return v;
+            if (v.startsWith("-") && System.currentTimeMillis() - Long.parseLong(v.substring(1)) < 7L * 86400000L) return null; // not there: asked again next week
         }
         String id = null;
         try {
@@ -100,12 +103,17 @@ final class Tmdb {
             if ((r == null || r.length() == 0) && cn[1] != null) { // wrong year in the name: try without
                 r = get("/search/" + kind + "?query=" + Uri.encode(cn[0])).optJSONArray("results");
             }
+            String bare = cn[0].replaceFirst("^[A-Z0-9+&]{2,8}\\s+-\\s+", ""); // a provider's tag we don't know: "XYZ - Name"
+            if ((r == null || r.length() == 0) && !bare.equals(cn[0]) && !bare.isEmpty()) {
+                r = get("/search/" + kind + "?query=" + Uri.encode(bare)
+                        + (cn[1] == null ? "" : (TV.equals(kind) ? "&first_air_date_year=" : "&year=") + cn[1])).optJSONArray("results");
+            }
             if (r != null && r.length() > 0) id = String.valueOf(r.getJSONObject(0).optLong("id"));
         } catch (Exception e) {
             FAILED.set(true);
             return null; // offline: try again next time
         }
-        sp.edit().putString(ck, id == null ? "" : id).apply();
+        sp.edit().putString(ck, id == null ? "-" + System.currentTimeMillis() : id).apply();
         return id;
     }
 
@@ -190,6 +198,44 @@ final class Tmdb {
             for (String x : p) b.append(b.length() == 0 ? "" : "  ·  ").append(x);
             return b.toString();
         }
+    }
+
+    /**
+     * The details for a card, from TMDB, or from the provider when TMDB doesn't know the title (or
+     * has no summary for it). Always something: at the least "Film · 2022".
+     */
+    static Details about(Context c, XtreamApi api, Item it) {
+        boolean film = Item.MOVIE.equals(it.type), ep = Item.EPISODE.equals(it.type);
+        String kind = film ? MOVIE : TV, name = ep && it.parentName != null ? it.parentName : it.name;
+        Details d = details(c, kind, findId(c, kind, name, it.tmdb));
+        if (d == null && it.tmdb != null) d = details(c, kind, findId(c, kind, name, null)); // the provider's id was wrong
+        if (d != null && d.overview != null) return d;
+        String own = ep ? it.parentId : it.id, ck = "own:" + kind + ":" + own;
+        synchronized (DETAILS) { if (DETAILS.containsKey(ck)) return DETAILS.get(ck); }
+        JSONObject info = null;
+        try {
+            JSONObject r = film ? api.vodInfo(own) : api.seriesInfo(own);
+            info = r.optJSONObject("info");
+            if (d == null && info != null) d = details(c, kind, MovieActivity.str(info, "tmdb_id", MovieActivity.str(info, "tmdb", null)));
+        } catch (Exception ignored) { // the provider can't be reached: what the name says
+        }
+        Details o = new Details();
+        if (d != null) {
+            o.logo = d.logo; o.backdrop = d.backdrop; o.overview = d.overview; o.year = d.year;
+            o.runtime = d.runtime; o.cert = d.cert; o.seasons = d.seasons; o.genres.addAll(d.genres);
+        }
+        if (o.year == null) o.year = cleanName(name)[1];
+        if (info != null) {
+            if (o.overview == null) o.overview = nn(MovieActivity.str(info, "plot", MovieActivity.str(info, "description", "")).trim());
+            String date = MovieActivity.str(info, "releasedate", MovieActivity.str(info, "releaseDate", MovieActivity.str(info, "release_date", "")));
+            if (o.year == null && date.matches("(?:19|20)\\d{2}.*")) o.year = date.substring(0, 4);
+            String genre = MovieActivity.str(info, "genre", "").split("[,/|]")[0].trim();
+            if (o.genres.isEmpty() && !genre.isEmpty()) o.genres.add(genre);
+            int mins = info.optInt("duration_secs", 0) / 60;
+            if (film && o.runtime == null && mins > 0) o.runtime = mins >= 60 ? (mins / 60) + "h " + (mins % 60) + "m" : mins + "m";
+            synchronized (DETAILS) { DETAILS.put(ck, o); }
+        }
+        return o;
     }
 
     private static final java.util.Map<String, Details> DETAILS = new java.util.HashMap<>();

@@ -113,6 +113,7 @@ public class HomeActivity extends Activity {
     public void onWindowFocusChanged(boolean has) {
         super.onWindowFocusChanged(has);
         if (has && getCurrentFocus() == null) focusFirstCard();
+        if (has && peek != null) peek.wake();
     }
 
     @Override

@@ -56,6 +56,12 @@ final class HomePeek {
 
     void resume() { active = true; }
 
+    /** Home is on screen: the card that already has the focus (just opened, or back from a film) widens too. */
+    void wake() {
+        View f = a.getCurrentFocus();
+        if (active && card == null && f != null && f.getTag() instanceof Item) focusMoved(f);
+    }
+
     void release() {
         collapse(false);
         preview.release();
@@ -214,7 +220,6 @@ final class HomePeek {
         if (it == null) return;
         final FrameLayout art = (FrameLayout) c.getChildAt(0);
         final boolean film = Item.MOVIE.equals(it.type);
-        final String name = Item.EPISODE.equals(it.type) && it.parentName != null ? it.parentName : it.name;
         backdrop = new android.widget.ImageView(a);
         backdrop.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
         backdrop.setAlpha(0f);
@@ -236,14 +241,12 @@ final class HomePeek {
         final FrameLayout layer = logoLayer;
         Async.run(new Async.Work<Tmdb.Details>() {
             public Tmdb.Details run() {
-                String kind = film ? Tmdb.MOVIE : Tmdb.TV;
-                String id = Tmdb.findId(a, kind, name, it.tmdb);
-                return id == null ? null : Tmdb.details(a, kind, id);
+                return card != c ? null : Tmdb.about(a, api, it); // moved on already: nothing to look up
             }
         }, new Async.Done<Tmdb.Details>() {
             public void done(Tmdb.Details d, Exception e) {
                 if (card != c || backdrop != back) return;
-                if (d == null) { // nothing known about this one: not the last one's details
+                if (d == null) { // not the last one's details
                     LinearLayout box = Cards.infoBox(c);
                     if (box != null) { box.removeAllViews(); box.setVisibility(View.GONE); }
                     return;
@@ -259,16 +262,6 @@ final class HomePeek {
     }
 
     private LinearLayout shownInfo;
-    private static final int PANE_W = 700;
-
-    /** The details sit under the card they're about (and never off the side of the screen). */
-    private void placePane(LinearLayout c) {
-        LinearLayout box = Cards.infoBox(c);
-        if (box == null || box.getChildCount() == 0 || !(((View) c.getParent()).getParent() instanceof android.widget.HorizontalScrollView)) return;
-        int edge = Ui.dp(a, 64), scrolled = ((View) ((View) c.getParent()).getParent()).getScrollX();
-        int room = page.getWidth() - 2 * edge - Ui.dp(a, PANE_W);
-        box.getChildAt(0).setTranslationX(Math.max(0, Math.min(room, c.getLeft() - scrolled - edge)));
-    }
 
     // "● Preview" and, when it's muted, a crossed-out speaker, over the card while it plays
     private FrameLayout chips;
@@ -314,10 +307,6 @@ final class HomePeek {
         LinearLayout box = Cards.infoBox(c);
         if (box == null) return;
         box.removeAllViews();
-        LinearLayout pane = new LinearLayout(a);
-        pane.setOrientation(LinearLayout.VERTICAL);
-        pane.setBackground(Ui.glass(a, 18));
-        pane.setPadding(Ui.dp(a, 20), Ui.dp(a, 15), Ui.dp(a, 20), Ui.dp(a, 16));
         LinearLayout meta = new LinearLayout(a);
         meta.setGravity(android.view.Gravity.CENTER_VERTICAL);
         android.widget.TextView line = Ui.oneLine(Ui.medium(a, d.line(series), 17, Ui.TEXT));
@@ -330,15 +319,13 @@ final class HomePeek {
             bl.leftMargin = Ui.dp(a, 12);
             meta.addView(badge, bl);
         }
-        pane.addView(meta);
+        box.addView(meta);
         if (d.overview != null) {
-            android.widget.TextView sum = Ui.lines(Ui.text(a, d.overview, 17, Ui.TEXT2), 2);
+            android.widget.TextView sum = Ui.lines(Ui.text(a, d.overview, 17, Ui.TEXT), 3);
             sum.setPadding(0, Ui.dp(a, 6), 0, 0);
             sum.setLineSpacing(0, 1.15f);
-            pane.addView(sum, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            box.addView(sum, new LinearLayout.LayoutParams(Ui.dp(a, 760), ViewGroup.LayoutParams.WRAP_CONTENT));
         }
-        box.addView(pane, new LinearLayout.LayoutParams(Ui.dp(a, PANE_W), ViewGroup.LayoutParams.WRAP_CONTENT));
-        placePane(c);
         if (shownInfo != null && shownInfo != box) shownInfo.setVisibility(View.GONE);
         shownInfo = box;
         box.setAlpha(0f);
@@ -355,7 +342,7 @@ final class HomePeek {
         if (box == null) return;
         if (box.getVisibility() == View.GONE) {
             box.removeAllViews();
-            box.setMinimumHeight(Ui.dp(a, 128)); // the pane: a line of facts and two of summary
+            box.setMinimumHeight(Ui.dp(a, 116)); // a line of facts and three of summary
             box.setVisibility(View.INVISIBLE);
             shownInfo = box;
         }
@@ -384,7 +371,9 @@ final class HomePeek {
                 stopPageScroll();
                 if (pulledUp > 0) page.scrollTo(0, Math.max(0, page.getScrollY() - pulledUp));
                 pulledUp = 0;
-                slideTo(scrollFor(page.getScrollY(), page.getHeight(), r.top, r.bottom + Ui.dp(a, 16), page.getChildAt(0).getHeight()));
+                // Like Netflix: the row you're on is always in the same place, at the top; the first one keeps the bar above it
+                int top = r.top < Ui.dp(a, 200) ? 0 : r.top - Ui.dp(a, 12);
+                slideTo(Math.max(0, Math.min(top, page.getChildAt(0).getHeight() - page.getHeight())));
             }
         });
     }
@@ -396,27 +385,29 @@ final class HomePeek {
     }
 
     /**
-     * Along the row: while a card widens (and the one before it shrinks) the row slides so all of it
-     * shows, with the page's margin beside it. Worked out each frame from where things really are.
+     * Along the row, like Netflix: the row slides so the card you're on is always in the first place,
+     * with a sliver of the one before it at the side of the screen. Worked out each frame from where
+     * things really are, as that card widens and the one before it shrinks.
      */
     private void follow(final LinearLayout c) {
         if (!(c.getParent() instanceof View) || !(((View) c.getParent()).getParent() instanceof android.widget.HorizontalScrollView)) return;
         final android.widget.HorizontalScrollView row = (android.widget.HorizontalScrollView) ((View) c.getParent()).getParent();
-        final long began = android.os.SystemClock.uptimeMillis(), ms = Ui.ANIM_MS + 60;
+        final long began = android.os.SystemClock.uptimeMillis();
+        final long ms = row.getTag() == null ? 1 : Ui.ANIM_MS + 60; // a row just rebuilt goes straight back to its place
         final int m = Ui.dp(a, 64);
+        row.setTag(c); // the latest card wins; leaving the row part way lets it finish
         row.smoothScrollBy(0, 0); // its own scroll stops here (twice: see stopPageScroll)
         row.smoothScrollBy(0, 0);
         final int from = row.getScrollX();
         page.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
             public boolean onPreDraw() {
-                float t = (android.os.SystemClock.uptimeMillis() - began) / (float) ms;
-                boolean here = c.isFocused() && (card == c || card == null) && row.isAttachedToWindow();
+                long gone = android.os.SystemClock.uptimeMillis() - began;
+                boolean here = row.getTag() == c && row.isAttachedToWindow();
                 if (here) {
-                    int to = scrollFor(from, row.getWidth(), c.getLeft() - m, c.getRight() + m, row.getChildAt(0).getWidth());
-                    row.scrollTo(Math.round(from + (to - from) * Ui.EASE.getInterpolation(Math.min(1f, t))), 0);
-                    placePane(c);
+                    int to = Math.max(0, c.getLeft() - m);
+                    row.scrollTo(Math.round(from + (to - from) * Ui.EASE.getInterpolation(Math.min(1f, gone / (float) ms))), 0);
                 }
-                if (!here || t > 1.3f) { // a little past the end, once the last widths are laid out
+                if (!here || gone > (Ui.ANIM_MS + 60) * 1.3f) { // a little past the end, once the last widths are laid out
                     page.getViewTreeObserver().removeOnPreDrawListener(this); // the page outlives its rows
                 } else row.postInvalidateOnAnimation();
                 return true;
@@ -470,13 +461,6 @@ final class HomePeek {
         });
         scrolling = s;
         s.start();
-    }
-
-    /** Where to scroll so top..bottom shows, moving as little as possible (the bottom wins if it can't all fit). */
-    static int scrollFor(int y, int height, int top, int bottom, int content) {
-        if (top < y) y = top;
-        if (bottom > y + height) y = bottom - height;
-        return Math.max(0, Math.min(y, Math.max(0, content - height)));
     }
 
     /** Puts a picture in (now if it's already loaded) and fades `fade` in. */

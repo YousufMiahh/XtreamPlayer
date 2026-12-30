@@ -21,10 +21,12 @@ series() { go SeriesActivity "--es series '{\"type\":\"series\",\"id\":\"$1\",\"
 seed dark
 go LoginActivity "" 5; shot 00-first; sleep 30; key $D; adb shell dumpsys window | grep -i touchmode
 go HomeActivity "" 12; shot 02-home
+for n in 1 2 3 4 5; do key $R; shot 02-slide-$n; sleep 5; shot 02-stay-$n; done; key $D; sleep 2; shot 02-down; key $U; sleep 2; shot 02-up; key $L; sleep 3; shot 02-left; key $L $L $L $L; sleep 1
 key $D; sleep 2; shot 03-home-row2; key $R $R $R $R $R; sleep 2; shot 03b-home-channels
 key $D $D; sleep 2; shot 04-home-poster; sleep 6; shot 05-home-preview
 key $R $R $R; sleep 5; shot 06-home-along; key $L $L; sleep 1; shot 06b-home-left; sleep 5; shot 06c-home-left; hold; shot 08-options; key $BACK
 key $U $U $U $U $U; sleep 1; shot 07-home-tabs; fast $D; sleep 2; hold; shot 09-options-cw; key $D $D; shot 09b-options-remove; key $BACK
+go HomeActivity "" 9; shot 10-open; key $R; sleep 2; key $OK; sleep 7; shot 10-played; key $BACK; sleep 5; shot 10-return
 go BrowseActivity "--es type live"; shot 11-live-categories; key $D $D $D $D; sleep 2; key $OK; sleep 1; key $R; sleep 7; shot 12-live; key $D $D; sleep 7; shot 13-live-preview
 key $R; sleep 3; shot 14-guide; hold; shot 15-guide-details; key $BACK; key $BACK; sleep 1
 key $OK; sleep 6; shot 16-player-live; key $OK; sleep 2; shot 17-player-channels; key $BACK; hold; shot 18-player-tracks
