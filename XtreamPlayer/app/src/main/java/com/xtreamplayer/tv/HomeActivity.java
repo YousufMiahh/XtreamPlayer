@@ -68,7 +68,7 @@ public class HomeActivity extends Activity {
         scroll.addView(col);
         root.addView(scroll, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
-        peek = new HomePeek(this, prefs, api, root);
+        peek = new HomePeek(this, prefs, api, root, scroll, topBar);
 
         buildLocalRows();
         startLibrary();

@@ -25,6 +25,8 @@ final class HomePeek {
     private final Prefs prefs;
     private final XtreamApi api;
     private final Preview preview;
+    private final android.widget.ScrollView page;
+    private final View topBar;
     private LinearLayout card;     // the one that's widened (or about to)
     private int baseW;
     private FrameLayout host;
@@ -33,7 +35,9 @@ final class HomePeek {
     private final java.util.WeakHashMap<View, Integer> normalW = new java.util.WeakHashMap<>();
     private boolean active = true;
 
-    HomePeek(Activity a, Prefs prefs, XtreamApi api, View root) {
+    HomePeek(Activity a, Prefs prefs, XtreamApi api, View root, android.widget.ScrollView page, View topBar) {
+        this.page = page;
+        this.topBar = topBar;
         this.a = a;
         this.prefs = prefs;
         this.api = api;
@@ -139,7 +143,10 @@ final class HomePeek {
             shownInfo.setVisibility(View.GONE);
             shownInfo = null;
         }
-        if (!active || now == null || prefs.homePreviews() == 0) return;
+        if (!active || now == null) return;
+        if (topBar.hasFocus()) { toTop(); return; }
+        reveal(now); // every row, channels too
+        if (prefs.homePreviews() == 0) return;
         if (!(now instanceof LinearLayout) || !(now.getTag() instanceof Item)) return;
         Item it = (Item) now.getTag();
         if (!Item.MOVIE.equals(it.type) && !Item.SERIES.equals(it.type) && !Item.EPISODE.equals(it.type)) return;
@@ -265,7 +272,7 @@ final class HomePeek {
         box.setAlpha(0f);
         box.setVisibility(View.VISIBLE);
         box.animate().alpha(1f).setDuration(220).start();
-        reveal(box); // only moves if they turned out taller than the room kept for them
+        reveal(c); // only moves if they turned out taller than the room kept for them
     }
 
     // ------------------------------------------------------------ keeping the whole row on screen
@@ -280,7 +287,7 @@ final class HomePeek {
             box.setVisibility(View.INVISIBLE);
             shownInfo = box;
         }
-        reveal(box);
+        reveal(c);
     }
 
     private ValueAnimator scrolling;
@@ -293,41 +300,68 @@ final class HomePeek {
     }
 
     /** Scrolls Home, once and smoothly, so the row's title, its cards and the details under them all show. */
-    private void reveal(final LinearLayout box) {
+    private void reveal(final View c) {
+        LinearLayout box = Cards.infoBox(c);
+        if (box == null) return;
         final View shelf = (View) box.getParent();
-        View p = shelf;
-        while (p != null && !(p instanceof android.widget.ScrollView)) p = p.getParent() instanceof View ? (View) p.getParent() : null;
-        if (p == null) return;
-        final android.widget.ScrollView page = (android.widget.ScrollView) p;
-        page.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() { // laid out, not drawn yet
-            public boolean onPreDraw() {
-                page.getViewTreeObserver().removeOnPreDrawListener(this);
-                if (card == null || Cards.infoBox(card) != box) return true;
+        beforeDraw(new Runnable() {
+            public void run() {
+                if (!c.isFocused()) return;
                 Rect r = new Rect(0, 0, shelf.getWidth(), shelf.getHeight());
                 page.offsetDescendantRectToMyCoords(shelf, r);
-                // The page's own scroll to the card stops here. Twice: the first call may start a new
-                // (empty) scroll that would hold the page still; one straight after cancels it.
-                page.smoothScrollBy(0, 0);
-                page.smoothScrollBy(0, 0);
+                stopPageScroll();
                 if (pulledUp > 0) page.scrollTo(0, Math.max(0, page.getScrollY() - pulledUp));
                 pulledUp = 0;
-                int from = page.getScrollY();
-                int to = scrollFor(from, page.getHeight(), r.top, r.bottom + Ui.dp(a, 16), page.getChildAt(0).getHeight());
-                if (scrolling != null) scrolling.cancel();
-                scrolling = null;
-                if (to == from) return true;
-                ValueAnimator s = ValueAnimator.ofInt(from, to);
-                s.setDuration(Ui.ANIM_MS + 60);
-                s.setInterpolator(Ui.EASE);
-                s.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
-                    public void onAnimationUpdate(ValueAnimator v) { page.scrollTo(0, (Integer) v.getAnimatedValue()); }
-                });
-                scrolling = s;
-                s.start();
+                slideTo(scrollFor(page.getScrollY(), page.getHeight(), r.top, r.bottom + Ui.dp(a, 16), page.getChildAt(0).getHeight()));
+            }
+        });
+    }
+
+    /** On the top bar: all the way to the top, as Home first opened. */
+    private void toTop() {
+        beforeDraw(new Runnable() {
+            public void run() {
+                if (!topBar.hasFocus()) return;
+                stopPageScroll();
+                slideTo(0);
+            }
+        });
+    }
+
+    /** Runs once the rows are laid out, just before they're drawn. */
+    private void beforeDraw(final Runnable r) {
+        page.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            public boolean onPreDraw() {
+                page.getViewTreeObserver().removeOnPreDrawListener(this);
+                r.run();
                 return true;
             }
         });
         page.invalidate();
+    }
+
+    /**
+     * The page's own scroll (only as far as what has the focus) stops here. Twice: the first call may
+     * start a new (empty) scroll that would hold the page still; one straight after cancels it.
+     */
+    private void stopPageScroll() {
+        page.smoothScrollBy(0, 0);
+        page.smoothScrollBy(0, 0);
+    }
+
+    private void slideTo(int to) {
+        if (scrolling != null) scrolling.cancel();
+        scrolling = null;
+        int from = page.getScrollY();
+        if (to == from) return;
+        ValueAnimator s = ValueAnimator.ofInt(from, to);
+        s.setDuration(Ui.ANIM_MS + 60);
+        s.setInterpolator(Ui.EASE);
+        s.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            public void onAnimationUpdate(ValueAnimator v) { page.scrollTo(0, (Integer) v.getAnimatedValue()); }
+        });
+        scrolling = s;
+        s.start();
     }
 
     /** Where to scroll so top..bottom shows, moving as little as possible (the bottom wins if it can't all fit). */

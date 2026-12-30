@@ -274,9 +274,8 @@ public final class Cards {
 
     /** The details area under a card's shelf (see shelf()), or null. */
     static LinearLayout infoBox(View card) {
-        View row = card == null ? null : (View) card.getParent();
-        View sv = row == null ? null : (View) row.getParent();
-        View box = sv == null ? null : (View) sv.getParent();
+        Object box = card; // up three: the row, its scroller, the shelf (the window's root isn't a View)
+        for (int i = 0; i < 3; i++) box = box instanceof View ? ((View) box).getParent() : null;
         if (!(box instanceof LinearLayout)) return null;
         View info = ((LinearLayout) box).findViewWithTag("info");
         return info instanceof LinearLayout ? (LinearLayout) info : null;
