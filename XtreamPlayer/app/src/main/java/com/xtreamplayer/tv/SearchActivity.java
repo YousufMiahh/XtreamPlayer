@@ -60,7 +60,7 @@ public class SearchActivity extends Activity implements TopBar.Reselect {
         Ambient.install(this, Ambient.SEARCH);
         page.addView(TopBar.build(this, TopBar.SEARCH));
         LinearLayout body = new LinearLayout(this);
-        body.setClipChildren(false);
+        body.setClipChildren(true); // results scroll away under the top bar, not over it
         page.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
         int leftW = Ui.dp(this, 470);

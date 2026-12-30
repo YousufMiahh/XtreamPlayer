@@ -1,3 +1,4 @@
+- Search: results no longer slide over the menu at the top.
 - Search is much quicker: results start as you type, and their pictures come first.
 - Home moves like Netflix: the card you're on is always in the first place, with a sliver of the one before it, and the row you're on is always at the top.
 - Every film and series says what it's about under the card. Titles with tags like "TOP -" or "4K-OSN+ -" were missing theirs.
