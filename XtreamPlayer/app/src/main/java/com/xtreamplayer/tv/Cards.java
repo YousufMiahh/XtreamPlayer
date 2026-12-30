@@ -159,8 +159,16 @@ public final class Cards {
         h.setPadding(Ui.dp(c, 64), Ui.dp(c, 18), 0, Ui.dp(c, 6));
         box.addView(h);
         int cardW = shape == Shape.HOME_POSTER ? Ui.dp(c, 196) : shape == Shape.POSTER ? Ui.dp(c, 160) : shape == Shape.CHANNEL ? Ui.dp(c, 220) : Ui.dp(c, 300);
-        int gap = Ui.dp(c, 32);
-        int cols = Math.max(1, (usable + gap) / (cardW + gap));
+        int cols = Math.max(1, (usable + Ui.dp(c, 32)) / (cardW + Ui.dp(c, 32)));
+        box.setTag(cols);
+        fillGrid(box, items, shape, prefs, pick, menu);
+        return box;
+    }
+
+    /** Adds these cards to the end of a grid (whole rows at a time, except the last lot). */
+    static void fillGrid(LinearLayout box, List<Item> items, Shape shape, Prefs prefs, OnPick pick, OnMenu menu) {
+        Context c = box.getContext();
+        int cols = (Integer) box.getTag(), gap = Ui.dp(c, 32);
         LinearLayout row = null;
         for (int i = 0; i < items.size(); i++) {
             if (i % cols == 0) {
@@ -179,7 +187,6 @@ public final class Cards {
             row.addView(card, lp);
             wire(card, it, pick, menu);
         }
-        return box;
     }
 
     private static void wire(View card, final Item it, final OnPick pick, final OnMenu menu) {
@@ -232,6 +239,24 @@ public final class Cards {
             end = Math.max(end, c.getResources().getDisplayMetrics().widthPixels - Ui.dp(c, 64) - Ui.dp(c, w));
         }
         row.setPadding(Ui.dp(c, 64), vp, end, vp);
+        fillShelf(row, items, shape, prefs, pick, menu);
+        sv.addView(row);
+        box.addView(sv);
+        // Home: what the card you're on is (filled in and shown by HomePeek), like Netflix
+        LinearLayout info = new LinearLayout(c);
+        info.setOrientation(LinearLayout.VERTICAL);
+        info.setTag("info");
+        info.setPadding(Ui.dp(c, 64), 0, Ui.dp(c, 64), Ui.dp(c, 8));
+        info.setClipToPadding(false);
+        info.setVisibility(View.GONE);
+        box.addView(info, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return box;
+    }
+
+    /** Adds these cards to the end of a shelf's row. */
+    static void fillShelf(LinearLayout row, List<Item> items, Shape shape, final Prefs prefs, final OnPick pick, final OnMenu menu) {
+        Context c = row.getContext();
+        boolean home = c instanceof HomeActivity;
         for (final Item it : items) {
             String sub = null;
             String img = it.icon;
@@ -254,38 +279,8 @@ public final class Cards {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.rightMargin = Ui.dp(c, home ? 18 : 32);
             row.addView(card, lp);
-            card.setOnClickListener(new View.OnClickListener() {
-                public void onClick(View v) { pick.pick(it, v); }
-            });
-            if (menu != null) {
-                card.setOnLongClickListener(new View.OnLongClickListener() {
-                    public boolean onLongClick(View v) {
-                        menu.menu(it, v);
-                        return true;
-                    }
-                });
-                card.setOnKeyListener(new View.OnKeyListener() {
-                    public boolean onKey(View v, int code, KeyEvent e) {
-                        if (code == KeyEvent.KEYCODE_MENU && e.getAction() == KeyEvent.ACTION_DOWN) {
-                            menu.menu(it, v);
-                            return true;
-                        }
-                        return false;
-                    }
-                });
-            }
+            wire(card, it, pick, menu);
         }
-        sv.addView(row);
-        box.addView(sv);
-        // Home: what the card you're on is (filled in and shown by HomePeek), like Netflix
-        LinearLayout info = new LinearLayout(c);
-        info.setOrientation(LinearLayout.VERTICAL);
-        info.setTag("info");
-        info.setPadding(Ui.dp(c, 64), 0, Ui.dp(c, 64), Ui.dp(c, 8));
-        info.setClipToPadding(false);
-        info.setVisibility(View.GONE);
-        box.addView(info, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        return box;
     }
 
     /**

@@ -49,9 +49,15 @@ public class Item {
     public String[] words() {
         if (words == null) {
             java.util.List<String> w = new java.util.ArrayList<>();
-            for (String part : fold(name).split("[^\\p{L}\\p{N}]+")) {
-                String sq = squash(part);
-                if (!sq.isEmpty()) w.add(sq);
+            String src = ascii(name) ? name : java.text.Normalizer.normalize(name, java.text.Normalizer.Form.NFKD);
+            StringBuilder b = new StringBuilder();
+            for (int i = 0; i <= src.length(); i++) {
+                char ch = i < src.length() ? src.charAt(i) : ' ';
+                if (Character.isLetterOrDigit(ch)) b.append(Character.toLowerCase(ch));
+                else if (b.length() > 0 && (ch < 128 || Character.getType(ch) != Character.NON_SPACING_MARK)) {
+                    w.add(b.toString());
+                    b.setLength(0);
+                }
             }
             words = w.toArray(new String[0]);
         }
@@ -77,17 +83,17 @@ public class Item {
      */
     public static String squash(String s) {
         StringBuilder b = new StringBuilder(s.length());
-        boolean ascii = true;
-        for (int i = 0; i < s.length(); i++) {
-            char ch = s.charAt(i);
-            if (ch > 127) { ascii = false; break; }
-        }
-        String src = ascii ? s : java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFKD);
+        String src = ascii(s) ? s : java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFKD);
         for (int i = 0; i < src.length(); i++) {
             char ch = src.charAt(i);
             if (Character.isLetterOrDigit(ch)) b.append(Character.toLowerCase(ch));
         }
         return b.toString();
+    }
+
+    private static boolean ascii(String s) {
+        for (int i = 0; i < s.length(); i++) if (s.charAt(i) > 127) return false;
+        return true;
     }
 
     /** Lower-case and strip accents (é → e); keeps spaces and punctuation. */

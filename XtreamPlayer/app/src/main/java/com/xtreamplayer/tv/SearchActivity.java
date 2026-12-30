@@ -140,7 +140,7 @@ public class SearchActivity extends Activity implements TopBar.Reselect {
             public void onTextChanged(CharSequence s, int a, int b, int c) {}
             public void afterTextChanged(Editable s) {
                 Async.MAIN.removeCallbacks(pending);
-                Async.MAIN.postDelayed(pending, 300);
+                Async.MAIN.postDelayed(pending, 120);
             }
         });
         // The keyboard's action button says "Search" and, whatever it's labelled, searches and closes the keyboard.
@@ -166,15 +166,18 @@ public class SearchActivity extends Activity implements TopBar.Reselect {
      * Search has its own background workers (one for loading lists, one for matching) so it can
      * never hold up Live TV, Movies or Series loading elsewhere in the app.
      */
-    private static final java.util.concurrent.ExecutorService LOADER = lowPriority("search-load");
-    private static final java.util.concurrent.ExecutorService MATCHER = lowPriority("search-match");
+    private static final java.util.concurrent.ExecutorService LOADER = workers("search-load", 1);
+    private static final java.util.concurrent.ExecutorService MATCHER = workers("search-match", 2);
+    private static final java.util.concurrent.ExecutorService WARMER = workers("search-warm", 1); // never in front of a search
 
-    private static java.util.concurrent.ExecutorService lowPriority(final String name) {
-        return java.util.concurrent.Executors.newSingleThreadExecutor(new java.util.concurrent.ThreadFactory() {
+    private static java.util.concurrent.ExecutorService workers(final String name, int n) {
+        return java.util.concurrent.Executors.newFixedThreadPool(n, new java.util.concurrent.ThreadFactory() {
             public Thread newThread(final Runnable r) {
                 Thread t = new Thread(new Runnable() {
                     public void run() {
-                        android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+                        // Just behind the screen. Not "background": that shares a sliver of the
+                        // processor on a Fire Stick, and someone is waiting for this.
+                        android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT + 2 * android.os.Process.THREAD_PRIORITY_LESS_FAVORABLE);
                         r.run();
                     }
                 }, name);
@@ -192,10 +195,14 @@ public class SearchActivity extends Activity implements TopBar.Reselect {
         }
         status.setText(all ? "Type to search everything" : "Getting your library ready…");
         for (int i = 0; i < 3; i++) {
-            if (ready[i]) continue;
+            if (ready[i]) { warm(Repo.cached(TYPES[i], null)); continue; }
             final int slot = i;
             Async.runOn(LOADER, new Async.Work<List<Item>>() {
-                public List<Item> run() throws Exception { return Repo.streams(api, TYPES[slot], null); }
+                public List<Item> run() throws Exception {
+                    List<Item> l = Repo.streams(api, TYPES[slot], null);
+                    warm(l);
+                    return l;
+                }
             }, new Async.Done<List<Item>>() {
                 public void done(List<Item> r, Exception e) {
                     if (isFinishing()) return;
@@ -206,6 +213,22 @@ public class SearchActivity extends Activity implements TopBar.Reselect {
             });
         }
     }
+
+    /** Gets every name ready to be searched while you're still finding the first letters. */
+    private static void warm(final List<Item> all) {
+        if (all == null) return;
+        WARMER.execute(new Runnable() {
+            public void run() { for (Item it : all) it.compact(); }
+        });
+    }
+
+    /** What each section's last finished search matched, so the next letter only looks through that. */
+    private static final class Last {
+        final List<Item> all, matched;
+        final String q;
+        Last(List<Item> all, String q, List<Item> matched) { this.all = all; this.q = q; this.matched = matched; }
+    }
+    private final Last[] last = new Last[3];
 
     private String query() {
         return box.getText().toString().trim().toLowerCase(Locale.UK);
@@ -239,10 +262,15 @@ public class SearchActivity extends Activity implements TopBar.Reselect {
         hitMask = 0;
         for (int i = 0; i < 3; i++) {
             found[i] = 0;
-            if (query().length() < 2 || !shows(i)) slots[i].removeAllViews();
+            if (query().length() < 2 || !shows(i)) clear(i);
             else if (ready[i]) searchSlot(i, query(), token);
         }
         updateStatus();
+    }
+
+    private void clear(int slot) {
+        ImageLoader.forget(slots[slot]);
+        slots[slot].removeAllViews();
     }
 
     private void updateStatus() {
@@ -254,7 +282,14 @@ public class SearchActivity extends Activity implements TopBar.Reselect {
         }
         int total = found[0] + found[1] + found[2];
         if (!all) status.setText(total == 0 ? "Searching…" : "");
-        else status.setText(total == 0 ? "No results for \"" + q + "\"" : "");
+        else {
+            boolean looking = false, cards = false;
+            for (int i = 0; i < 3; i++) {
+                looking |= shows(i) && (doneMask & (1 << i)) == 0;
+                cards |= slots[i].getChildCount() > 0;
+            }
+            status.setText(total > 0 ? "" : !looking ? "No results for \"" + q + "\"" : cards ? "" : "Searching…");
+        }
     }
 
     /** Matches in the background, then swaps that section's row. Stale results are dropped. */
@@ -272,13 +307,21 @@ public class SearchActivity extends Activity implements TopBar.Reselect {
                 // Ignore punctuation, spaces and accents: "spiderman", "spider man" and "spiderm"
                 // all find "Spider-Man". Several words match in any order ("man spider").
                 if (t != token) return null; // you've typed more since: skip this one
-                return Match.rank(Filters.searchItems(api, prefs, TYPES[slot], all), q, max, null); // best matches first (see Match); hidden countries / languages left out
+                List<Item> from = Filters.searchItems(api, prefs, TYPES[slot], all), matched = new ArrayList<>();
+                Last l;
+                synchronized (last) { l = last[slot]; }
+                List<Item> hits = Match.rank(l != null && l.all == from && Match.narrows(l.q, q) ? l.matched : from, q, max, new Match.Stale() {
+                    public boolean stale() { return t != token; }
+                }, matched);
+                if (hits != null) synchronized (last) { last[slot] = new Last(from, q, matched); }
+                return hits; // best matches first (see Match); hidden countries / languages left out
             }
         }, new Async.Done<List<Item>>() {
             public void done(final List<Item> hits, Exception e) {
                 if (isFinishing() || t != token || hits == null) return;
+                doneMask |= 1 << slot;
                 boolean focusInside = slots[slot].findFocus() != null;
-                slots[slot].removeAllViews();
+                clear(slot);
                 found[slot] = hits.size();
                 if (!hits.isEmpty()) {
                     Cards.Shape shape = slot == 0 ? Cards.Shape.CHANNEL : Cards.Shape.POSTER;
@@ -289,20 +332,23 @@ public class SearchActivity extends Activity implements TopBar.Reselect {
                     Cards.OnMenu onMenu = new Cards.OnMenu() {
                         public void menu(Item it, View card) { Open.toggleFav(SearchActivity.this, prefs, it); }
                     };
-                    if (asGrid) slots[slot].addView(Cards.grid(SearchActivity.this, heading, hits, shape, prefs, onPick, onMenu, gridWidth));
-                    else slots[slot].addView(Cards.shelf(SearchActivity.this, heading,
-                            hits, shape, prefs,
-                            new Cards.OnPick() {
-                                public void pick(Item it, View card) { Open.item(SearchActivity.this, it, hits); }
-                            },
-                            new Cards.OnMenu() {
-                                public void menu(Item it, View card) { Open.toggleFav(SearchActivity.this, prefs, it); }
-                            }));
+                    // What fits on the screen now; the rest a few at a time once you've stopped typing
+                    LinearLayout box;
+                    int first;
+                    if (asGrid) {
+                        box = Cards.grid(SearchActivity.this, heading, new ArrayList<Item>(), shape, prefs, onPick, onMenu, gridWidth);
+                        first = Math.min(hits.size(), (Integer) box.getTag() * (slot == 0 ? 4 : 3));
+                        Cards.fillGrid(box, hits.subList(0, first), shape, prefs, onPick, onMenu);
+                    } else {
+                        first = Math.min(hits.size(), 6);
+                        box = Cards.shelf(SearchActivity.this, heading, hits.subList(0, first), shape, prefs, onPick, onMenu);
+                    }
+                    slots[slot].addView(box);
+                    more(box, asGrid, hits, first, shape, onPick, onMenu, t, 350);
                 }
                 if (focusInside) keys.focusFirst();
                 updateStatus();
                 if (filter == 0 && !forceGrid) {
-                    doneMask |= 1 << slot;
                     if (!hits.isEmpty()) hitMask |= 1 << slot;
                     boolean allDone = true;
                     for (int k = 0; k < 3; k++) if (ready[k] && (doneMask & (1 << k)) == 0) allDone = false;
@@ -313,6 +359,20 @@ public class SearchActivity extends Activity implements TopBar.Reselect {
                 }
             }
         });
+    }
+
+    private void more(final LinearLayout box, final boolean grid, final List<Item> hits, final int from, final Cards.Shape shape,
+                      final Cards.OnPick pick, final Cards.OnMenu menu, final int t, long wait) {
+        if (from >= hits.size()) return;
+        Async.MAIN.postDelayed(new Runnable() {
+            public void run() {
+                if (isFinishing() || t != token || box.getParent() == null) return;
+                int to = Math.min(hits.size(), from + (grid ? (Integer) box.getTag() : 4));
+                if (grid) Cards.fillGrid(box, hits.subList(from, to), shape, prefs, pick, menu);
+                else Cards.fillShelf((LinearLayout) ((ViewGroup) box.getChildAt(1)).getChildAt(0), hits.subList(from, to), shape, prefs, pick, menu);
+                more(box, grid, hits, to, shape, pick, menu, t, 30);
+            }
+        }, wait);
     }
 
     @Override

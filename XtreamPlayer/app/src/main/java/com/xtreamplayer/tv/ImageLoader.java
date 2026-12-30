@@ -33,6 +33,20 @@ public final class ImageLoader {
     /** For the title you're on (its wide picture and logo): never queued behind a screenful of posters. */
     private static final ExecutorService NOW = Executors.newFixedThreadPool(2);
 
+    /** Search's results: not queued behind the pictures of Home's many rows. */
+    private static final java.util.concurrent.ThreadPoolExecutor SEARCH = new java.util.concurrent.ThreadPoolExecutor(6, 6, 20,
+            java.util.concurrent.TimeUnit.SECONDS, new java.util.concurrent.LinkedBlockingQueue<Runnable>());
+    static { SEARCH.allowCoreThreadTimeOut(true); }
+
+    /** These cards are gone (you typed another letter): their pictures give up their place in the queue. */
+    static void forget(android.view.View v) {
+        if (v instanceof ImageView) v.setTag(null);
+        else if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) forget(g.getChildAt(i));
+        }
+    }
+
     private static boolean failedRecently(String url) {
         Long t = FAILED.get(url);
         if (t == null) return false;
@@ -178,7 +192,7 @@ public final class ImageLoader {
             return;
         }
         view.setImageDrawable(null);
-        POOL.execute(new Runnable() {
+        (view.getContext() instanceof SearchActivity ? SEARCH : POOL).execute(new Runnable() {
             public void run() {
                 if (!url.equals(view.getTag())) return; // view was recycled for another row
                 Bitmap got = CACHE.get(url); // another card may have fetched it meanwhile

@@ -1,8 +1,6 @@
 package com.xtreamplayer.tv;
 
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -42,40 +40,64 @@ public final class Match {
         // Quick rejection: every word must appear somewhere
         for (String w : q.words) if (!c.contains(w)) return 0;
         String[] t = it.words();
-        int start = tagLength(t);
-        String core = joinFrom(t, start), full = start == 0 ? core : joinFrom(t, 0);
-        if (core.equals(q.whole) || full.equals(q.whole)) return 1000;
-        if (core.startsWith(q.whole) || full.startsWith(q.whole)) return 900; // with or without the "UK:" tag
-        int phrase = phraseAt(t, start, q.words);
-        if (phrase < 0 && start > 0) phrase = phraseAt(t, 0, q.words);
+        int start = tagLength(t), tag = 0; // c is the words joined up; the name proper starts at `tag`
+        for (int i = 0; i < start; i++) tag += t[i].length();
+        boolean core = c.startsWith(q.whole, tag), full = c.startsWith(q.whole);
+        if (core && c.length() - tag == q.whole.length() || full && c.length() == q.whole.length()) return 1000;
+        if (core || full) return 900; // with or without the "UK:" tag
+        int phrase = phraseAt(c, t, start, q.words);
+        if (phrase < 0 && start > 0) phrase = phraseAt(c, t, 0, q.words);
         if (phrase >= 0) return 800 - Math.min(phrase, 50); // earlier in the name is better
         if (allWordStarts(t, q.words)) return 600;
         if (c.contains(q.whole)) return 400;
         return 200;
     }
 
+    /** Set when a newer search makes this one pointless. */
+    public interface Stale { boolean stale(); }
+
     /** Sorts by score (best first), then shorter names, keeping the provider's order otherwise. */
     public static List<Item> rank(List<Item> all, String text, int max, java.util.concurrent.atomic.AtomicBoolean cancelled) {
-        final Query q = new Query(text);
-        List<Item> hits = new ArrayList<>();
-        final java.util.HashMap<Item, Integer> scores = new java.util.HashMap<>();
-        if (!q.usable() || all == null) return hits;
-        int n = 0;
+        return rank(all, text, max, (Stale) null, null);
+    }
+
+    /**
+     * @param keep if given, filled with everything that matched, in the list's own order: what you
+     *             type next can only be in there, so the next letter needn't look through it all
+     * @return null if it went stale part way
+     */
+    static List<Item> rank(List<Item> all, String text, int max, Stale s, List<Item> keep) {
+        Query q = new Query(text);
+        if (!q.usable() || all == null) return new ArrayList<>();
+        // Each match as one number that sorts the right way: score, then length, then place in the list
+        long[] keys = new long[256];
+        int n = 0, i = 0;
         for (Item it : all) {
-            if ((++n & 1023) == 0 && cancelled != null && cancelled.get()) return null;
-            int s = score(it, q);
-            if (s <= 0) continue;
-            hits.add(it);
-            scores.put(it, s);
-        }
-        Collections.sort(hits, new Comparator<Item>() {
-            public int compare(Item a, Item b) {
-                int d = scores.get(b) - scores.get(a);
-                if (d != 0) return d;
-                return a.compact().length() - b.compact().length();
+            if ((i & 1023) == 0 && s != null && s.stale()) return null;
+            int score = score(it, q);
+            if (score > 0) {
+                if (n == keys.length) keys = java.util.Arrays.copyOf(keys, n * 2);
+                keys[n++] = (long) (1000 - score) << 48 | (long) Math.min(0xFFFF, it.compact().length()) << 32 | i;
+                if (keep != null) keep.add(it);
             }
-        });
-        return hits.size() > max ? new ArrayList<>(hits.subList(0, max)) : hits;
+            i++;
+        }
+        java.util.Arrays.sort(keys, 0, n);
+        List<Item> hits = new ArrayList<>(Math.min(n, max));
+        for (int k = 0; k < n && k < max; k++) hits.add(all.get((int) keys[k]));
+        return hits;
+    }
+
+    /** Whether everything `next` finds was also found by `before` ("doct" after "doc", "doctor s" after "doctor"). */
+    static boolean narrows(String before, String next) {
+        Query a = new Query(before), b = new Query(next);
+        if (!a.usable()) return false;
+        for (String w : a.words) {
+            boolean in = false;
+            for (String x : b.words) if (x.contains(w)) { in = true; break; }
+            if (!in) return false;
+        }
+        return true;
     }
 
     /** Leading provider tags: "UK", "4K", "EN", "HD"… (short tokens before the real name, max 2). */
@@ -97,14 +119,8 @@ public final class Match {
         }
     }
 
-    private static String joinFrom(String[] t, int from) {
-        StringBuilder b = new StringBuilder();
-        for (int i = from; i < t.length; i++) b.append(t[i]);
-        return b.toString();
-    }
-
     /** Index of the first word where the query's words appear together, in order (last may be partial). */
-    private static int phraseAt(String[] t, int from, String[] q) {
+    private static int phraseAt(String c, String[] t, int from, String[] q) {
         outer:
         for (int i = from; i + q.length <= t.length; i++) {
             for (int k = 0; k < q.length; k++) {
@@ -115,11 +131,10 @@ public final class Match {
         }
         // "spiderman" typed as one word for "Spider-Man"
         if (q.length == 1) {
-            StringBuilder b = new StringBuilder();
-            for (int i = from; i < t.length; i++) {
-                b.setLength(0);
-                for (int j = i; j < t.length && b.length() < q[0].length(); j++) b.append(t[j]);
-                if (b.toString().startsWith(q[0])) return i - from;
+            int at = 0;
+            for (int i = 0; i < t.length; i++) {
+                if (i >= from && c.startsWith(q[0], at)) return i - from;
+                at += t[i].length();
             }
         }
         return -1;
