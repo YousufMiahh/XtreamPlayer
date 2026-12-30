@@ -44,7 +44,7 @@ public class VlcEngine implements Engine {
                         markStarting(false); // VLC got going without crashing
                         prefs.raw().edit().putInt("vlc_crashes", 0).apply();
                         l.onBuffering(false);
-                        if (!ready) {
+                        if (!ready && !waitForPicture) {
                             ready = true;
                             l.onReady();
                             applyPreferredTracks();
@@ -52,6 +52,12 @@ public class VlcEngine implements Engine {
                         if (volume < 1f) mp.setVolume(Math.round(volume * 100));
                         if (audioDelayMs != 0) mp.setAudioDelay(audioDelayMs * 1000L);
                         l.onPlayingChanged(true);
+                        break;
+                    case MediaPlayer.Event.Vout:
+                        if (waitForPicture && !ready && e.getVoutCount() > 0) {
+                            ready = true;
+                            l.onReady();
+                        }
                         break;
                     case MediaPlayer.Event.Paused:
                         l.onPlayingChanged(false);
@@ -72,6 +78,15 @@ public class VlcEngine implements Engine {
             }
         });
     }
+
+    /**
+     * For previews: "ready" means there's a picture to show, not just that the stream is running
+     * (otherwise a black window covers the artwork), and starting part way in may land on the
+     * nearest easy point rather than the exact second, which is much quicker.
+     */
+    void setPreview() { waitForPicture = true; }
+
+    private volatile boolean waitForPicture;
 
     public View view() { return layout; }
 
@@ -117,6 +132,10 @@ public class VlcEngine implements Engine {
         // something else, the error retry switches to .m3u8, which doesn't use this.)
         if (url.endsWith(".ts")) m.addOption(":demux=ts");
         if (startMs > 0) m.addOption(":start-time=" + (startMs / 1000.0));
+        if (waitForPicture) {
+            m.addOption(":input-fast-seek");
+            m.addOption(":network-caching=600");
+        }
         if (volume == 0f) m.addOption(":no-audio"); // muted preview: don't even decode the sound
         ops.execute(new Runnable() {
             public void run() {

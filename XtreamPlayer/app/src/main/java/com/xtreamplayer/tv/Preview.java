@@ -22,7 +22,7 @@ final class Preview implements Engine.Listener {
     void setOnReady(Runnable r) { onReady = r; }
     private Engine engine;
     private Item item;
-    private boolean playing;
+    private boolean playing, counted;
 
     Preview(Activity a, Prefs prefs, XtreamApi api, FrameLayout host, View cover) {
         this.a = a;
@@ -63,11 +63,15 @@ final class Preview implements Engine.Listener {
                 } catch (Throwable t) {
                     engine = new ExoEngine(a, prefs, this);
                 }
+                if (engine instanceof VlcEngine) ((VlcEngine) engine).setPreview();
                 if (picture >= 0) engine.setPicture(picture);
                 host.addView(engine.view(), 0, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             }
             item = it;
             playing = true;
+            counted = false;
+            Async.MAIN.removeCallbacks(slow);
+            Async.MAIN.postDelayed(slow, SLOW_MS);
             engine.setVolume(0f);
             engine.load(api.playUrl(it, prefs.liveFormat()), Math.max(0, startMs));
         } catch (Throwable t) {
@@ -75,7 +79,18 @@ final class Preview implements Engine.Listener {
         }
     }
 
+    /** Still no picture after this long: noted for Settings (the artwork stays up meanwhile). */
+    private static final long SLOW_MS = 15000;
+    private final Runnable slow = new Runnable() {
+        public void run() {
+            if (!playing) return;
+            failed++;
+            lastProblem = "no picture after " + SLOW_MS / 1000 + " seconds";
+        }
+    };
+
     void stop() {
+        Async.MAIN.removeCallbacks(slow);
         playing = false;
         item = null;
         if (engine != null) engine.stopPlayback();
@@ -98,7 +113,8 @@ final class Preview implements Engine.Listener {
 
     public void onReady() {
         // A moment for the first picture, then uncover it
-        if (playing) started++;
+        Async.MAIN.removeCallbacks(slow);
+        if (playing && !counted) { counted = true; started++; }
         if (playing && onReady != null) onReady.run();
         if (playing && cover != null) cover.animate().alpha(0f).setStartDelay(300).setDuration(500).start();
     }

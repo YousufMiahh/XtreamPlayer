@@ -115,7 +115,7 @@ final class HomePeek {
         int at = backdrop != null && backdrop.getParent() == art ? art.indexOfChild(backdrop) + 1 : 1;
         art.addView(host, at, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         // The video sits above the artwork, see-through until it's ready
-        host.setAlpha(0f);
+        host.setAlpha(0.01f); // not quite 0: the video's surface is only made once it's drawn
         preview.moveTo(host, null);
         preview.setOnReady(new Runnable() {
             public void run() { if (host != null) host.animate().alpha(1f).setStartDelay(250).setDuration(450).start(); }
