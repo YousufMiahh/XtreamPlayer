@@ -49,7 +49,7 @@ public class VlcEngine implements Engine {
                             l.onReady();
                             applyPreferredTracks();
                         }
-                        if (volume < 1f) mp.setVolume(Math.round(volume * 100));
+                        if (volume < 1f || waitForPicture) mp.setVolume(Math.round(volume * 100));
                         if (audioDelayMs != 0) mp.setAudioDelay(audioDelayMs * 1000L);
                         l.onPlayingChanged(true);
                         break;

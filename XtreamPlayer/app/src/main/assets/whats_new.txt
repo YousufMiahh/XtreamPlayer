@@ -1,3 +1,4 @@
+- Film & Series Previews can now play with sound: Settings → Film & Series Previews → On with sound.
 - Home: the whole card, with its details and summary, shows as soon as you land on it, and going up to the top bar goes all the way to the top first time.
 - Home previews fixed: cards no longer turn black. Every film or series you stop on plays its preview, and the artwork stays up until there's a picture.
 - Missing pictures fixed: when your provider's picture server is down, posters now come from TMDB and channel logos from an open logo collection, instead of staying blank.

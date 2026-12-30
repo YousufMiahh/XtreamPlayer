@@ -19,6 +19,7 @@ import org.json.JSONObject;
 
 /** tvOS-style grouped settings list. */
 public class SettingsActivity extends Activity {
+    static final String[] HOME_PREVIEW = {"Off", "On (muted)", "On with sound"};
     static final String[] SUB_SIZES = {"Small", "Medium", "Large", "Extra Large"};
 
     private Prefs prefs;
@@ -119,10 +120,10 @@ public class SettingsActivity extends Activity {
                 v.setText(PREVIEW[prefs.previewMode()]);
             }
         });
-        row("Film & Series Previews", prefs.homePreviews() == 1 ? "On" : "Off", new Action() {
+        row("Film & Series Previews", HOME_PREVIEW[prefs.homePreviews()], new Action() {
             public void run(TextView v) {
-                prefs.setHomePreviews(1 - prefs.homePreviews());
-                v.setText(prefs.homePreviews() == 1 ? "On" : "Off");
+                prefs.setHomePreviews((prefs.homePreviews() + 1) % HOME_PREVIEW.length);
+                v.setText(HOME_PREVIEW[prefs.homePreviews()]);
             }
         });
 
