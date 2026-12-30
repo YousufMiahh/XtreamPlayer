@@ -54,7 +54,7 @@ public final class Coach {
             return;
         }
         sp(a).edit().putBoolean("asked", true).apply();
-        new android.app.AlertDialog.Builder(a, Ui.DARK ? android.R.style.Theme_Material_Dialog_Alert : android.R.style.Theme_Material_Light_Dialog_Alert)
+        new GlassDialog(a)
                 .setTitle("Welcome to YM Player")
                 .setMessage("Would you like a quick tour of the basics? It takes about a minute, and you can skip it at any time"
                         + (tv ? " with Back." : ".") + "\n\nYou can always watch it later from Settings.")
@@ -146,7 +146,7 @@ public final class Coach {
 
             card = new LinearLayout(a);
             card.setOrientation(LinearLayout.VERTICAL);
-            card.setBackground(Ui.rounded(a, Ui.DARK ? 0xFF1C1C22 : 0xFFFFFFFF, 0, tv ? 22 : 16));
+            card.setBackground(Ui.sheet(a, tv ? 22 : 16));
             int p = Ui.dp(a, tv ? 28 : 18);
             card.setPadding(p, p, p, p);
             card.setElevation(Ui.dp(a, 12));

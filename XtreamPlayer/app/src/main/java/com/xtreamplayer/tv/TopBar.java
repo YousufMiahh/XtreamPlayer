@@ -62,21 +62,23 @@ public final class TopBar {
         bar.setClipToPadding(false);
         bar.setPadding(Ui.dp(a, 64), Ui.dp(a, 28), Ui.dp(a, 64), Ui.dp(a, 8));
 
-        TextView brand = Ui.title(a, "YM", 22);
+        TextView brand = Ui.title(a, "YM", 19);
         brand.setTextColor(Ui.TEXT);
-        bar.addView(brand, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.START | Gravity.CENTER_VERTICAL));
+        brand.setGravity(Gravity.CENTER);
+        brand.setBackground(Ui.glass(a, 17));
+        bar.addView(brand, new FrameLayout.LayoutParams(Ui.dp(a, 52), Ui.dp(a, 52), Gravity.START | Gravity.CENTER_VERTICAL));
 
         // Rounded track holding the gliding highlight underneath the tab labels
         final FrameLayout track = new FrameLayout(a);
         int tp = Ui.dp(a, 6);
         track.setPadding(tp, tp, tp, tp);
-        track.setBackground(Ui.rounded(a, Ui.SURFACE_LO, 0, 28));
+        track.setBackground(Ui.glass(a, 60));
         track.setClipChildren(false);
         track.setClipToPadding(false);
 
         final Glide glide = new Glide();
         glide.pill = new View(a);
-        glide.pill.setBackground(Ui.rounded(a, Ui.FOCUS_BG, 0, 22));
+        glide.pill.setBackground(Ui.focusGlass(a, 60));
         glide.pill.setAlpha(0f);
         glide.pill.setElevation(0); // a plain highlight, no shadow
         track.addView(glide.pill, new FrameLayout.LayoutParams(0, 0, Gravity.TOP | Gravity.START));
@@ -95,8 +97,11 @@ public final class TopBar {
             boolean on = t[0].equals(current);
             tab.setTextColor(Ui.focusText(on ? Ui.TEXT : Ui.TEXT2));
             tab.setTypeface(on ? Ui.semibold() : Ui.medium());
-            // Only the gliding highlight: the current section is shown by its brighter, bolder name
-            tab.setBackground(new android.graphics.drawable.ColorDrawable(0));
+            // The section you're in sits on brighter glass, until the gliding highlight is over it
+            android.graphics.drawable.StateListDrawable tb = new android.graphics.drawable.StateListDrawable();
+            tb.addState(new int[]{android.R.attr.state_focused}, new android.graphics.drawable.ColorDrawable(0));
+            tb.addState(new int[]{}, on ? Ui.tile(a, 60) : new android.graphics.drawable.ColorDrawable(0));
+            tab.setBackground(tb);
             int px = Ui.dp(a, 22), py = Ui.dp(a, 11);
             tab.setPadding(px, py, px, py);
             tab.setFocusable(true);
@@ -192,7 +197,10 @@ public final class TopBar {
             }
         });
 
-        final TextView clock = Ui.medium(a, "", 20, Ui.TEXT2);
+        final TextView clock = Ui.medium(a, "", 18, Ui.TEXT);
+        clock.setTypeface(Ui.semibold());
+        clock.setBackground(Ui.glass(a, 60));
+        clock.setPadding(Ui.dp(a, 18), Ui.dp(a, 11), Ui.dp(a, 18), Ui.dp(a, 11));
         bar.addView(clock, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.END | Gravity.CENTER_VERTICAL));
         final SimpleDateFormat hm = new SimpleDateFormat("HH:mm", Locale.UK);
         final Runnable tick = new Runnable() {
@@ -220,11 +228,21 @@ public final class TopBar {
             this.current = current;
         }
 
+        /**
+         * A screen still loading has nothing else to highlight, so the bar gets it: always the tab
+         * you're on (on any other, pausing there opens that section and takes you straight back out).
+         */
+        @Override
+        protected boolean onRequestFocusInDescendants(int direction, android.graphics.Rect previous) {
+            View cur = findViewWithTag("tab:" + current);
+            return cur != null ? cur.requestFocus() : super.onRequestFocusInDescendants(direction, previous);
+        }
+
         @Override
         public void addFocusables(java.util.ArrayList<View> views, int direction, int mode) {
             View focused = getRootView().findFocus();
             boolean inside = focused != null && focused.getParent() == this;
-            if (!inside && focused != null) {
+            if (!inside) {
                 View cur = findViewWithTag("tab:" + current);
                 if (cur != null) {
                     views.add(cur);

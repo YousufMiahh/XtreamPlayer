@@ -11,7 +11,7 @@ import android.view.View;
 public class Icon extends View {
     public enum Kind {
         HOME, LIVE, MOVIES, SERIES, SEARCH, SETTINGS, BACK, DOWN, HEART, HEART_FILLED, PLAY, PAUSE,
-        BACK10, FWD10, SUBS, LIST, CLOSE, PLUS, CHECK, INFO, NEXT, PREV, FIT, TRAILER, RESTART, CAST, CAST_ON, DOWNLOAD, GUIDE
+        BACK10, FWD10, SUBS, LIST, CLOSE, PLUS, CHECK, INFO, NEXT, PREV, FIT, TRAILER, RESTART, CAST, CAST_ON, DOWNLOAD, GUIDE, MUTE
     }
 
     private Kind kind;
@@ -68,6 +68,14 @@ public class Icon extends View {
         path.reset();
         path.setFillType(Path.FillType.WINDING);
         switch (kind) {
+            case MUTE: { // a speaker with a cross beside it
+                path.moveTo(3.5f, 9.5f); path.lineTo(7, 9.5f); path.lineTo(12, 5); path.lineTo(12, 19); path.lineTo(7, 14.5f); path.lineTo(3.5f, 14.5f); path.close();
+                c.drawPath(path, fill);
+                stroke.setStrokeWidth(2f);
+                c.drawLine(15.5f, 9.5f, 20.5f, 14.5f, stroke);
+                c.drawLine(20.5f, 9.5f, 15.5f, 14.5f, stroke);
+                break;
+            }
             case HOME: { // solid house with a door cut out
                 path.setFillType(Path.FillType.EVEN_ODD);
                 path.moveTo(12, 3.2f); path.lineTo(21, 10.8f); path.lineTo(19, 10.8f); path.lineTo(19, 20.5f);

@@ -97,7 +97,7 @@ public class SeriesActivity extends Activity {
         epLabel.setPadding(0, 0, 0, Ui.dp(this, 6));
         plot = Ui.lines(Ui.text(this, series.plot == null ? "" : series.plot, 18, Ui.TEXT), 3);
         buttons = new LinearLayout(this);
-        buttons.setOrientation(LinearLayout.VERTICAL); // Netflix: Resume / Play From Beginning / Episodes & More, stacked
+        buttons.setOrientation(LinearLayout.VERTICAL); // Resume / Play From Beginning / Episodes & More, then the small ones
         buttons.setClipChildren(false);
         buttons.setClipToPadding(false);
         buttons.setPadding(0, Ui.dp(this, 26), 0, 0);
@@ -165,7 +165,8 @@ public class SeriesActivity extends Activity {
     private void buildButtons() {
         boolean hadFocus = playBtn != null && playBtn.hasFocus();
         View focused = getCurrentFocus();
-        int focusedAt = focused != null && focused.getParent() == buttons ? buttons.indexOfChild(focused) : -1;
+        LinearLayout was = Hero.main(buttons);
+        int focusedAt = focused != null && focused.getParent() == was ? was.indexOfChild(focused) : -1;
         buttons.removeAllViews();
         final Item last = lastWatched();
         Item match = last != null ? find(last.id) : null;
@@ -214,7 +215,7 @@ public class SeriesActivity extends Activity {
         LinearLayout small = new LinearLayout(this);
         small.setClipChildren(false); // a highlighted button grows a little: don't cut it off
         small.setClipToPadding(false);
-        small.setPadding(0, Ui.dp(this, 8), 0, 0);
+        small.setPadding(0, Ui.dp(this, 14), 0, 0);
         if (trailer != null) {
             Button tr = Ui.button(this, "▶  Trailer");
             tr.setOnClickListener(new View.OnClickListener() {
@@ -243,9 +244,10 @@ public class SeriesActivity extends Activity {
         View.OnFocusChangeListener previewOnFocus = new View.OnFocusChangeListener() {
             public void onFocusChange(View v, boolean has) { if (has) schedulePreview(); }
         };
-        for (int i = 0; i < buttons.getChildCount() - 1; i++) chainFocus(buttons.getChildAt(i), previewOnFocus);
+        LinearLayout big = Hero.main(buttons);
+        for (int i = 0; i < big.getChildCount(); i++) chainFocus(big.getChildAt(i), previewOnFocus);
         if (!rowsShown) {
-            if (focusedAt >= 0 && focusedAt < buttons.getChildCount() - 1) buttons.getChildAt(focusedAt).requestFocus();
+            if (focusedAt >= 0 && focusedAt < big.getChildCount()) big.getChildAt(focusedAt).requestFocus();
             else if (hadFocus || getCurrentFocus() == null) playBtn.requestFocus();
         }
     }
@@ -541,7 +543,7 @@ public class SeriesActivity extends Activity {
         activeSeason = key;
         for (TextView p : seasonPills) {
             boolean on = Integer.valueOf(key).equals(p.getTag());
-            p.setBackground(Ui.pill(this, on ? Ui.SURFACE_HI : 0, 22));
+            p.setBackground(Ui.pill(this, on ? Ui.tile(this, 40) : Ui.glass(this, 40), 40));
             p.setTextColor(Ui.focusText(on ? Ui.TEXT : Ui.TEXT2));
             p.setTypeface(on ? Ui.semibold() : Ui.medium());
         }

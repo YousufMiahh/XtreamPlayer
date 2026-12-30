@@ -17,7 +17,7 @@ import android.widget.Toast;
 
 import org.json.JSONObject;
 
-/** tvOS-style grouped settings list. */
+/** Settings: sections on the left, the open one's settings on the right. */
 public class SettingsActivity extends Activity {
     static final String[] HOME_PREVIEW = {"Off", "On (muted)", "On with sound"};
     static final String[] SUB_SIZES = {"Small", "Medium", "Large", "Extra Large"};
@@ -34,35 +34,78 @@ public class SettingsActivity extends Activity {
         Ui.init(this);
         prefs = new Prefs(this);
 
-        ScrollView scroll = new ScrollView(this);
         Ambient.install(this, Ambient.SETTINGS);
+        // The sections down the left; the one you're on shows its settings on the right
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setClipChildren(false);
+        page.addView(TopBar.build(this, TopBar.SETTINGS));
+        LinearLayout body = new LinearLayout(this);
+        body.setClipChildren(false);
+        body.setPadding(Ui.dp(this, 64), Ui.dp(this, 14), Ui.dp(this, 48), 0);
+        page.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+
+        side = new Sections();
+        side.setOrientation(LinearLayout.VERTICAL);
+        side.setBackground(Ui.glass(this, 23));
+        int sp = Ui.dp(this, 10);
+        side.setPadding(sp, sp, sp, sp);
+        body.addView(side, new LinearLayout.LayoutParams(Ui.dp(this, 310), ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        scroll = new ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);
-        LinearLayout col = new LinearLayout(this);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.addView(TopBar.build(this, TopBar.SETTINGS));
-        list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        list.setClipChildren(false);
-        list.setClipToPadding(false);
-        col.setClipChildren(false);
         scroll.setClipChildren(false);
-        int side = Ui.dp(this, 16);
-        list.setPadding(side, 0, side, 0);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(this, 900), ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.gravity = Gravity.CENTER_HORIZONTAL;
-        lp.bottomMargin = Ui.dp(this, 60);
-        col.addView(list, lp);
-        scroll.addView(col);
-        setContentView(scroll);
-        TopBar.animateIn(this, list);
+        panes = new android.widget.FrameLayout(this);
+        panes.setClipChildren(false);
+        panes.setPadding(Ui.dp(this, 24), 0, Ui.dp(this, 16), Ui.dp(this, 48));
+        scroll.addView(panes);
+        body.addView(scroll, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        setContentView(page);
+        TopBar.animateIn(this, side, scroll);
         build();
+        open(0);
+        if (getCurrentFocus() == null && !cameByTab()) side.getChildAt(0).requestFocus();
         loadStatus();
+    }
+
+    /** Arrived by moving onto the Settings tab: the tab takes the focus itself. */
+    private boolean cameByTab() { return TopBar.SETTINGS.equals(getIntent().getStringExtra(TopBar.EXTRA_TAB)); }
+
+    private Sections side;
+    private ScrollView scroll;
+    private android.widget.FrameLayout panes;
+    private int openAt = -1;
+
+    /** Moving back to the sections from a setting lands on the one that's open. */
+    private class Sections extends LinearLayout {
+        Sections() { super(SettingsActivity.this); }
+
+        @Override
+        public void addFocusables(java.util.ArrayList<View> views, int direction, int mode) {
+            View f = getRootView().findFocus();
+            if (f != null && f.getParent() != this && openAt >= 0 && openAt < getChildCount()) views.add(getChildAt(openAt));
+            else super.addFocusables(views, direction, mode);
+        }
+    }
+
+    private void open(int at) {
+        if (at == openAt) return;
+        openAt = at;
+        for (int i = 0; i < side.getChildCount(); i++) {
+            TextView t = (TextView) side.getChildAt(i);
+            t.setBackground(Ui.pill(this, i == at ? Ui.tile(this, 15) : null, 15));
+            t.setTypeface(i == at ? Ui.semibold() : Ui.medium());
+            panes.getChildAt(i).setVisibility(i == at ? View.VISIBLE : View.GONE);
+        }
+        scroll.scrollTo(0, 0);
+        View now = panes.getChildAt(at);
+        now.setAlpha(0.3f);
+        now.animate().alpha(1f).setDuration(220).start();
     }
 
     private TextView syncValue;
 
     private void build() {
-        list.removeAllViews();
         section("Accounts");
         final Prefs.Account cur = prefs.current();
         for (final Prefs.Account a : prefs.accounts()) {
@@ -277,7 +320,7 @@ public class SettingsActivity extends Activity {
         TextView credit = Ui.medium(this, "Developed by Yousuf Miah", 16, Ui.TEXT2);
         credit.setGravity(Gravity.CENTER);
         credit.setPadding(0, Ui.dp(this, 22), 0, Ui.dp(this, 10));
-        list.addView(credit, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        ((LinearLayout) list.getParent()).addView(credit, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
     void showCrash(String text) {
@@ -287,7 +330,7 @@ public class SettingsActivity extends Activity {
         t.setPadding(p, p, p, p);
         ScrollView sv = new ScrollView(this);
         sv.addView(t);
-        new AlertDialog.Builder(this, Ui.DARK ? android.R.style.Theme_Material_Dialog_Alert : android.R.style.Theme_Material_Light_Dialog_Alert)
+        new GlassDialog(this)
                 .setTitle("Last error report")
                 .setView(sv)
                 .setPositiveButton("OK", null)
@@ -348,7 +391,7 @@ public class SettingsActivity extends Activity {
     }
 
     private void confirmRemove(final Prefs.Account a) {
-        new AlertDialog.Builder(this, Ui.DARK ? android.R.style.Theme_Material_Dialog_Alert : android.R.style.Theme_Material_Light_Dialog_Alert)
+        new GlassDialog(this)
                 .setTitle("Remove " + a.label() + "?")
                 .setMessage("Its favourites and watch history will be deleted from this device.")
                 .setPositiveButton("Remove", new DialogInterface.OnClickListener() {
@@ -383,6 +426,7 @@ public class SettingsActivity extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 170));
         lp.topMargin = Ui.dp(this, 6);
         lp.bottomMargin = Ui.dp(this, 6);
+        lp.leftMargin = lp.rightMargin = Ui.dp(this, 6);
         list.addView(frame, lp);
         updateSample();
     }
@@ -406,45 +450,171 @@ public class SettingsActivity extends Activity {
     }
 
     private void section(String name) {
-        TextView t = Ui.medium(this, name.toUpperCase(java.util.Locale.UK), 14, Ui.TEXT3);
-        t.setLetterSpacing(0.1f);
-        t.setPadding(Ui.dp(this, 22), Ui.dp(this, 34), 0, Ui.dp(this, 10));
-        list.addView(t);
+        final int at = side.getChildCount();
+        final TextView t = Ui.oneLine(Ui.medium(this, name, 17, Ui.TEXT));
+        t.setTextColor(Ui.focusText(Ui.TEXT));
+        t.setPadding(Ui.dp(this, 16), Ui.dp(this, 13), Ui.dp(this, 16), Ui.dp(this, 13));
+        t.setFocusable(true);
+        t.setId(View.generateViewId());
+        t.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+            public void onFocusChange(View v, boolean has) { if (has) open(at); }
+        });
+        t.setOnClickListener(new View.OnClickListener() { // OK: into its settings
+            public void onClick(View v) { firstRow(at); }
+        });
+        t.setOnKeyListener(new View.OnKeyListener() {
+            public boolean onKey(View v, int code, android.view.KeyEvent e) {
+                if (code != android.view.KeyEvent.KEYCODE_DPAD_RIGHT) return false;
+                if (e.getAction() == android.view.KeyEvent.ACTION_DOWN) firstRow(at);
+                return true;
+            }
+        });
+        side.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        LinearLayout pane = new LinearLayout(this);
+        pane.setOrientation(LinearLayout.VERTICAL);
+        pane.setClipChildren(false);
+        TextView h = Ui.title(this, name, 25);
+        h.setPadding(Ui.dp(this, 10), Ui.dp(this, 4), 0, Ui.dp(this, 14));
+        pane.addView(h);
+        list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setClipChildren(false);
+        list.setBackground(Ui.glass(this, 22));
+        int p = Ui.dp(this, 6);
+        list.setPadding(p, p, p, p);
+        pane.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        pane.setVisibility(View.GONE);
+        panes.addView(pane, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
-    private TextView row(String label, String value, final Action action) {
+    private void firstRow(int at) {
+        LinearLayout rows = (LinearLayout) ((LinearLayout) panes.getChildAt(at)).getChildAt(1);
+        for (int i = 0; i < rows.getChildCount(); i++) {
+            if (rows.getChildAt(i).isFocusable()) { rows.getChildAt(i).requestFocus(); return; }
+        }
+    }
+
+    /** A line about what a setting does, for the ones whose name doesn't say it all. */
+    private static String about(String label) {
+        switch (label) {
+            case "Sync With Your Other Devices": return "Favourites, history and where you were, encrypted on this device";
+            case "Live TV Preview": return "Plays the channel in the panel beside the list";
+            case "Film & Series Previews": return "Home cards widen and play as you stop on them";
+            case "Countries & Languages": return "Choose which ones you want to see";
+            case "Video Player": return "What plays your films, series and channels";
+            case "Live Stream Format": return "Try the other one if channels won't start";
+            case "Fix Frozen Video Automatically": return "Reconnects when the picture stops";
+            case "User Agent": return "How the app introduces itself to your provider";
+            case "Refresh Automatically": return "How often new films and series are looked for";
+            default: return null;
+        }
+    }
+
+    /** A setting's value on the right: words, or a switch for things that are simply on or off. */
+    static final class Value extends TextView {
+        private boolean sw, hot;
+        private float at = -1;
+        private android.animation.ValueAnimator slide;
+        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+
+        Value(android.content.Context c) { super(c); }
+
+        void asSwitch() { sw = true; at = on() ? 1 : 0; requestLayout(); }
+
+        void setHot(boolean h) { hot = h; invalidate(); }
+
+        private boolean on() { return "On".contentEquals(getText()); }
+
+        @Override
+        protected void onTextChanged(CharSequence s, int a, int b, int c) {
+            super.onTextChanged(s, a, b, c);
+            if (!sw) return;
+            if (slide != null) slide.cancel();
+            slide = android.animation.ValueAnimator.ofFloat(at, on() ? 1 : 0);
+            slide.setDuration(200);
+            slide.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+                public void onAnimationUpdate(android.animation.ValueAnimator v) { at = (Float) v.getAnimatedValue(); invalidate(); }
+            });
+            slide.start();
+        }
+
+        @Override
+        protected void onMeasure(int w, int h) {
+            if (sw) setMeasuredDimension(Ui.dp(getContext(), 52), Ui.dp(getContext(), 30));
+            else super.onMeasure(w, h);
+        }
+
+        @Override
+        protected void onDraw(android.graphics.Canvas c) {
+            if (!sw) { super.onDraw(c); return; }
+            float w = getWidth(), h = getHeight(), r = h / 2f, k = r - Ui.dp(getContext(), 3);
+            paint.setColor(Ambient.mix(hot ? 0xFFA9A9B4 : Ui.DARK ? 0xFF5A5B70 : 0xFFC2C2CC, 0xFF34C759, at));
+            c.drawRoundRect(0, 0, w, h, r, r, paint);
+            paint.setColor(0xFFFFFFFF);
+            c.drawCircle(r + (w - 2 * r) * at, r, k, paint);
+        }
+    }
+
+    private TextView row(final String label, String value, final Action action) {
         final LinearLayout r = new LinearLayout(this);
         r.setOrientation(LinearLayout.HORIZONTAL);
         r.setGravity(Gravity.CENTER_VERTICAL);
-        int p = Ui.dp(this, 22);
-        r.setPadding(p, Ui.dp(this, 18), p, Ui.dp(this, 18));
-        final TextView l = Ui.medium(this, label, 19, Ui.TEXT);
-        final TextView v = Ui.lines(Ui.text(this, value, 18, Ui.TEXT2), 2);
+        int p = Ui.dp(this, 18);
+        r.setPadding(p, Ui.dp(this, 15), p, Ui.dp(this, 15));
+        LinearLayout names = new LinearLayout(this);
+        names.setOrientation(LinearLayout.VERTICAL);
+        final TextView l = Ui.medium(this, label, 18, Ui.TEXT);
+        names.addView(l);
+        String more = about(label);
+        final TextView d = more == null ? null : Ui.oneLine(Ui.text(this, more, 13, Ui.TEXT2));
+        if (d != null) { d.setPadding(0, Ui.dp(this, 3), 0, 0); names.addView(d); }
+        final Value v = new Value(this);
+        v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.sp(this, 16));
+        v.setTypeface(Ui.medium());
+        v.setIncludeFontPadding(false);
+        v.setLineSpacing(0, 1.15f);
+        v.setTextColor(Ui.TEXT2);
         v.setGravity(Gravity.END);
-        r.addView(l, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
-        vlp.leftMargin = Ui.dp(this, 24);
-        r.addView(v, vlp);
+        Ui.lines(v, 2);
+        v.setText(value);
+        boolean onOff = action != null && ("On".equals(value) || "Off".equals(value)) && !label.endsWith("Preview") && !label.endsWith("Previews") && !label.equals("Sync Now");
+        r.addView(names, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        if (onOff) {
+            r.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
+            v.asSwitch();
+            r.addView(v, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        } else {
+            LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+            vlp.leftMargin = Ui.dp(this, 24);
+            r.addView(v, vlp);
+        }
+        final TextView more2 = action == null || onOff ? null : Ui.medium(this, "›", 20, Ui.TEXT2);
+        if (more2 != null) { more2.setPadding(Ui.dp(this, 10), 0, 0, Ui.dp(this, 3)); r.addView(more2); }
         if (action != null) {
             r.setFocusable(true);
-            r.setBackground(Ui.pill(this, Ui.SURFACE, 12));
+            r.setBackground(Ui.pill(this, null, 17));
             r.setOnFocusChangeListener(new View.OnFocusChangeListener() {
                 public void onFocusChange(View view, boolean has) {
-                    Ui.animateFocus(view, has, 1.02f);
                     l.setTextColor(has ? Ui.ON_FOCUS : Ui.TEXT);
+                    if (d != null) d.setTextColor(has ? Ui.ON_FOCUS2 : Ui.TEXT2);
                     v.setTextColor(has ? Ui.ON_FOCUS2 : Ui.TEXT2);
+                    v.setHot(has);
+                    if (more2 != null) more2.setTextColor(has ? Ui.ON_FOCUS2 : Ui.TEXT2);
                 }
             });
             r.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View view) { action.run(v); }
             });
-        } else {
-            r.setBackground(Ui.rounded(this, Ui.SURFACE_LO, 0, 12));
+            r.setOnKeyListener(new View.OnKeyListener() { // back to the sections
+                public boolean onKey(View view, int code, android.view.KeyEvent e) {
+                    if (code != android.view.KeyEvent.KEYCODE_DPAD_LEFT) return false;
+                    if (e.getAction() == android.view.KeyEvent.ACTION_DOWN) side.getChildAt(openAt).requestFocus();
+                    return true;
+                }
+            });
         }
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = Ui.dp(this, 6);
-        list.addView(r, lp);
-        if (action != null && list.findFocus() == null && getCurrentFocus() == null) r.requestFocus();
+        list.addView(r, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return v;
     }
 
@@ -464,7 +634,7 @@ public class SettingsActivity extends Activity {
         final EditText e = new EditText(this);
         e.setInputType(InputType.TYPE_CLASS_TEXT);
         e.setText(prefs.userAgent());
-        new AlertDialog.Builder(this, Ui.DARK ? android.R.style.Theme_Material_Dialog_Alert : android.R.style.Theme_Material_Light_Dialog_Alert)
+        new GlassDialog(this)
                 .setTitle("User Agent")
                 .setMessage("Some providers only allow certain apps. Try IPTVSmartersPlayer or VLC/3.0.20 if streams fail.")
                 .setView(e)
@@ -488,6 +658,12 @@ public class SettingsActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        View f = getCurrentFocus();
+        if (f != null && f.getParent() instanceof View && ((View) f.getParent()).getParent() instanceof View
+                && ((View) ((View) f.getParent()).getParent()).getParent() == panes) { // from a setting: to its section
+            side.getChildAt(openAt).requestFocus();
+            return;
+        }
         TopBar.back(this);
     }
 }

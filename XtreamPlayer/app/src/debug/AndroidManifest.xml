@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only (the screenshot run): lets it open each screen directly. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <activity android:name=".HomeActivity" android:exported="true" tools:replace="android:exported" />
+        <activity android:name=".BrowseActivity" android:exported="true" tools:replace="android:exported" />
+        <activity android:name=".SeriesActivity" android:exported="true" tools:replace="android:exported" />
+        <activity android:name=".MovieActivity" android:exported="true" tools:replace="android:exported" />
+        <activity android:name=".SearchActivity" android:exported="true" tools:replace="android:exported" />
+        <activity android:name=".SettingsActivity" android:exported="true" tools:replace="android:exported" />
+    </application>
+</manifest>

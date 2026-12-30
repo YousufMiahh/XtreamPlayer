@@ -51,7 +51,7 @@ public final class Cards {
         card.setClipChildren(false);
 
         FrameLayout art = new FrameLayout(c);
-        art.setBackground(Ui.rounded(c, Ui.SURFACE, 0, 14));
+        art.setBackground(Ui.glass(c, 14));
         art.setClipToOutline(true);
         art.setElevation(Ui.dp(c, 3));
         ImageView img = new ImageView(c);
@@ -131,6 +131,16 @@ public final class Cards {
         return bar;
     }
 
+    /** The same line on a pane (over artwork it's always white; a light pane needs a dark one). */
+    static View panelProgress(Context c, float progress) {
+        LinearLayout bar = (LinearLayout) progressBar(c, progress);
+        if (!Ui.DARK) {
+            bar.setBackground(Ui.rounded(c, 0x26000000, 0, 3));
+            bar.getChildAt(0).setBackground(Ui.rounded(c, 0xFF1D1D1F, 0, 3));
+        }
+        return bar;
+    }
+
     /** A titled grid of cards that fills the width of the screen (search filtered to one type). */
     public static LinearLayout grid(final Context c, String title, final List<Item> items, final Shape shape,
                                     final Prefs prefs, final OnPick pick, final OnMenu menu) {
@@ -144,7 +154,7 @@ public final class Cards {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setClipChildren(false);
         box.setClipToPadding(false);
-        TextView h = Ui.text(c, title, 22, Ui.TEXT2);
+        TextView h = Ui.text(c, title, 22, Ui.TEXT);
         h.setTypeface(Ui.semibold());
         h.setPadding(Ui.dp(c, 64), Ui.dp(c, 18), 0, Ui.dp(c, 6));
         box.addView(h);
@@ -201,7 +211,7 @@ public final class Cards {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setClipChildren(false);
         box.setClipToPadding(false);
-        TextView h = Ui.text(c, title, 22, Ui.TEXT2);
+        TextView h = Ui.text(c, title, 22, Ui.TEXT);
         h.setTypeface(Ui.semibold());
         h.setPadding(Ui.dp(c, 64), Ui.dp(c, 18), 0, Ui.dp(c, 6));
         box.addView(h);
@@ -267,6 +277,7 @@ public final class Cards {
         info.setOrientation(LinearLayout.VERTICAL);
         info.setTag("info");
         info.setPadding(Ui.dp(c, 64), 0, Ui.dp(c, 64), Ui.dp(c, 8));
+        info.setClipToPadding(false);
         info.setVisibility(View.GONE);
         box.addView(info, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return box;

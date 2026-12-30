@@ -125,7 +125,7 @@ public final class Updater {
     }
 
     private static AlertDialog.Builder dialog(Activity a) {
-        return new AlertDialog.Builder(a, Ui.DARK ? android.R.style.Theme_Material_Dialog_Alert : android.R.style.Theme_Material_Light_Dialog_Alert);
+        return new GlassDialog(a);
     }
 
     private static void offer(final Activity a, final Release r) {

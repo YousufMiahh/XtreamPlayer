@@ -6,7 +6,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
 
 import java.util.WeakHashMap;
 
@@ -19,10 +18,10 @@ public final class Ambient {
 
     /** Resting colours per section, so screens have colour even before you pick anything. */
     public static final int HOME = 0xFF2A2F7A, LIVE = 0xFF0F5C66, MOVIES = 0xFF6A1F4A, SERIES = 0xFF1F4E8C,
-            SEARCH = 0xFF4A2A80, SETTINGS = 0xFF3A3F52;
+            SEARCH = 0xFF4A2A80, SETTINGS = 0xFF30358A;
 
     private static class Holder {
-        GradientDrawable g;
+        Glow g;
         int current, base;
         String url;
         ValueAnimator anim;
@@ -38,7 +37,7 @@ public final class Ambient {
         Holder h = new Holder();
         h.base = base;
         h.current = handoff != null ? handoff : tone(base);
-        h.g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, colors(h.current));
+        h.g = new Glow(h.current);
         a.getWindow().setBackgroundDrawable(h.g);
         HOLDERS.put(a, h);
         if (handoff != null) {
@@ -58,7 +57,7 @@ public final class Ambient {
         Holder h = HOLDERS.get(a);
         if (h == null || handoff == null) return;
         h.current = handoff;
-        h.g.setColors(colors(h.current));
+        h.g.setColor(h.current);
         h.url = null;
         handoff = null;
         animateTo(h, tone(h.base));
@@ -95,14 +94,10 @@ public final class Ambient {
         h.anim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             public void onAnimationUpdate(ValueAnimator v) {
                 h.current = (Integer) v.getAnimatedValue();
-                h.g.setColors(colors(h.current));
+                h.g.setColor(h.current);
             }
         });
         h.anim.start();
-    }
-
-    private static int[] colors(int top) {
-        return new int[]{top, mix(top, Ui.BG, 0.45f), mix(top, Ui.BG, 0.85f), Ui.BG};
     }
 
     /** Turns any colour into a rich-but-calm background tone that suits the theme. */
@@ -115,7 +110,7 @@ public final class Ambient {
         }
         if (Ui.DARK) {
             hsv[1] = clamp(Math.max(hsv[1] * 1.25f, 0.35f), 0.35f, 0.85f);
-            hsv[2] = 0.46f;
+            hsv[2] = hsv[0] > 35 && hsv[0] < 95 ? 0.42f : 0.56f; // yellows look far brighter than blues; // it falls away to near-black, so it can start brighter
         } else {
             hsv[1] = clamp(hsv[1] * 0.55f, 0.10f, 0.32f);
             hsv[2] = 0.97f;

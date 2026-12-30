@@ -2,7 +2,9 @@ plugins {
     id 'com.android.application'
 }
 
-def runNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
+// The screenshot run (tools/tvshots) is a debug build for a virtual TV on a PC processor
+def shots = System.getenv("TV_SHOTS") != null
+def runNumber = shots ? 99999 : (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
 
 android {
     namespace 'com.xtreamplayer.tv'
@@ -17,6 +19,7 @@ android {
         ndk {
             // Fire TV devices: 32-bit and 64-bit ARM only (keeps VLC's size down)
             abiFilters 'armeabi-v7a', 'arm64-v8a'
+            if (shots) abiFilters 'x86', 'x86_64'
         }
     }
 

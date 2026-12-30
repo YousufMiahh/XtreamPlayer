@@ -1,7 +1,6 @@
 package com.xtreamplayer.tv;
 
 import android.content.Context;
-import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -11,123 +10,147 @@ import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
- * Netflix-style top of the player for films and episodes: Back, Play From Beginning, Next Episode,
- * Episodes and Settings along the top left (▲ to reach them, ◀ ▶ to move, OK to choose; the
- * chosen one's name shows underneath), and the title and episode at the top right while paused.
+ * The player's title (this view, a pane at the top left) and its row of buttons (row(), under the
+ * progress bar) for films and episodes: Audio & Subtitles and Play From Beginning on the left,
+ * back / pause / forward in the middle, Episodes and Next Episode on the right. ▼ goes to the
+ * buttons, ◀ ▶ move, OK chooses.
  */
 final class PlayerTop extends FrameLayout {
-    static final int BACK = 0, RESTART = 1, NEXT = 2, EPISODES = 3, SETTINGS = 4;
-    private static final Icon.Kind[] ICONS = {Icon.Kind.BACK, Icon.Kind.RESTART, Icon.Kind.NEXT, Icon.Kind.LIST, Icon.Kind.SETTINGS};
-    private static final String[] NAMES = {"Back", "Play From Beginning", "Next Episode", "Episodes", "Settings"};
+    static final int RESTART = 1, NEXT = 2, EPISODES = 3, SETTINGS = 4, REWIND = 5, PLAY = 6, FORWARD = 7;
 
     interface Listener { void onTopAction(int which); }
 
     private final Listener listener;
-    private final LinearLayout row;
-    private final TextView label, title, sub;
-    private final LinearLayout info;
+    private final FrameLayout row;
+    private final LinearLayout left, middle, right;
+    private final TextView title, sub;
     private final List<Integer> shown = new ArrayList<>();
-    private final List<FrameLayout> circles = new ArrayList<>();
-    private final List<Icon> icons = new ArrayList<>();
+    private final List<View> buttons = new ArrayList<>();
+    private PlayerActivity.PlayPauseIcon playIcon;
     private int focus = -1;
     private String nextName = "Next Episode";
+    private boolean hasNext, episode, paused;
 
     PlayerTop(Context c, Listener l) {
         super(c);
         listener = l;
-        setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xD9000000, 0x80000000, 0x00000000}));
-        setPadding(Ui.dp(c, 72), Ui.dp(c, 44), Ui.dp(c, 72), Ui.dp(c, 70));
+        setPadding(Ui.dp(c, 51), Ui.dp(c, 40), Ui.dp(c, 51), 0);
         setVisibility(GONE);
-
-        setClipChildren(false); // a highlighted button grows a little: never cut it off
-        setClipToPadding(false);
-        LinearLayout left = new LinearLayout(c);
-        left.setOrientation(LinearLayout.VERTICAL);
-        left.setClipChildren(false);
-        left.setClipToPadding(false);
-        row = new LinearLayout(c);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setClipChildren(false);
-        row.setClipToPadding(false);
-        left.addView(row);
-        label = Ui.medium(c, "", 15, Ui.W1);
-        label.setTypeface(Ui.semibold());
-        label.setLetterSpacing(0.04f);
-        label.setPadding(Ui.dp(c, 2), Ui.dp(c, 10), 0, 0);
-        label.setSingleLine(true);
-        left.addView(label);
-        left.setMinimumWidth(Ui.dp(c, 420)); // room for the longest name ("PLAY FROM BEGINNING") under any button
-        addView(left, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.START | Gravity.TOP));
-
-        info = new LinearLayout(c);
+        LinearLayout info = new LinearLayout(c);
         info.setOrientation(LinearLayout.VERTICAL);
-        info.setGravity(Gravity.END);
-        title = Ui.oneLine(Ui.title(c, "", 24));
-        title.setTextColor(Ui.W1);
-        title.setGravity(Gravity.END);
-        sub = Ui.oneLine(Ui.medium(c, "", 17, Ui.W1));
-        sub.setGravity(Gravity.END);
-        sub.setPadding(0, Ui.dp(c, 4), 0, 0);
+        info.setBackground(Ui.sheet(c, 20));
+        info.setPadding(Ui.dp(c, 21), Ui.dp(c, 13), Ui.dp(c, 21), Ui.dp(c, 14));
+        title = Ui.oneLine(Ui.title(c, "", 21));
+        title.setMaxWidth(Ui.dp(c, 760));
+        sub = Ui.oneLine(Ui.medium(c, "", 14, Ui.TEXT2));
+        sub.setMaxWidth(Ui.dp(c, 760));
+        sub.setPadding(0, Ui.dp(c, 3), 0, 0);
         info.addView(title);
         info.addView(sub);
-        info.setVisibility(GONE);
-        LayoutParams il = new LayoutParams(Ui.dp(c, 760), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.END | Gravity.TOP);
-        il.topMargin = Ui.dp(c, 6);
-        addView(info, il);
+        addView(info, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.START | Gravity.TOP));
+
+        row = new FrameLayout(c);
+        row.setClipChildren(false); // a highlighted button grows a little: never cut it off
+        left = group(c, Gravity.START);
+        middle = group(c, Gravity.CENTER);
+        right = group(c, Gravity.END);
         setButtons(false, false);
     }
 
+    private LinearLayout group(Context c, int side) {
+        LinearLayout g = new LinearLayout(c);
+        g.setGravity(Gravity.CENTER_VERTICAL);
+        g.setClipChildren(false);
+        row.addView(g, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, side | Gravity.CENTER_VERTICAL));
+        return g;
+    }
+
+    /** The buttons, to put under the progress bar. */
+    View row() { return row; }
+
     /** Which buttons this film / episode gets. */
     void setButtons(boolean hasNext, boolean isEpisode) {
+        this.hasNext = hasNext;
+        episode = isEpisode;
+        int on = focus >= 0 && focus < shown.size() ? shown.get(focus) : -1;
         shown.clear();
-        shown.add(BACK);
-        shown.add(RESTART);
-        if (hasNext) shown.add(NEXT);
-        if (isEpisode) shown.add(EPISODES); // Settings is under the bar now (▼), as on Netflix
-        row.removeAllViews();
-        circles.clear();
-        icons.clear();
-        Context c = getContext();
-        for (int i = 0; i < shown.size(); i++) {
-            FrameLayout b = new FrameLayout(c);
-            b.setClipChildren(false);
-            Icon ic = new Icon(c, ICONS[shown.get(i)], Ui.W1);
-            int pad = Ui.dp(c, 13);
-            ic.setPadding(pad, pad, pad, pad);
-            b.addView(ic, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(c, 58), Ui.dp(c, 58));
-            lp.rightMargin = Ui.dp(c, 18);
-            row.addView(b, lp);
-            circles.add(b);
-            icons.add(ic);
-        }
-        if (focus >= shown.size()) focus = shown.size() - 1;
+        buttons.clear();
+        left.removeAllViews();
+        middle.removeAllViews();
+        right.removeAllViews();
+        words(left, SETTINGS, "Audio & Subtitles");
+        words(left, RESTART, "Play From Beginning");
+        icon(middle, REWIND, "−5");
+        play();
+        icon(middle, FORWARD, "+10");
+        if (episode) words(right, EPISODES, "Episodes");
+        if (hasNext) words(right, NEXT, nextName + "  ▸");
+        if (on >= 0) focus = Math.max(0, shown.indexOf(on));
         paint();
     }
 
-    void setNextName(String s) { nextName = s; paint(); }
+    private void put(LinearLayout g, int which, View b, int w, int h) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, h);
+        if (g.getChildCount() > 0) lp.leftMargin = Ui.dp(getContext(), g == middle ? 13 : 10);
+        g.addView(b, lp);
+        shown.add(which);
+        buttons.add(b);
+    }
+
+    private void words(LinearLayout g, int which, String s) {
+        TextView t = Ui.oneLine(Ui.medium(getContext(), s, 15, Ui.TEXT));
+        t.setTypeface(Ui.semibold());
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(Ui.dp(getContext(), 17), 0, Ui.dp(getContext(), 17), 0);
+        put(g, which, t, ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(getContext(), 42));
+    }
+
+    private void icon(LinearLayout g, int which, String seconds) {
+        TextView t = Ui.medium(getContext(), seconds, 15, Ui.TEXT);
+        t.setTypeface(Ui.bold());
+        t.setGravity(Gravity.CENTER);
+        put(g, which, t, Ui.dp(getContext(), 46), Ui.dp(getContext(), 46));
+    }
+
+    private void play() {
+        playIcon = new PlayerActivity.PlayPauseIcon(getContext());
+        playIcon.size = 0.2f;
+        playIcon.setPaused(paused);
+        put(middle, PLAY, playIcon, Ui.dp(getContext(), 58), Ui.dp(getContext(), 58));
+    }
+
+    void setNextName(String s) {
+        if (s.equals(nextName)) return;
+        nextName = s;
+        setButtons(hasNext, episode);
+    }
 
     void setInfo(String t, String s) {
         title.setText(t);
         sub.setText(s == null ? "" : s);
         sub.setVisibility(s == null || s.isEmpty() ? GONE : VISIBLE);
+        for (View v = sub; v != this; v = (View) v.getParent()) v.forceLayout(); // measured afresh, or a longer name is cut to the last one's width
+        requestLayout();
     }
 
-    /** The title shows at the top right only while paused (like Netflix). */
-    void setPaused(boolean paused) { info.setVisibility(paused ? VISIBLE : GONE); }
+    /** The middle button shows what OK would do. */
+    void setPaused(boolean p) {
+        paused = p;
+        playIcon.setPaused(p);
+    }
 
     boolean focused() { return focus >= 0; }
 
-    /** ▲ from the progress bar: onto Play From Beginning (Netflix's default). */
+    /** ▼ from the progress bar: onto Audio & Subtitles. */
     void focusDefault() {
-        focus = Math.min(1, shown.size() - 1);
+        focus = 0;
         paint();
     }
 
     void leave() {
+        if (focus < 0) return;
         focus = -1;
         paint();
     }
@@ -143,19 +166,14 @@ final class PlayerTop extends FrameLayout {
     }
 
     private void paint() {
-        for (int i = 0; i < circles.size(); i++) {
+        Context c = getContext();
+        for (int i = 0; i < buttons.size(); i++) {
             boolean on = i == focus;
-            circles.get(i).setBackground(on ? Ui.rounded(getContext(), 0xFFFFFFFF, 0, 29) : null);
-            icons.get(i).setColor(on ? 0xFF0B0B0F : Ui.W1);
-            circles.get(i).animate().scaleX(on ? 1.1f : 1f).scaleY(on ? 1.1f : 1f).setDuration(150).start();
-        }
-        if (focus >= 0 && focus < shown.size()) {
-            int w = shown.get(focus);
-            label.setText((w == NEXT ? nextName : NAMES[w]).toUpperCase(Locale.UK));
-            label.setVisibility(VISIBLE);
-        } else {
-            label.setText("");
-            label.setVisibility(INVISIBLE);
+            View b = buttons.get(i);
+            b.setBackground(on ? Ui.focusGlass(c, 60) : Ui.glass(c, 60));
+            if (b instanceof TextView) ((TextView) b).setTextColor(on ? Ui.ON_FOCUS : Ui.TEXT);
+            else playIcon.setColor(on ? Ui.ON_FOCUS : Ui.TEXT);
+            b.animate().scaleX(on ? 1.07f : 1f).scaleY(on ? 1.07f : 1f).setDuration(150).start();
         }
     }
 }

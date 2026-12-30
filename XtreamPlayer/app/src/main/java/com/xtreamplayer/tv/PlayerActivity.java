@@ -34,9 +34,9 @@ import java.util.Locale;
  */
 public class PlayerActivity extends Activity implements Engine.Listener, PlayerTop.Listener {
     static final long BACK_MS = 5000, FORWARD_MS = 10000;
-    static final String VOD_HINT = "◀  5 sec      ▶  10 sec      OK  Play / Pause      ▲  More      ▼  Settings      "
+    static final String VOD_HINT = "◀  5 sec      ▶  10 sec      OK  Play / Pause      ▲  Move along the bar      ▼  Buttons      "
             + (Ui.hasMenuKey() ? "☰" : "Hold OK") + "  Subtitles & Audio";
-    static final String SETTINGS_HINT = "OK  Subtitles & Audio      ▲  Scrub along the bar      Back  Hide";
+    static final String BUTTONS_HINT = "◀ ▶  Choose      OK  Select      ▲  Move along the bar      Back  Hide";
     static final String SCRUB_HINT = "◀ ▶  Move (hold to go faster)      OK  Play from here      Back  Cancel";
     static final float[] SUB_SIZES = {0.045f, 0.056f, 0.068f, 0.085f};
     static final String[] SUB_COLOR_NAMES = {"White", "Yellow", "Cyan", "Green", "Pink", "Orange"};
@@ -64,11 +64,6 @@ public class PlayerActivity extends Activity implements Engine.Listener, PlayerT
     private FrameLayout scrubRow;
     private LinearLayout scrubCard;
     private TextView scrubTime, vodHint;
-    // ▼ while a film or episode plays: the settings button under the bar (Netflix-style)
-    private FrameLayout settingsCircle;
-    private Icon settingsIcon;
-    private TextView settingsLabel;
-    private boolean settingsFocused;
     private boolean scrubbing;
     private long scrubPos;
     private final Runnable scrubCommit = new Runnable() { public void run() { commitScrub(); } };
@@ -102,8 +97,6 @@ public class PlayerActivity extends Activity implements Engine.Listener, PlayerT
 
     private final Runnable hideOverlay = new Runnable() {
         public void run() {
-            if (top != null && top.focused()) return; // not while you're on the top row
-            setSettingsFocus(false);
             fade(vodOverlay, false);
         }
     };
@@ -171,14 +164,14 @@ public class PlayerActivity extends Activity implements Engine.Listener, PlayerT
 
         errorText = Ui.text(this, "", 20, Ui.TEXT);
         errorText.setGravity(Gravity.CENTER);
-        errorText.setBackground(Ui.rounded(this, Ui.SHEET, 0, 22));
+        errorText.setBackground(Ui.sheet(this, 22));
         int p = Ui.dp(this, 36);
         errorText.setPadding(p, p, p, p);
         errorText.setVisibility(View.GONE);
         root.addView(errorText, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
 
         statusPill = Ui.medium(this, "", 16, Ui.TEXT);
-        statusPill.setBackground(Ui.rounded(this, Ui.SHEET, 0, 20));
+        statusPill.setBackground(Ui.sheet(this, 20));
         statusPill.setPadding(Ui.dp(this, 20), Ui.dp(this, 10), Ui.dp(this, 20), Ui.dp(this, 10));
         statusPill.setVisibility(View.GONE);
         FrameLayout.LayoutParams sp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
@@ -200,7 +193,7 @@ public class PlayerActivity extends Activity implements Engine.Listener, PlayerT
         vodOverlay.setOrientation(LinearLayout.VERTICAL);
         vodOverlay.setGravity(Gravity.BOTTOM);
         vodOverlay.setBackground(Ui.scrimBottom());
-        vodOverlay.setPadding(Ui.dp(this, 80), Ui.dp(this, 160), Ui.dp(this, 80), Ui.dp(this, 52));
+        vodOverlay.setPadding(Ui.dp(this, 51), Ui.dp(this, 110), Ui.dp(this, 51), Ui.dp(this, 40));
         vodOverlay.setVisibility(View.GONE);
         vodOverlay.setClipChildren(false); // highlighted buttons grow a little: don't cut them off
         vodOverlay.setClipToPadding(false);
@@ -215,9 +208,9 @@ public class PlayerActivity extends Activity implements Engine.Listener, PlayerT
         vodSub.setVisibility(View.GONE);
         vodTitle.setVisibility(View.GONE);
 
-        seekBubble = Ui.medium(this, "", 18, Ui.W1);
+        seekBubble = Ui.medium(this, "", 18, Ui.TEXT);
         seekBubble.setTypeface(Ui.semibold());
-        seekBubble.setBackground(Ui.rounded(this, 0x33FFFFFF, 0, 16));
+        seekBubble.setBackground(Ui.sheet(this, 40));
         seekBubble.setPadding(Ui.dp(this, 16), Ui.dp(this, 6), Ui.dp(this, 16), Ui.dp(this, 6));
         seekBubble.setVisibility(View.INVISIBLE);
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -240,69 +233,64 @@ public class PlayerActivity extends Activity implements Engine.Listener, PlayerT
         scrubRow.addView(scrubCard, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         vodOverlay.addView(scrubRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        vodBar = new SeekBarView(this);
-        vodBar.setBarHeight(Ui.dp(this, 7));
-        LinearLayout.LayoutParams vbl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 28));
-        vbl.leftMargin = vbl.rightMargin = -Ui.dp(this, 14); // the knob's room at each end sits outside the margins
-        vodOverlay.addView(vodBar, vbl);
-
-        LinearLayout times = new LinearLayout(this);
-        times.setPadding(0, Ui.dp(this, 12), 0, 0);
-        timeLeft = Ui.medium(this, "", 17, Ui.W2);
-        timeRight = Ui.medium(this, "", 17, Ui.W2);
+        // The pane: time | bar | time left, the buttons, and what the remote does
+        LinearLayout pane = new LinearLayout(this);
+        pane.setOrientation(LinearLayout.VERTICAL);
+        pane.setBackground(Ui.sheet(this, 28));
+        pane.setClipChildren(false);
+        pane.setClipToPadding(false);
+        pane.setPadding(Ui.dp(this, 24), Ui.dp(this, 14), Ui.dp(this, 24), Ui.dp(this, 14));
+        LinearLayout line = new LinearLayout(this);
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        timeLeft = Ui.medium(this, "", 15, Ui.TEXT);
+        timeRight = Ui.medium(this, "", 15, Ui.TEXT);
+        for (TextView t : new TextView[]{timeLeft, timeRight}) {
+            t.setTypeface(Ui.semibold());
+            t.setMinWidth(Ui.dp(this, 62)); // the bar doesn't twitch as the digits change
+            t.setFontFeatureSettings("tnum");
+        }
         timeRight.setGravity(Gravity.END);
-        times.addView(timeLeft, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        times.addView(timeRight, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        vodOverlay.addView(times);
-
-        LinearLayout controls = new LinearLayout(this);
-        controls.setGravity(Gravity.CENTER_VERTICAL);
-        controls.setClipChildren(false);
-        controls.setPadding(0, Ui.dp(this, 14), 0, 0);
-        controls.setClipToPadding(false);
-        settingsCircle = new FrameLayout(this);
-        settingsIcon = new Icon(this, Icon.Kind.SETTINGS, Ui.W1);
-        int ip = Ui.dp(this, 12);
-        settingsIcon.setPadding(ip, ip, ip, ip);
-        settingsCircle.addView(settingsIcon, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        controls.addView(settingsCircle, new LinearLayout.LayoutParams(Ui.dp(this, 52), Ui.dp(this, 52)));
-        settingsLabel = Ui.medium(this, "SUBTITLES & AUDIO", 15, Ui.W1);
-        settingsLabel.setTypeface(Ui.semibold());
-        settingsLabel.setLetterSpacing(0.04f);
-        settingsLabel.setPadding(Ui.dp(this, 14), 0, 0, 0);
-        settingsLabel.setVisibility(View.INVISIBLE);
-        controls.addView(settingsLabel);
-        vodOverlay.addView(controls);
-
-        vodHint = Ui.text(this, VOD_HINT, 14, Ui.W3);
-        vodHint.setGravity(Gravity.CENTER);
-        vodHint.setPadding(0, Ui.dp(this, 18), 0, 0);
-        vodOverlay.addView(vodHint, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(vodOverlay, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+        line.addView(timeLeft);
+        vodBar = new SeekBarView(this);
+        vodBar.setBrand();
+        vodBar.setBarHeight(Ui.dp(this, 7));
+        line.addView(vodBar, new LinearLayout.LayoutParams(0, Ui.dp(this, 28), 1));
+        line.addView(timeRight);
+        pane.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         top = new PlayerTop(this, this);
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rl.topMargin = Ui.dp(this, 10);
+        pane.addView(top.row(), rl);
+        vodHint = Ui.text(this, VOD_HINT, 13, Ui.TEXT2);
+        vodHint.setGravity(Gravity.CENTER);
+        vodHint.setPadding(0, Ui.dp(this, 11), 0, 0);
+        pane.addView(vodHint, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        vodOverlay.addView(pane, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(vodOverlay, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
         root.addView(top, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
 
-        skipBtn = Ui.medium(this, "OK   Skip Intro", 20, 0xFF000000);
+        skipBtn = Ui.medium(this, "OK   Skip Intro", 18, Ui.ON_FOCUS);
         skipBtn.setTypeface(Ui.semibold());
-        skipBtn.setBackground(Ui.rounded(this, 0xF2FFFFFF, 0, 8));
+        skipBtn.setBackground(Ui.focusGlass(this, 60)); // white: OK presses it
         skipBtn.setPadding(Ui.dp(this, 28), Ui.dp(this, 14), Ui.dp(this, 28), Ui.dp(this, 14));
         skipBtn.setVisibility(View.GONE);
         FrameLayout.LayoutParams skl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END);
-        skl.rightMargin = Ui.dp(this, 72);
-        skl.bottomMargin = Ui.dp(this, 64);
+        skl.rightMargin = Ui.dp(this, 51);
+        skl.bottomMargin = Ui.dp(this, 220); // clear of the controls
         root.addView(skipBtn, skl);
 
         nextCard = new NextUpCard(this);
         nextCard.setVisibility(View.GONE);
-        FrameLayout.LayoutParams nl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END);
-        nl.rightMargin = Ui.dp(this, 72);
-        nl.bottomMargin = Ui.dp(this, 64);
+        FrameLayout.LayoutParams nl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
+        nl.rightMargin = Ui.dp(this, 51);
+        nl.topMargin = Ui.dp(this, 40);
         root.addView(nextCard, nl);
         nextCard.credits.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { watchCredits(); } });
         nextCard.next.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { playNext(); } });
 
         centerIcon = new PlayPauseIcon(this);
-        centerIcon.setBackground(Ui.rounded(this, 0x80000000, 0, 60));
+        centerIcon.setBackground(Ui.sheet(this, 60));
+        centerIcon.setColor(Ui.TEXT);
         centerIcon.setVisibility(View.GONE);
         root.addView(centerIcon, new FrameLayout.LayoutParams(Ui.dp(this, 120), Ui.dp(this, 120), Gravity.CENTER));
     }
@@ -310,13 +298,13 @@ public class PlayerActivity extends Activity implements Engine.Listener, PlayerT
     private void buildLiveBanner(FrameLayout root) {
         liveBanner = new LinearLayout(this);
         liveBanner.setOrientation(LinearLayout.HORIZONTAL);
-        liveBanner.setGravity(Gravity.BOTTOM);
-        liveBanner.setBackground(Ui.scrimBottom());
-        liveBanner.setPadding(Ui.dp(this, 80), Ui.dp(this, 150), Ui.dp(this, 80), Ui.dp(this, 52));
+        liveBanner.setGravity(Gravity.CENTER_VERTICAL);
+        liveBanner.setBackground(Ui.sheet(this, 28));
+        liveBanner.setPadding(Ui.dp(this, 24), Ui.dp(this, 20), Ui.dp(this, 28), Ui.dp(this, 20));
         liveBanner.setVisibility(View.GONE);
 
         FrameLayout logoBox = new FrameLayout(this);
-        logoBox.setBackground(Ui.rounded(this, 0x26FFFFFF, 0, 18));
+        logoBox.setBackground(Ui.glass(this, 16));
         liveLogo = new ImageView(this);
         liveLogo.setScaleType(ImageView.ScaleType.FIT_CENTER);
         int lp = Ui.dp(this, 18);
@@ -330,41 +318,44 @@ public class PlayerActivity extends Activity implements Engine.Listener, PlayerT
         col.setOrientation(LinearLayout.VERTICAL);
         LinearLayout nameRow = new LinearLayout(this);
         nameRow.setGravity(Gravity.BOTTOM);
-        liveNum = Ui.medium(this, "", 22, Ui.W2);
+        liveNum = Ui.medium(this, "", 22, Ui.TEXT2);
         liveNum.setPadding(0, 0, Ui.dp(this, 14), Ui.dp(this, 2));
         liveName = Ui.oneLine(Ui.title(this, "", 32));
-        liveName.setTextColor(Ui.W1);
+        liveName.setTextColor(Ui.TEXT);
         nameRow.addView(liveNum);
         nameRow.addView(liveName);
         col.addView(nameRow);
-        liveNow = Ui.oneLine(Ui.medium(this, "", 21, Ui.W1));
+        liveNow = Ui.oneLine(Ui.medium(this, "", 21, Ui.TEXT));
         liveNow.setTypeface(Ui.semibold());
         liveNow.setPadding(0, Ui.dp(this, 14), 0, Ui.dp(this, 8));
         col.addView(liveNow);
         LinearLayout tr = new LinearLayout(this);
         tr.setGravity(Gravity.CENTER_VERTICAL);
-        liveTime = Ui.medium(this, "", 16, Ui.W2);
+        liveTime = Ui.medium(this, "", 16, Ui.TEXT2);
         tr.addView(liveTime);
         liveBar = new SeekBarView(this);
+        liveBar.setBrand();
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(Ui.dp(this, 360), Ui.dp(this, 5));
         bp.leftMargin = Ui.dp(this, 16);
         tr.addView(liveBar, bp);
         col.addView(tr);
-        liveNext = Ui.oneLine(Ui.text(this, "", 17, Ui.W2));
+        liveNext = Ui.oneLine(Ui.text(this, "", 17, Ui.TEXT2));
         liveNext.setPadding(0, Ui.dp(this, 10), 0, 0);
         col.addView(liveNext);
         TextView hint = Ui.text(this, "▲▼  Change channel      OK  Channel list      "
-                + (Ui.hasMenuKey() ? "☰" : "Hold OK") + "  Favourite, subtitles & audio", 14, Ui.W3);
+                + (Ui.hasMenuKey() ? "☰" : "Hold OK") + "  Favourite, subtitles & audio", 14, Ui.TEXT2);
         hint.setPadding(0, Ui.dp(this, 18), 0, 0);
         col.addView(hint);
         liveBanner.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        root.addView(liveBanner, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+        FrameLayout.LayoutParams bnl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
+        bnl.setMargins(Ui.dp(this, 51), 0, Ui.dp(this, 51), Ui.dp(this, 40));
+        root.addView(liveBanner, bnl);
     }
 
     private void buildChannelPanel(FrameLayout root) {
         channelPanel = new LinearLayout(this);
         channelPanel.setOrientation(LinearLayout.VERTICAL);
-        channelPanel.setBackground(Ui.rounded(this, Ui.SHEET, 0, 26));
+        channelPanel.setBackground(Ui.sheet(this, 26));
         int p = Ui.dp(this, 22);
         channelPanel.setPadding(p, p, p, p);
         channelPanel.setVisibility(View.GONE);
@@ -411,7 +402,7 @@ public class PlayerActivity extends Activity implements Engine.Listener, PlayerT
 
     private void buildTrackPanel(FrameLayout root) {
         trackPanel = new ScrollView(this);
-        trackPanel.setBackground(Ui.rounded(this, Ui.SHEET, 0, 26));
+        trackPanel.setBackground(Ui.sheet(this, 26));
         trackPanel.setVerticalScrollBarEnabled(false);
         trackPanel.setVisibility(View.GONE);
         trackList = new LinearLayout(this);
@@ -437,7 +428,7 @@ public class PlayerActivity extends Activity implements Engine.Listener, PlayerT
         if (isLive()) Coach.show(this, "player_live", true, new Coach.Step(null, "Watching Live TV",
                 "▲ ▼  Change channel\nOK  Channel list\n◀ ▶  Channel info\n" + menu + "  Favourite, subtitles & audio\nBack  Leave"));
         else Coach.show(this, "player_vod", true, new Coach.Step(null, "Watching films & series",
-                "OK  Pause / play\n◀  Back 5 seconds     ▶  Forward 10 seconds (press again to go further)\n▲  Back, Play From Beginning, Next Episode, Episodes\n▼  Settings; ▲ from there to scrub along the bar (◀ ▶, OK to jump there)\n" + menu + "  Subtitles, audio, picture & favourite\nBack  Leave — your place is saved"));
+                "OK  Pause / play\n◀  Back 5 seconds     ▶  Forward 10 seconds (press again to go further)\n▲  Move along the bar (◀ ▶, then OK to jump there)\n▼  Buttons: Audio & Subtitles, Play From Beginning, Episodes, Next Episode\n" + menu + "  Subtitles, audio, picture & favourite\nBack  Leave — your place is saved"));
         Async.MAIN.post(ticker);
         Async.MAIN.postDelayed(watchdog, 1000);
     }
@@ -578,7 +569,7 @@ public class PlayerActivity extends Activity implements Engine.Listener, PlayerT
     public void onPlayingChanged(boolean playing) {
         centerIcon.setPaused(!playing);
         if (isLive()) return;
-        top.setPaused(!playing && engine != null && engine.isReady());
+        top.setPaused(!playing);
         if (!playing && engine != null && engine.isReady()) {
             centerIcon.setVisibility(View.VISIBLE);
             showOverlay(false);
@@ -760,7 +751,7 @@ public class PlayerActivity extends Activity implements Engine.Listener, PlayerT
     private void fade(final View v, boolean show) {
         if (v == null) return;
         if (v == vodOverlay && top != null) { // the top row comes and goes with the bottom controls
-            if (!show) top.leave();
+            if (!show) leaveButtons();
             fade(top, show);
         }
         if (show) {
@@ -780,7 +771,7 @@ public class PlayerActivity extends Activity implements Engine.Listener, PlayerT
         updateProgress();
         fade(vodOverlay, true);
         Async.MAIN.removeCallbacks(hideOverlay);
-        if (autoHide && engine != null && engine.isPlaying()) Async.MAIN.postDelayed(hideOverlay, 4000);
+        if (autoHide && engine != null && engine.isPlaying()) Async.MAIN.postDelayed(hideOverlay, top.focused() ? 8000 : 4000);
     }
 
     private void updateProgress() {
@@ -886,26 +877,32 @@ public class PlayerActivity extends Activity implements Engine.Listener, PlayerT
 
     public void onTopAction(int which) {
         switch (which) {
-            case PlayerTop.BACK:
-                finish();
+            case PlayerTop.REWIND: // these three keep you on the button
+                seekBy(-BACK_MS);
+                break;
+            case PlayerTop.FORWARD:
+                seekBy(FORWARD_MS);
+                break;
+            case PlayerTop.PLAY:
+                togglePause();
                 break;
             case PlayerTop.RESTART:
-                top.leave();
+                leaveButtons();
                 engine.seekTo(0);
                 engine.play();
                 status("Playing from the beginning");
                 showOverlay(true);
                 break;
             case PlayerTop.NEXT:
-                top.leave();
+                leaveButtons();
                 if (upNext() != null) playNext();
                 break;
             case PlayerTop.EPISODES:
-                top.leave();
+                leaveButtons();
                 openEpisodes();
                 break;
             case PlayerTop.SETTINGS:
-                top.leave();
+                leaveButtons();
                 openTracks();
                 break;
         }
@@ -913,7 +910,7 @@ public class PlayerActivity extends Activity implements Engine.Listener, PlayerT
 
     private void buildEpisodesPanel(FrameLayout root) {
         episodesPanel = new ScrollView(this);
-        episodesPanel.setBackground(Ui.rounded(this, Ui.SHEET, 0, 26));
+        episodesPanel.setBackground(Ui.sheet(this, 26));
         episodesPanel.setVerticalScrollBarEnabled(false);
         episodesPanel.setVisibility(View.GONE);
         episodesList = new LinearLayout(this);
@@ -966,7 +963,7 @@ public class PlayerActivity extends Activity implements Engine.Listener, PlayerT
                 h.setPadding(Ui.dp(this, 10), Ui.dp(this, i == 0 ? 2 : 18), 0, Ui.dp(this, 6));
                 episodesList.addView(h);
             }
-            boolean playing = ep.key().equals(cur.key());
+            final boolean playing = ep.key().equals(cur.key());
             LinearLayout r = new LinearLayout(this);
             r.setOrientation(LinearLayout.VERTICAL);
             r.setFocusable(true);
@@ -979,10 +976,10 @@ public class PlayerActivity extends Activity implements Engine.Listener, PlayerT
                     : pos > 0 && dur > 0 ? SeriesActivity.fmt(Math.max(0, dur - pos)) + " left" : ep.duration;
             final TextView s2 = sub == null || sub.isEmpty() ? null : Ui.medium(this, sub, 14, Ui.TEXT2);
             if (s2 != null) { s2.setPadding(0, Ui.dp(this, 3), 0, 0); r.addView(s2); }
-            r.setBackground(Ui.rounded(this, playing ? Ui.SURFACE : 0, 0, 12));
+            r.setBackground(playing ? Ui.tile(this, 15) : null);
             r.setOnFocusChangeListener(new View.OnFocusChangeListener() {
                 public void onFocusChange(View v, boolean has) {
-                    v.setBackground(Ui.rounded(PlayerActivity.this, has ? Ui.FOCUS_BG : 0, 0, 12));
+                    v.setBackground(has ? Ui.focusGlass(PlayerActivity.this, 15) : playing ? Ui.tile(PlayerActivity.this, 15) : null);
                     name.setTextColor(has ? Ui.ON_FOCUS : Ui.TEXT);
                     if (s2 != null) s2.setTextColor(has ? Ui.ON_FOCUS2 : Ui.TEXT2);
                 }
@@ -1203,7 +1200,7 @@ public class PlayerActivity extends Activity implements Engine.Listener, PlayerT
         r.setFocusable(true);
         int p = Ui.dp(this, 14);
         r.setPadding(p + Ui.dp(this, 4), p, p + Ui.dp(this, 4), p);
-        r.setBackground(Ui.pill(this, 0, 12));
+        r.setBackground(Ui.pill(this, null, 15));
         final TextView l = Ui.oneLine(Ui.medium(this, label, 19, Ui.TEXT));
         final TextView c = Ui.medium(this, selected ? "✓" : "", 19, Ui.TEXT);
         r.addView(l, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
@@ -1230,6 +1227,8 @@ public class PlayerActivity extends Activity implements Engine.Listener, PlayerT
 
     /** Live TV: OK pressed and not yet released (tap opens channels, hold opens the menu). */
     private boolean okDown, okHeld;
+    /** OK went down on one of the buttons (so letting go of an earlier press doesn't choose it). */
+    private boolean buttonDown;
     /** Hold OK: the menu opens as soon as the hold is long enough, while OK is still down (not on release). */
     private final Runnable okHold = new Runnable() {
         public void run() {
@@ -1259,47 +1258,33 @@ public class PlayerActivity extends Activity implements Engine.Listener, PlayerT
             }
         }
 
-        // The top row (Back, Play From Beginning, Next, Episodes, Settings): ◀ ▶ move, OK chooses, ▼ / Back leave it
+        // The buttons under the bar: ◀ ▶ move, OK chooses, ▲ goes up onto the bar, Back puts the controls away
         if (engine != null && !isLive() && top.focused() && !panelOpen() && !scrubbing) {
-            if (e.getAction() == KeyEvent.ACTION_DOWN) {
-                if (k == KeyEvent.KEYCODE_DPAD_LEFT) top.move(-1);
-                else if (k == KeyEvent.KEYCODE_DPAD_RIGHT) top.move(1);
-                else if (k == KeyEvent.KEYCODE_DPAD_DOWN) { top.leave(); showOverlay(true); }
-                else if (k == KeyEvent.KEYCODE_BACK) { top.leave(); showOverlay(true); }
-                else if (!okKey) return super.dispatchKeyEvent(e);
-                return true;
-            }
-            if (e.getAction() == KeyEvent.ACTION_UP) {
-                if (okKey) top.activate();
-                return true;
-            }
-        }
-
-        // The settings button under the bar: OK opens Subtitles & Audio, ▲ goes up onto the bar
-        // (scrubbing), Back puts the controls away
-        if (engine != null && !isLive() && settingsFocused && !panelOpen() && !scrubbing) {
             boolean nav = okKey || k == KeyEvent.KEYCODE_DPAD_UP || k == KeyEvent.KEYCODE_DPAD_DOWN
                     || k == KeyEvent.KEYCODE_DPAD_LEFT || k == KeyEvent.KEYCODE_DPAD_RIGHT || k == KeyEvent.KEYCODE_BACK;
             if (nav) {
                 if (e.getAction() == KeyEvent.ACTION_DOWN) {
-                    if (e.getRepeatCount() > 0) return true;
-                    if (k == KeyEvent.KEYCODE_DPAD_UP) {
-                        setSettingsFocus(false);
+                    if (k == KeyEvent.KEYCODE_DPAD_LEFT) top.move(-1);
+                    else if (k == KeyEvent.KEYCODE_DPAD_RIGHT) top.move(1);
+                    else if (k == KeyEvent.KEYCODE_DPAD_UP && e.getRepeatCount() == 0) {
+                        leaveButtons();
                         enterScrub();
+                        return true;
                     } else if (k == KeyEvent.KEYCODE_BACK) {
-                        setSettingsFocus(false);
+                        leaveButtons();
                         Async.MAIN.removeCallbacks(hideOverlay);
                         fade(vodOverlay, false);
-                    } else {
-                        showOverlay(true); // still here: keep the controls up a while longer
+                        return true;
                     }
-                } else if (e.getAction() == KeyEvent.ACTION_UP && okKey) {
-                    setSettingsFocus(false);
-                    openTracks();
+                    if (okKey && e.getRepeatCount() == 0) buttonDown = true;
+                    showOverlay(true); // still here: keep the controls up a while longer
+                } else if (e.getAction() == KeyEvent.ACTION_UP && okKey && buttonDown) {
+                    buttonDown = false;
+                    top.activate();
                 }
                 return true;
             }
-            setSettingsFocus(false); // any other key: carry on as usual
+            leaveButtons(); // any other key: carry on as usual
         }
 
         // Films & series: OK pauses when released; held, it opens the menu (remotes without ☰)
@@ -1417,10 +1402,10 @@ public class PlayerActivity extends Activity implements Engine.Listener, PlayerT
                 case KeyEvent.KEYCODE_DPAD_UP:
                     cancelScrub();
                     return true;
-                case KeyEvent.KEYCODE_DPAD_DOWN: // down off the bar: the settings button
+                case KeyEvent.KEYCODE_DPAD_DOWN: // down off the bar: the buttons
                     if (e.getRepeatCount() == 0) {
                         cancelScrub();
-                        focusSettings();
+                        focusButtons();
                     }
                     return true;
                 case KeyEvent.KEYCODE_MENU:
@@ -1456,15 +1441,11 @@ public class PlayerActivity extends Activity implements Engine.Listener, PlayerT
                 seekBy(FORWARD_MS);
                 return true;
             case KeyEvent.KEYCODE_DPAD_UP:
-                if (vodOverlay.getVisibility() == View.VISIBLE && e.getRepeatCount() == 0) {
-                    top.focusDefault(); // ▲ again: onto the top row
-                    showOverlay(false);
-                } else {
-                    showOverlay(true);
-                }
+                if (vodOverlay.getVisibility() == View.VISIBLE && e.getRepeatCount() == 0) enterScrub(); // ▲ again: onto the bar
+                else showOverlay(true);
                 return true;
             case KeyEvent.KEYCODE_DPAD_DOWN:
-                if (e.getRepeatCount() == 0) focusSettings();
+                if (e.getRepeatCount() == 0) focusButtons();
                 return true;
             case KeyEvent.KEYCODE_MENU:
                 openTracks();
@@ -1525,7 +1506,10 @@ public class PlayerActivity extends Activity implements Engine.Listener, PlayerT
             scrubCard.post(new Runnable() { public void run() { if (scrubbing) placeScrubCard(); } });
             return;
         }
-        float barLeft = vodBar.getLeft() - scrubRow.getLeft();
+        int[] bar = new int[2], here = new int[2];
+        vodBar.getLocationInWindow(bar);
+        scrubRow.getLocationInWindow(here);
+        float barLeft = bar[0] - here[0];
         float x = barLeft + vodBar.knobX() - scrubCard.getWidth() / 2f;
         x = Math.max(0, Math.min(scrubRow.getWidth() - scrubCard.getWidth(), x));
         scrubCard.setTranslationX(x);
@@ -1548,22 +1532,17 @@ public class PlayerActivity extends Activity implements Engine.Listener, PlayerT
         showOverlay(true);
     }
 
-    /** The settings button under the bar: white circle with its name beside it while it's chosen. */
-    private void setSettingsFocus(boolean on) {
-        if (settingsCircle == null || on == settingsFocused) return;
-        settingsFocused = on;
-        settingsCircle.setBackground(on ? Ui.rounded(this, 0xFFFFFFFF, 0, 26) : null);
-        settingsIcon.setColor(on ? 0xFF0B0B0F : Ui.W1);
-        settingsCircle.animate().scaleX(on ? 1.1f : 1f).scaleY(on ? 1.1f : 1f).setDuration(Ui.ANIM_MS).setInterpolator(Ui.EASE).start();
-        settingsLabel.setVisibility(on ? View.VISIBLE : View.INVISIBLE);
-        if (!scrubbing) vodHint.setText(on ? SETTINGS_HINT : VOD_HINT);
+    /** ▼ while playing: the controls come up with the first button chosen. */
+    private void focusButtons() {
+        top.focusDefault();
+        vodHint.setText(BUTTONS_HINT);
+        showOverlay(true);
     }
 
-    /** ▼ while playing: the overlay comes up with the settings button chosen. */
-    private void focusSettings() {
-        if (top != null && top.focused()) top.leave();
-        setSettingsFocus(true);
-        showOverlay(true);
+    private void leaveButtons() {
+        top.leave();
+        buttonDown = false;
+        if (!scrubbing) vodHint.setText(VOD_HINT);
     }
 
     private void exitScrub() {
@@ -1671,6 +1650,7 @@ public class PlayerActivity extends Activity implements Engine.Listener, PlayerT
             boolean sameSeries = Item.EPISODE.equals(current().type) && Item.EPISODE.equals(nx.type)
                     && current().parentId != null && current().parentId.equals(nx.parentId);
             nextCard.next.setLabel(sameSeries ? "Next Episode" : "Next in Queue");
+            nextCard.setNext(nx);
             nextShown = true;
             fade(vodOverlay, false);
             nextCard.setAlpha(0f);
@@ -1836,12 +1816,19 @@ public class PlayerActivity extends Activity implements Engine.Listener, PlayerT
     /** Simple drawn play / pause glyph (no font dependency). */
     static class PlayPauseIcon extends View {
         private boolean paused;
+        /** How much of the button the sign fills. */
+        float size = 0.32f;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
 
         PlayPauseIcon(Context c) {
             super(c);
             p.setColor(Color.WHITE);
+        }
+
+        void setColor(int c) {
+            p.setColor(c);
+            invalidate();
         }
 
         void setPaused(boolean b) {
@@ -1851,7 +1838,7 @@ public class PlayerActivity extends Activity implements Engine.Listener, PlayerT
 
         @Override
         protected void onDraw(Canvas c) {
-            float w = getWidth(), h = getHeight(), s = Math.min(w, h) * 0.32f;
+            float w = getWidth(), h = getHeight(), s = Math.min(w, h) * size;
             float cx = w / 2f, cy = h / 2f;
             if (paused) { // show "play" while paused
                 path.reset();

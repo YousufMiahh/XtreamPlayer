@@ -36,7 +36,7 @@ public class Glider {
     private Glider(Context c, FrameLayout frame, AbsListView list) {
         this.list = list;
         pill = new View(c);
-        pill.setBackground(Ui.rounded(c, Ui.FOCUS_BG, 0, 12));
+        pill.setBackground(Ui.focusGlass(c, 15));
         pill.setAlpha(0f);
         frame.addView(pill, new FrameLayout.LayoutParams(0, 0));
     }

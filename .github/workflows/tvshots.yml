@@ -1,0 +1,58 @@
+name: TV screenshots
+# Runs the app on a virtual Android TV against a pretend provider and keeps a picture of every
+# screen. Releases nothing.
+on:
+  push:
+    branches: [ glass ]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TV_SHOTS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.11.1' }
+      - name: Check for code too new for old sticks, and build
+        working-directory: XtreamPlayer
+        env: { KEYSTORE_PASSWORD: unused }
+        run: gradle lintDebug assembleDebug --no-daemon 2>&1 | tail -40
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Pretend provider
+        working-directory: tools/tvshots
+        run: |
+          sudo apt-get install -y -q ffmpeg fonts-dejavu-core >/dev/null
+          npm init -y >/dev/null; npm i sharp >/dev/null
+          ffmpeg -v error -f lavfi -i "gradients=s=1280x720:r=15:d=60:c0=0x0d1c2b:c1=0x2d5a6e:c2=0xc88d4f:c3=0xf0c98a:n=4:speed=0.02" -f lavfi -i "sine=f=330:d=60" -c:v libx264 -preset ultrafast -b:v 900k -pix_fmt yuv420p -g 30 -c:a aac one.mp4
+          for i in $(seq 11); do echo "file one.mp4"; done > l.txt
+          ffmpeg -v error -f concat -i l.txt -c copy -movflags +faststart film.mp4
+          ffmpeg -v error -f concat -i l.txt -c copy -f mpegts live.ts
+          node server.mjs > server.log 2>&1 &
+          node seed.mjs > dark.xml; node seed.mjs light > light.xml
+      - name: Let the emulator use the machine's virtualisation
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: android-tv
+          arch: x86
+          profile: tv_1080p
+          ram-size: 3072M
+          disable-animations: false # the next-episode countdown is one; and the movement should be the real thing
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash tools/tvshots/drive.sh
+      - name: Keep the pictures on this branch
+        if: always()
+        run: |
+          cd tools/tvshots/out && for f in *.png; do ffmpeg -v error -y -i "$f" -q:v 3 "${f%.png}.jpg" && rm "$f"; done; cd -
+          git config user.name shots; git config user.email shots@users.noreply.github.com
+          git add -f tools/tvshots/out && git commit -q -m "Pictures from the virtual TV" && git push -q origin HEAD:glass

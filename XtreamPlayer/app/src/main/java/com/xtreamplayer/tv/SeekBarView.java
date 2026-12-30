@@ -20,6 +20,17 @@ public class SeekBarView extends View {
     private final Paint knobPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF r = new RectF();
     private float barHeight = -1;
+    private boolean brand;
+
+    /** The played part in the app's own colours (films and episodes). */
+    void setBrand() { brand = true; }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int ow, int oh) {
+        super.onSizeChanged(w, h, ow, oh);
+        if (brand && w > 0) fill.setShader(new android.graphics.LinearGradient(0, 0, w, 0,
+                new int[]{0xFF5153FB, 0xFF8A3FE6, 0xFFF35E80}, null, android.graphics.Shader.TileMode.CLAMP));
+    }
 
     public SeekBarView(Context c) {
         super(c);

@@ -10,12 +10,12 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * The on-screen keyboard for searching, Netflix-style: Space and Delete across the top, then
- * a–z and 0–9 six to a row. Types straight into a search box, so the TV's own keyboard never
+ * The on-screen keyboard for searching, Netflix-style: a–z and 0–9, with Space
+ * and Delete. Types straight into a search box, so the TV's own keyboard never
  * comes up. Hold OK on Delete (or press ☰ on it) to clear everything.
  */
 final class KeyPad extends LinearLayout {
-    static final int COLS = 6;
+    private final int cols;
     private static final String KEYS = "abcdefghijklmnopqrstuvwxyz1234567890";
 
     private final EditText box;
@@ -33,8 +33,12 @@ final class KeyPad extends LinearLayout {
         }
     };
 
-    KeyPad(Context c, EditText target) {
+    KeyPad(Context c, EditText target) { this(c, target, 6); }
+
+    /** @param cols keys to a row; 7 (Search) also puts Space, Delete and Clear along the bottom */
+    KeyPad(Context c, EditText target, int cols) {
         super(c);
+        this.cols = cols;
         box = target;
         setOrientation(VERTICAL);
         setClipChildren(false);
@@ -45,6 +49,7 @@ final class KeyPad extends LinearLayout {
         box.setShowSoftInputOnFocus(false);
         box.setCursorVisible(false);
 
+        final boolean wide = cols > 6;
         int gap = Ui.dp(c, 6);
         LinearLayout top = row(c);
         TextView space = key(c, "Space", 17, " ");
@@ -62,19 +67,25 @@ final class KeyPad extends LinearLayout {
             }
         });
         top.addView(del, weighted(3, gap));
-        addView(top, rowParams(gap));
+        if (!wide) addView(top, rowParams(gap));
         LinearLayout r = null;
         for (int i = 0; i < KEYS.length(); i++) {
-            if (i % COLS == 0) {
+            if (i % cols == 0) {
                 r = row(c);
                 addView(r, rowParams(gap));
             }
             String ch = String.valueOf(KEYS.charAt(i));
             TextView k = key(c, ch, 22, ch);
             if (i == 0) first = k;
-            if (i % COLS == 0) k.setOnKeyListener(leftEdge);
+            if (i % cols == 0) k.setOnKeyListener(leftEdge);
             r.addView(k, weighted(1, gap));
         }
+        if (!wide) return;
+        for (int i = KEYS.length() % cols; i > 0 && i < cols; i++) r.addView(new View(c), new LayoutParams(0, 1, 1)); // the last row's keys stay the same size
+        TextView all = key(c, "Clear", 17, null);
+        all.setOnClickListener(new OnClickListener() { public void onClick(View v) { clear(); } });
+        top.addView(all, weighted(3, gap));
+        addView(top, rowParams(gap));
     }
 
     /** Where focus goes when you arrive at the keyboard. */
@@ -104,7 +115,7 @@ final class KeyPad extends LinearLayout {
         k.setTypeface(Ui.semibold());
         k.setGravity(Gravity.CENTER);
         k.setTextColor(Ui.focusText(Ui.TEXT));
-        k.setBackground(Ui.pill(c, Ui.SURFACE_HI, 8));
+        k.setBackground(Ui.pill(c, Ui.SURFACE, 12));
         k.setFocusable(true);
         k.setMinHeight(Ui.dp(c, 44));
         k.setIncludeFontPadding(false);

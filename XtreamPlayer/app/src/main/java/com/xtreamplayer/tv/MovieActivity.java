@@ -84,7 +84,7 @@ public class MovieActivity extends Activity {
         new TitleLogo(this, title, Tmdb.MOVIE, movie.name, movie.tmdb, 560, 150);
 
         buttons = new LinearLayout(this);
-        buttons.setOrientation(LinearLayout.VERTICAL); // Netflix: Resume / Play From Beginning, stacked
+        buttons.setOrientation(LinearLayout.VERTICAL); // Resume / Play From Beginning, then the small ones
         buttons.setClipChildren(false);
         buttons.setClipToPadding(false);
         buttons.setPadding(0, Ui.dp(this, 30), 0, 0);
@@ -132,7 +132,7 @@ public class MovieActivity extends Activity {
         LinearLayout small = new LinearLayout(this);
         small.setClipChildren(false);
         small.setClipToPadding(false);
-        small.setPadding(0, Ui.dp(this, 8), 0, 0);
+        small.setPadding(0, Ui.dp(this, 14), 0, 0);
         if (trailer != null) {
             Button tr = Ui.button(this, "▶  Trailer");
             tr.setOnClickListener(new View.OnClickListener() {
@@ -170,7 +170,8 @@ public class MovieActivity extends Activity {
         View.OnFocusChangeListener later = new View.OnFocusChangeListener() {
             public void onFocusChange(View v, boolean has) { if (has) schedulePreview(); }
         };
-        for (int i = 0; i < buttons.getChildCount() - 1; i++) chain(buttons.getChildAt(i), later);
+        LinearLayout big = Hero.main(buttons);
+        for (int i = 0; i < big.getChildCount(); i++) chain(big.getChildAt(i), later);
         View want = null;
         if (top >= 0 && top < buttons.getChildCount()) {
             want = buttons.getChildAt(top);
@@ -202,7 +203,7 @@ public class MovieActivity extends Activity {
             long pos = prefs.position(movie);
             if (!resumed || pos <= 0 || prefs.homePreviews() == 0) return;
             View f = getCurrentFocus();
-            if (f == null || f.getParent() != buttons) return;
+            if (f == null || f.getParent() != Hero.main(buttons)) return;
             preview.play(movie, pos);
         }
     };

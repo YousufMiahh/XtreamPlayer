@@ -17,8 +17,8 @@ import android.widget.EditText;
 import android.widget.TextView;
 
 /**
- * Design tokens and helpers — a dark, quiet, tvOS-inspired look:
- * near-black backgrounds, translucent surfaces, white focus states, gentle lift on focus.
+ * Design tokens and helpers — panes of glass (see Glass) over softly glowing
+ * backgrounds (see Glow), white glass for where you are, gentle lift on focus.
  */
 public final class Ui {
     private Ui() {}
@@ -127,13 +127,30 @@ public final class Ui {
         return g;
     }
 
+    /** A pane of glass: panels, cards' frames, buttons. */
+    static Drawable glass(Context c, float radiusDp) { return new Glass(c, Glass.Kind.PANE, radiusDp); }
+
+    /** Brighter glass: the chosen tab, chip or row while you're somewhere else. */
+    static Drawable tile(Context c, float radiusDp) { return new Glass(c, Glass.Kind.TILE, radiusDp); }
+
+    /** White glass: where you are. */
+    static Drawable focusGlass(Context c, float radiusDp) { return new Glass(c, Glass.Kind.FOCUS, radiusDp); }
+
+    /** Dark glass over video and for pop-ups. */
+    static Drawable sheet(Context c, float radiusDp) { return new Glass(c, Glass.Kind.SHEET, radiusDp); }
+
     /** Focus ring drawn over artwork. */
     public static Drawable outline(Context c, float radiusDp) {
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(Color.TRANSPARENT);
-        g.setCornerRadius(dp(c, radiusDp));
-        g.setStroke(dp(c, 4), DARK ? Color.WHITE : FOCUS_BG);
-        return g;
+        return new Glass(c, Glass.Kind.RIM, radiusDp);
+    }
+
+    /** `normal` (or nothing), turning to white glass when focused. */
+    static Drawable pill(Context c, Drawable normal, float radiusDp) {
+        StateListDrawable s = new StateListDrawable();
+        s.addState(new int[]{android.R.attr.state_focused}, focusGlass(c, radiusDp));
+        s.addState(new int[]{android.R.attr.state_pressed}, focusGlass(c, radiusDp));
+        s.addState(new int[]{}, normal == null ? new ColorDrawable(Color.TRANSPARENT) : normal);
+        return s;
     }
 
     public static Drawable screenBackground() {
@@ -158,12 +175,7 @@ public final class Ui {
 
     /** White when focused (tvOS style), translucent otherwise. */
     public static Drawable pill(Context c, int normalFill, float radiusDp) {
-        StateListDrawable s = new StateListDrawable();
-        Drawable on = rounded(c, FOCUS_BG, 0, radiusDp);
-        s.addState(new int[]{android.R.attr.state_focused}, on);
-        s.addState(new int[]{android.R.attr.state_pressed}, on);
-        s.addState(new int[]{}, normalFill == 0 ? new ColorDrawable(Color.TRANSPARENT) : rounded(c, normalFill, 0, radiusDp));
-        return s;
+        return pill(c, normalFill == 0 ? null : rounded(c, normalFill, 0, radiusDp), radiusDp);
     }
 
     /** Text colour that flips to dark when the view is focused. */
@@ -219,7 +231,7 @@ public final class Ui {
         b.setTextColor(focusText(TEXT));
         b.setTextSize(TypedValue.COMPLEX_UNIT_PX, sp(c, 18));
         b.setTypeface(semibold());
-        b.setBackground(pill(c, SURFACE_HI, 12));
+        b.setBackground(pill(c, glass(c, 40), 40));
         b.setStateListAnimator(null);
         b.setFocusable(true);
         b.setGravity(Gravity.CENTER);
@@ -241,7 +253,7 @@ public final class Ui {
         e.setHintTextColor(TEXT3);
         e.setTextSize(TypedValue.COMPLEX_UNIT_PX, sp(c, 19));
         e.setTypeface(medium());
-        e.setBackground(pill(c, SURFACE, 12));
+        e.setBackground(pill(c, glass(c, 18), 18));
         int p = dp(c, 16);
         e.setPadding(p + dp(c, 4), p, p, p);
         return e;

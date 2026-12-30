@@ -63,21 +63,26 @@ public class SearchActivity extends Activity implements TopBar.Reselect {
         body.setClipChildren(false);
         page.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
-        int leftW = Ui.dp(this, 360);
+        int leftW = Ui.dp(this, 470);
         LinearLayout left = new LinearLayout(this);
         left.setOrientation(LinearLayout.VERTICAL);
         left.setClipChildren(false);
         left.setClipToPadding(false);
-        left.setPadding(Ui.dp(this, 56), Ui.dp(this, 18), 0, Ui.dp(this, 24));
-        body.addView(left, new LinearLayout.LayoutParams(leftW, ViewGroup.LayoutParams.MATCH_PARENT));
+        left.setBackground(Ui.glass(this, 26));
+        left.setPadding(Ui.dp(this, 16), Ui.dp(this, 18), Ui.dp(this, 16), Ui.dp(this, 12));
+        LinearLayout.LayoutParams leftLp = new LinearLayout.LayoutParams(leftW - Ui.dp(this, 64), ViewGroup.LayoutParams.WRAP_CONTENT);
+        leftLp.leftMargin = Ui.dp(this, 64);
+        leftLp.topMargin = Ui.dp(this, 14);
+        body.addView(left, leftLp);
 
         box = Ui.input(this, "Search", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         box.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.sp(this, 22));
         box.setSingleLine(true);
+        box.setBackground(Ui.rounded(this, Ui.DARK ? 0x47000000 : 0x14000000, 0, 15)); // sunk into the pane: it only shows what you type
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         blp.bottomMargin = Ui.dp(this, 14);
         left.addView(box, blp);
-        keys = new KeyPad(this, box);
+        keys = new KeyPad(this, box, 7);
         left.addView(keys, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         gridWidth = getResources().getDisplayMetrics().widthPixels - leftW - Ui.dp(this, 128);
 
@@ -209,7 +214,7 @@ public class SearchActivity extends Activity implements TopBar.Reselect {
     private void paintChips() {
         for (int i = 0; i < 4; i++) {
             boolean on = i == filter;
-            chips[i].setBackground(Ui.pill(this, on ? Ui.SURFACE_HI : 0, 22));
+            chips[i].setBackground(Ui.pill(this, on ? Ui.tile(this, 40) : Ui.glass(this, 40), 40));
             chips[i].setTextColor(Ui.focusText(on ? Ui.TEXT : Ui.TEXT2));
             chips[i].setTypeface(on ? Ui.semibold() : Ui.medium());
         }

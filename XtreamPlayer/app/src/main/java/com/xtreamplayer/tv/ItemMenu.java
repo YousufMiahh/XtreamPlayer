@@ -55,8 +55,8 @@ final class ItemMenu {
             actions.add(new Runnable() { public void run() { prefs.setPosition(it, 0); } });
         }
         String title = episode && it.parentName != null ? it.parentName + "  ·  " + it.name : it.name;
-        new AlertDialog.Builder(a, Ui.DARK ? android.R.style.Theme_Material_Dialog_Alert : android.R.style.Theme_Material_Light_Dialog_Alert)
-                .setTitle(title)
+        new GlassDialog(a)
+                .setCustomTitle(header(a, prefs, it, title))
                 .setItems(labels.toArray(new String[0]), new android.content.DialogInterface.OnClickListener() {
                     public void onClick(android.content.DialogInterface d, int which) {
                         actions.get(which).run();
@@ -64,5 +64,35 @@ final class ItemMenu {
                     }
                 })
                 .show();
+    }
+
+    /** What the options are for: its picture, its name, and "Film · 40:00 left". */
+    private static android.view.View header(Activity a, Prefs prefs, Item it, String name) {
+        android.widget.LinearLayout h = new android.widget.LinearLayout(a);
+        h.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        h.setPadding(Ui.dp(a, 24), Ui.dp(a, 22), Ui.dp(a, 24), Ui.dp(a, 14));
+        android.widget.FrameLayout art = new android.widget.FrameLayout(a);
+        art.setBackground(Ui.glass(a, 10));
+        art.setClipToOutline(true);
+        android.widget.ImageView img = new android.widget.ImageView(a);
+        boolean live = Item.LIVE.equals(it.type);
+        img.setScaleType(live ? android.widget.ImageView.ScaleType.FIT_CENTER : android.widget.ImageView.ScaleType.CENTER_CROP);
+        if (live) { int p = Ui.dp(a, 7); img.setPadding(p, p, p, p); }
+        art.addView(img, new android.widget.FrameLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+        ImageLoader.load(img, it.icon != null ? it.icon : it.parentIcon, it, 240, 136);
+        android.widget.LinearLayout.LayoutParams al = new android.widget.LinearLayout.LayoutParams(Ui.dp(a, 86), Ui.dp(a, 49));
+        al.rightMargin = Ui.dp(a, 15);
+        h.addView(art, al);
+        android.widget.LinearLayout col = new android.widget.LinearLayout(a);
+        col.setOrientation(android.widget.LinearLayout.VERTICAL);
+        col.addView(Ui.lines(Ui.title(a, name, 19), 2));
+        long pos = prefs.position(it), dur = prefs.duration(it);
+        String kind = live ? "Channel" : Item.SERIES.equals(it.type) ? "Series" : Item.EPISODE.equals(it.type) ? "Episode" : "Film";
+        android.widget.TextView sub = Ui.oneLine(Ui.text(a, XtreamApi.joinNonEmpty(kind, it.info,
+                pos > 0 && dur > 0 ? SeriesActivity.fmt(Math.max(0, dur - pos)) + " left" : null), 13, Ui.TEXT2));
+        sub.setPadding(0, Ui.dp(a, 4), 0, 0);
+        col.addView(sub);
+        h.addView(col, new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        return h;
     }
 }

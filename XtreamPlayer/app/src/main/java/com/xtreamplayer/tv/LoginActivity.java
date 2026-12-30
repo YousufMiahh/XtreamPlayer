@@ -68,7 +68,7 @@ public class LoginActivity extends Activity {
         col.setPadding(pad, pad, pad, pad);
         col.setClipChildren(false);
         col.setClipToPadding(false);
-        col.setBackground(Ui.rounded(this, Ui.SURFACE_LO, 0, 28));
+        col.setBackground(Ui.glass(this, 28));
         // Manual form on the left, "use your phone" QR code on the right
         LinearLayout pair = new LinearLayout(this);
         pair.setOrientation(LinearLayout.HORIZONTAL);
@@ -124,7 +124,7 @@ public class LoginActivity extends Activity {
         p.setGravity(Gravity.CENTER_HORIZONTAL);
         int pad = Ui.dp(this, 40);
         p.setPadding(pad, pad, pad, pad);
-        p.setBackground(Ui.rounded(this, Ui.SURFACE_LO, 0, 28));
+        p.setBackground(Ui.glass(this, 28));
 
         TextView t = Ui.title(this, "Use your phone", 28);
         t.setGravity(Gravity.CENTER);

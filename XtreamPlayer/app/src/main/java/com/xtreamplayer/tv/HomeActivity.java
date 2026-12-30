@@ -108,6 +108,13 @@ public class HomeActivity extends Activity {
     private View topBar;
     private HomePeek peek;
 
+    /** However Home comes up, something is always highlighted. */
+    @Override
+    public void onWindowFocusChanged(boolean has) {
+        super.onWindowFocusChanged(has);
+        if (has && getCurrentFocus() == null) focusFirstCard();
+    }
+
     @Override
     protected void onPause() {
         Sync.removeListener(synced);
@@ -145,8 +152,7 @@ public class HomeActivity extends Activity {
                 ? "The VLC player stopped the app on this TV, so YM Player has switched to the Android player for now. "
                   + "You can try VLC again in Settings → Playback → Video Player."
                 : "YM Player closed unexpectedly last time. Here's the error report — a photo of it helps fix the problem.";
-        android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(this,
-                Ui.DARK ? android.R.style.Theme_Material_Dialog_Alert : android.R.style.Theme_Material_Light_Dialog_Alert)
+        android.app.AlertDialog.Builder b = new GlassDialog(this)
                 .setTitle(vlc ? "Switched to the Android player" : "Sorry about that")
                 .setMessage(msg)
                 .setPositiveButton("OK", null);
@@ -159,8 +165,7 @@ public class HomeActivity extends Activity {
                     t.setPadding(p, p, p, p);
                     ScrollView sv = new ScrollView(HomeActivity.this);
                     sv.addView(t);
-                    new android.app.AlertDialog.Builder(HomeActivity.this,
-                            Ui.DARK ? android.R.style.Theme_Material_Dialog_Alert : android.R.style.Theme_Material_Light_Dialog_Alert)
+                    new GlassDialog(HomeActivity.this)
                             .setTitle("Error report").setView(sv).setPositiveButton("OK", null).show();
                 }
             });
@@ -404,7 +409,7 @@ public class HomeActivity extends Activity {
     /** Hold OK on a "Because you watched" card: this title's options, or stop basing rows on that one. */
     private void recMenu(final Recs.Row r, final Item it, final View card) {
         String[] opts = {"Options for " + it.name + "…", "Don't recommend based on " + r.sourceName};
-        new android.app.AlertDialog.Builder(this, Ui.DARK ? android.R.style.Theme_Material_Dialog_Alert : android.R.style.Theme_Material_Light_Dialog_Alert)
+        new GlassDialog(this)
                 .setTitle(r.title)
                 .setItems(opts, new android.content.DialogInterface.OnClickListener() {
                     public void onClick(android.content.DialogInterface d, int which) {
@@ -544,7 +549,8 @@ public class HomeActivity extends Activity {
     }
 
     private View firstFocusable(View v) {
-        if (v.isFocusable() && v.getVisibility() == View.VISIBLE) return v;
+        // A row's scroller can take the focus too, but nothing shows when it does: the card inside it is what's wanted
+        if (v.isFocusable() && v.getVisibility() == View.VISIBLE && !(v instanceof android.widget.HorizontalScrollView)) return v;
         if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;
             for (int i = 0; i < g.getChildCount(); i++) {

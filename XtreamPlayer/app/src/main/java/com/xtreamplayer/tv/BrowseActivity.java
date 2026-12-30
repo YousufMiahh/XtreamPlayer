@@ -161,14 +161,21 @@ public class BrowseActivity extends Activity implements TopBar.Reselect {
         LinearLayout.LayoutParams chl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         chl.topMargin = Ui.dp(this, 10);
         catCol.addView(catHint, chl);
+        catCol.setBackground(Ui.glass(this, 23));
+        catCol.setPadding(Ui.dp(this, 10), Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 14));
+        TextView catHead = Ui.medium(this, "CATEGORIES", 12, Ui.TEXT2);
+        catHead.setTypeface(Ui.semibold());
+        catHead.setLetterSpacing(0.08f);
+        catHead.setPadding(Ui.dp(this, 22), Ui.dp(this, 2), 0, Ui.dp(this, 4));
+        catCol.addView(catHead, 0);
         catBox = catCol;
-        if (!live) cols.addView(catBox, new LinearLayout.LayoutParams(Ui.dp(this, 300), ViewGroup.LayoutParams.MATCH_PARENT));
+        if (!live) cols.addView(catBox, new LinearLayout.LayoutParams(Ui.dp(this, 290), ViewGroup.LayoutParams.MATCH_PARENT));
 
         // ---- content column
         LinearLayout mid = new LinearLayout(this);
         mid.setOrientation(LinearLayout.VERTICAL);
         mid.setClipChildren(false);
-        mid.setPadding(Ui.dp(this, 36), 0, 0, 0);
+        mid.setPadding(Ui.dp(this, live ? 6 : 32), 0, 0, 0);
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.BOTTOM);
@@ -274,12 +281,12 @@ public class BrowseActivity extends Activity implements TopBar.Reselect {
     private View buildInfoPanel() {
         LinearLayout p = new LinearLayout(this);
         p.setOrientation(LinearLayout.VERTICAL);
-        p.setBackground(Ui.rounded(this, Ui.SURFACE, 0, 22));
-        int pad = Ui.dp(this, 28);
+        p.setBackground(Ui.glass(this, 22));
+        int pad = Ui.dp(this, 18);
         p.setPadding(pad, pad, pad, pad);
 
         FrameLayout logoBox = new FrameLayout(this);
-        logoBox.setBackground(Ui.rounded(this, Ui.SURFACE_LO, 0, 16));
+        logoBox.setBackground(Ui.glass(this, 16));
         logoBox.setClipToOutline(true);
         previewBox = logoBox;
         infoLogo = new ImageView(this);
@@ -288,7 +295,7 @@ public class BrowseActivity extends Activity implements TopBar.Reselect {
         int lp = Ui.dp(this, 26);
         infoLogo.setPadding(lp, lp, lp, lp);
         logoBox.addView(infoLogo, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        p.addView(logoBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 194)));
+        p.addView(logoBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 205)));
         logoBoxView = logoBox;
         LinearLayout tc = new LinearLayout(this);
         tc.setOrientation(LinearLayout.VERTICAL);
@@ -301,7 +308,8 @@ public class BrowseActivity extends Activity implements TopBar.Reselect {
         infoName.setPadding(0, Ui.dp(this, 22), 0, Ui.dp(this, 20));
         p.addView(infoName);
 
-        TextView nowL = Ui.medium(this, "NOW", 13, Ui.TEXT3);
+        TextView nowL = Ui.medium(this, "NOW", 13, Ui.DARK ? 0xFF7FE3EF : 0xFF0A7D8C);
+        nowL.setTypeface(Ui.semibold());
         nowL.setLetterSpacing(0.12f);
         p.addView(nowL);
         infoNowTitle = Ui.lines(Ui.medium(this, "", 20, Ui.TEXT), 2);
@@ -522,7 +530,7 @@ public class BrowseActivity extends Activity implements TopBar.Reselect {
         final Item c = catAdapter.getItem(pos);
         if (c.id.startsWith("__")) return;
         boolean fav = prefs.isFavCategory(type, c.id);
-        new android.app.AlertDialog.Builder(this, Ui.DARK ? android.R.style.Theme_Material_Dialog_Alert : android.R.style.Theme_Material_Light_Dialog_Alert)
+        new GlassDialog(this)
                 .setTitle(c.name)
                 .setItems(new String[]{fav ? "♥  Remove from favourites" : "♡  Favourite",
                         "✎  Rename", "Hide"}, new android.content.DialogInterface.OnClickListener() {
@@ -844,7 +852,7 @@ public class BrowseActivity extends Activity implements TopBar.Reselect {
                 infoNowTitle.setText(now.title);
                 infoNowTime.setText(now.timeRange());
                 infoProgress.removeAllViews();
-                if (now.start > 0) infoProgress.addView(Cards.progressBar(BrowseActivity.this, now.progress()),
+                if (now.start > 0) infoProgress.addView(Cards.panelProgress(BrowseActivity.this, now.progress()),
                         new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
                 infoDesc.setText(now.desc == null ? "" : now.desc);
                 if (r.size() > 1) {
@@ -1023,7 +1031,7 @@ public class BrowseActivity extends Activity implements TopBar.Reselect {
         } else {
             b.append("\n\nNo guide information for this time.");
         }
-        new android.app.AlertDialog.Builder(this, Ui.DARK ? android.R.style.Theme_Material_Dialog_Alert : android.R.style.Theme_Material_Light_Dialog_Alert)
+        new GlassDialog(this)
                 .setTitle(p == null ? ch.name : p.title)
                 .setMessage(b.toString())
                 .setPositiveButton("Watch " + ch.name, new android.content.DialogInterface.OnClickListener() {
@@ -1046,8 +1054,8 @@ public class BrowseActivity extends Activity implements TopBar.Reselect {
     private void applyMode(boolean animate) {
         if (stage == null || stage.getWidth() == 0) return;
         int W = stage.getWidth(), H = stage.getHeight();
-        int pad = Ui.dp(this, 48), gap = Ui.dp(this, 36), top = Ui.dp(this, 16), bottom = Ui.dp(this, 24);
-        int catW = Ui.dp(this, 300), infoW = Ui.dp(this, 400), fullH = H - top - bottom;
+        int pad = Ui.dp(this, 48), gap = Ui.dp(this, 26), top = Ui.dp(this, 16), bottom = Ui.dp(this, 24);
+        int catW = Ui.dp(this, 290), infoW = Ui.dp(this, 400), fullH = H - top - bottom;
         if (animate) {
             android.transition.ChangeBounds cb = new android.transition.ChangeBounds();
             cb.setDuration(420);
@@ -1076,7 +1084,7 @@ public class BrowseActivity extends Activity implements TopBar.Reselect {
             place(guide, pad, top, W - 2 * pad, fullH);
             info.setOrientation(LinearLayout.VERTICAL);
             logoLp.width = ViewGroup.LayoutParams.MATCH_PARENT;
-            logoLp.height = Ui.dp(this, 194);
+            logoLp.height = Math.round((infoW - 2 * Ui.dp(this, 18)) * 9f / 16f);
             textLp.width = ViewGroup.LayoutParams.MATCH_PARENT;
             textLp.height = 0;
             textLp.weight = 1;
@@ -1087,7 +1095,7 @@ public class BrowseActivity extends Activity implements TopBar.Reselect {
             fade(guide, false);
         } else {
             int infoH = Math.round(H * 0.38f);
-            int inner = infoH - 2 * Ui.dp(this, 28);
+            int inner = infoH - 2 * Ui.dp(this, 18);
             int labelH = guide.headerHeight();
             int listY = top + infoH + Ui.dp(this, 12);
             place(catBox, pad - catW - gap, top, catW, fullH); // folds away off the left edge
@@ -1117,6 +1125,10 @@ public class BrowseActivity extends Activity implements TopBar.Reselect {
             fade(midBox, !g);
             fade(guide, g);
         }
+        boolean tall = mode == MODE_LIST; // over the guide the pane is short: everything closer together, so Up Next fits
+        infoName.setPadding(0, Ui.dp(this, tall ? 22 : 2), 0, Ui.dp(this, tall ? 20 : 9));
+        infoDesc.setPadding(0, Ui.dp(this, tall ? 12 : 7), 0, Ui.dp(this, tall ? 22 : 9));
+        infoDesc.setMaxLines(tall ? 4 : 2);
         setPanelHint(mode == MODE_GUIDE);
         logoBoxView.setLayoutParams(logoLp);
         textCol.setLayoutParams(textLp);
@@ -1191,7 +1203,7 @@ public class BrowseActivity extends Activity implements TopBar.Reselect {
                 infoNowTitle.setTextColor(Ui.TEXT);
                 infoNowTitle.setText(p.title);
                 infoNowTime.setText(p.timeRange() + (onNow ? "" : "   ·   later"));
-                if (onNow) infoProgress.addView(Cards.progressBar(BrowseActivity.this, p.progress()),
+                if (onNow) infoProgress.addView(Cards.panelProgress(BrowseActivity.this, p.progress()),
                         new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
                 infoDesc.setText(p.desc == null ? "" : p.desc);
                 infoNext.setText("");

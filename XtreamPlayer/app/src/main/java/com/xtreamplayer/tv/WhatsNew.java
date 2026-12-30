@@ -67,7 +67,7 @@ final class WhatsNew {
         }
         String version = "";
         try { version = " " + a.getPackageManager().getPackageInfo(a.getPackageName(), 0).versionName; } catch (Exception ignored) {}
-        new AlertDialog.Builder(a, Ui.DARK ? android.R.style.Theme_Material_Dialog_Alert : android.R.style.Theme_Material_Light_Dialog_Alert)
+        new GlassDialog(a)
                 .setTitle("What's New in YM Player" + version)
                 .setMessage(b.toString())
                 .setPositiveButton("Got it", null)

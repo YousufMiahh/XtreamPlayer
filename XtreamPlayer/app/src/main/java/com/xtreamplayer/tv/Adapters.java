@@ -86,7 +86,7 @@ public final class Adapters {
             num.setMinWidth(Ui.dp(c, 44));
             if (withNumber) addView(num);
             logoBox = new FrameLayout(c);
-            logoBox.setBackground(Ui.rounded(c, Ui.SURFACE, 0, 8));
+            logoBox.setBackground(Ui.glass(c, 8));
             logo = new ImageView(c);
             logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
             int lp = Ui.dp(c, 5);
@@ -153,9 +153,9 @@ public final class Adapters {
 
         private void paint() {
             Context c = getContext();
-            if (hot && !glide) setBackground(Ui.rounded(c, Ui.FOCUS_BG, 0, 12));
+            if (hot && !glide) setBackground(Ui.focusGlass(c, 15));
             else if (hot) setBackground(null);
-            else if (active && activeBg) setBackground(Ui.rounded(c, Ui.SURFACE_HI, 0, 12));
+            else if (active && activeBg) setBackground(Ui.tile(c, 15));
             else setBackground(null);
             title.setTextColor(hot ? Ui.ON_FOCUS : Ui.TEXT);
             title.setTypeface(hot || active ? Ui.semibold() : Ui.medium());
@@ -185,7 +185,7 @@ public final class Adapters {
             setClipChildren(false);
             img = new ImageView(c);
             img.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            img.setBackground(Ui.rounded(c, Ui.SURFACE, 0, 12));
+            img.setBackground(Ui.glass(c, 12));
             img.setClipToOutline(true);
             frame = new FrameLayout(c);
             frame.setElevation(Ui.dp(c, 2));
@@ -262,7 +262,7 @@ public final class Adapters {
         public View getView(int pos, View v, ViewGroup parent) {
             RowCell cell = v instanceof RowCell ? (RowCell) v : new RowCell(ctx, false, false);
             cell.glide = hasGlider(list);
-            cell.activeBg = false; // just the highlight while you move; the open category is shown in bold
+            cell.activeBg = true; // the open category sits on brighter glass
             Item it = getItem(pos);
             cell.bind(null, null, it.name, it.info, it.num);
             cell.setActive(!hideActive && pos == active);

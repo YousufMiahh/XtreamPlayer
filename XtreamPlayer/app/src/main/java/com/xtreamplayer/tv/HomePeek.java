@@ -124,10 +124,15 @@ final class HomePeek {
         host.setAlpha(0.01f); // not quite 0: the video's surface is only made once it's drawn
         preview.moveTo(host, null);
         preview.setOnReady(new Runnable() {
-            public void run() { if (host != null) host.animate().alpha(1f).setStartDelay(250).setDuration(450).start(); }
+            public void run() {
+                if (host == null) return;
+                host.animate().alpha(1f).setStartDelay(250).setDuration(450).start();
+                showChips();
+            }
         });
         preview.setOnOver(new Runnable() { // finished, or the stream dropped: back to the picture, still on this card
             public void run() {
+                hideChips();
                 if (host == null) return;
                 host.animate().cancel();
                 host.animate().alpha(0f).setStartDelay(0).setDuration(400).start();
@@ -154,11 +159,13 @@ final class HomePeek {
         if (!active || now == null) return;
         if (topBar.hasFocus()) { toTop(); return; }
         reveal(now); // every row, channels too
-        if (prefs.homePreviews() == 0) return;
         if (!(now instanceof LinearLayout) || !(now.getTag() instanceof Item)) return;
         Item it = (Item) now.getTag();
-        if (!Item.MOVIE.equals(it.type) && !Item.SERIES.equals(it.type) && !Item.EPISODE.equals(it.type)) return;
-        if (!(((LinearLayout) now).getChildAt(0) instanceof FrameLayout)) return;
+        boolean film = Item.MOVIE.equals(it.type) || Item.SERIES.equals(it.type) || Item.EPISODE.equals(it.type);
+        if (prefs.homePreviews() == 0 || !film || !(((LinearLayout) now).getChildAt(0) instanceof FrameLayout)) {
+            follow((LinearLayout) now); // it doesn't widen, but it still shouldn't touch the side of the screen
+            return;
+        }
         card = (LinearLayout) now;
         Async.MAIN.post(widen); // straight away, like Netflix
     }
@@ -169,6 +176,7 @@ final class HomePeek {
         preview.stop();
         preview.setOnReady(null);
         preview.setOnOver(null);
+        hideChips();
         if (host != null) {
             final FrameLayout h = host;
             host = null;
@@ -251,12 +259,65 @@ final class HomePeek {
     }
 
     private LinearLayout shownInfo;
+    private static final int PANE_W = 700;
+
+    /** The details sit under the card they're about (and never off the side of the screen). */
+    private void placePane(LinearLayout c) {
+        LinearLayout box = Cards.infoBox(c);
+        if (box == null || box.getChildCount() == 0 || !(((View) c.getParent()).getParent() instanceof android.widget.HorizontalScrollView)) return;
+        int edge = Ui.dp(a, 64), scrolled = ((View) ((View) c.getParent()).getParent()).getScrollX();
+        int room = page.getWidth() - 2 * edge - Ui.dp(a, PANE_W);
+        box.getChildAt(0).setTranslationX(Math.max(0, Math.min(room, c.getLeft() - scrolled - edge)));
+    }
+
+    // "● Preview" and, when it's muted, a crossed-out speaker, over the card while it plays
+    private FrameLayout chips;
+
+    private void showChips() {
+        if (host == null || !(host.getParent() instanceof FrameLayout) || chips != null) return;
+        FrameLayout art = (FrameLayout) host.getParent();
+        chips = new FrameLayout(a);
+        int m = Ui.dp(a, 12);
+        android.widget.TextView t = Ui.medium(a, "", 12, Ui.W1);
+        android.text.SpannableString s = new android.text.SpannableString("●  Preview");
+        s.setSpan(new android.text.style.ForegroundColorSpan(0xFFFF4D5E), 0, 1, 0);
+        t.setText(s);
+        t.setTypeface(Ui.semibold());
+        t.setPadding(Ui.dp(a, 11), Ui.dp(a, 5), Ui.dp(a, 11), Ui.dp(a, 5));
+        t.setBackground(Ui.rounded(a, 0x80101224, 0, 20));
+        FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.TOP | android.view.Gravity.START);
+        tl.setMargins(m, m, 0, 0);
+        chips.addView(t, tl);
+        if (prefs.homePreviews() == 1) {
+            Icon mute = new Icon(a, Icon.Kind.MUTE, Ui.W1);
+            int p = Ui.dp(a, 7), size = Ui.dp(a, 32);
+            mute.setPadding(p, p, p, p);
+            mute.setBackground(Ui.rounded(a, 0x80101224, 0, 16));
+            FrameLayout.LayoutParams ml = new FrameLayout.LayoutParams(size, size, android.view.Gravity.TOP | android.view.Gravity.END);
+            ml.setMargins(0, m, m, 0);
+            chips.addView(mute, ml);
+        }
+        chips.setAlpha(0f);
+        art.addView(chips, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        chips.animate().alpha(1f).setStartDelay(500).setDuration(300).start();
+    }
+
+    private void hideChips() {
+        if (chips == null) return;
+        chips.animate().cancel();
+        if (chips.getParent() instanceof ViewGroup) ((ViewGroup) chips.getParent()).removeView(chips);
+        chips = null;
+    }
 
     /** Under the row, like Netflix: "Series · Thriller · 2026 · 2 Seasons (15)" and the summary. */
     private void showInfo(LinearLayout c, Tmdb.Details d, boolean series) {
         LinearLayout box = Cards.infoBox(c);
         if (box == null) return;
         box.removeAllViews();
+        LinearLayout pane = new LinearLayout(a);
+        pane.setOrientation(LinearLayout.VERTICAL);
+        pane.setBackground(Ui.glass(a, 18));
+        pane.setPadding(Ui.dp(a, 20), Ui.dp(a, 15), Ui.dp(a, 20), Ui.dp(a, 16));
         LinearLayout meta = new LinearLayout(a);
         meta.setGravity(android.view.Gravity.CENTER_VERTICAL);
         android.widget.TextView line = Ui.oneLine(Ui.medium(a, d.line(series), 17, Ui.TEXT));
@@ -269,13 +330,15 @@ final class HomePeek {
             bl.leftMargin = Ui.dp(a, 12);
             meta.addView(badge, bl);
         }
-        box.addView(meta);
+        pane.addView(meta);
         if (d.overview != null) {
             android.widget.TextView sum = Ui.lines(Ui.text(a, d.overview, 17, Ui.TEXT2), 2);
             sum.setPadding(0, Ui.dp(a, 6), 0, 0);
             sum.setLineSpacing(0, 1.15f);
-            box.addView(sum, new LinearLayout.LayoutParams(Ui.dp(a, 760), ViewGroup.LayoutParams.WRAP_CONTENT));
+            pane.addView(sum, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
+        box.addView(pane, new LinearLayout.LayoutParams(Ui.dp(a, PANE_W), ViewGroup.LayoutParams.WRAP_CONTENT));
+        placePane(c);
         if (shownInfo != null && shownInfo != box) shownInfo.setVisibility(View.GONE);
         shownInfo = box;
         box.setAlpha(0f);
@@ -292,7 +355,7 @@ final class HomePeek {
         if (box == null) return;
         if (box.getVisibility() == View.GONE) {
             box.removeAllViews();
-            box.setMinimumHeight(Ui.dp(a, 92)); // a line of facts and two of summary
+            box.setMinimumHeight(Ui.dp(a, 128)); // the pane: a line of facts and two of summary
             box.setVisibility(View.INVISIBLE);
             shownInfo = box;
         }
@@ -347,10 +410,11 @@ final class HomePeek {
         page.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
             public boolean onPreDraw() {
                 float t = (android.os.SystemClock.uptimeMillis() - began) / (float) ms;
-                boolean here = c.isFocused() && card == c && row.isAttachedToWindow();
+                boolean here = c.isFocused() && (card == c || card == null) && row.isAttachedToWindow();
                 if (here) {
                     int to = scrollFor(from, row.getWidth(), c.getLeft() - m, c.getRight() + m, row.getChildAt(0).getWidth());
                     row.scrollTo(Math.round(from + (to - from) * Ui.EASE.getInterpolation(Math.min(1f, t))), 0);
+                    placePane(c);
                 }
                 if (!here || t > 1.3f) { // a little past the end, once the last widths are laid out
                     page.getViewTreeObserver().removeOnPreDrawListener(this); // the page outlives its rows
