@@ -72,6 +72,7 @@ final class HomePeek {
             int target = Math.round(lp.height * 16f / 9f);
             if (target > baseW + 4) animateWidth(lp.width, target, card);
             makeRoom(card);
+            follow(card);
             dress(card);
             Async.MAIN.postDelayed(play, PLAY_AFTER_MS);
         }
@@ -125,6 +126,13 @@ final class HomePeek {
         preview.setOnReady(new Runnable() {
             public void run() { if (host != null) host.animate().alpha(1f).setStartDelay(250).setDuration(450).start(); }
         });
+        preview.setOnOver(new Runnable() { // finished, or the stream dropped: back to the picture, still on this card
+            public void run() {
+                if (host == null) return;
+                host.animate().cancel();
+                host.animate().alpha(0f).setStartDelay(0).setDuration(400).start();
+            }
+        });
         preview.play(what, fromMs);
     }
 
@@ -160,6 +168,7 @@ final class HomePeek {
         Async.MAIN.removeCallbacks(play);
         preview.stop();
         preview.setOnReady(null);
+        preview.setOnOver(null);
         if (host != null) {
             final FrameLayout h = host;
             host = null;
@@ -317,6 +326,41 @@ final class HomePeek {
         });
     }
 
+    /** The rows above changed height (another device added something): keep the card you're on in view. */
+    void keepInView() {
+        View f = a.getCurrentFocus();
+        if (f != null && !topBar.hasFocus()) reveal(f);
+    }
+
+    /**
+     * Along the row: while a card widens (and the one before it shrinks) the row slides so all of it
+     * shows, with the page's margin beside it. Worked out each frame from where things really are.
+     */
+    private void follow(final LinearLayout c) {
+        if (!(c.getParent() instanceof View) || !(((View) c.getParent()).getParent() instanceof android.widget.HorizontalScrollView)) return;
+        final android.widget.HorizontalScrollView row = (android.widget.HorizontalScrollView) ((View) c.getParent()).getParent();
+        final long began = android.os.SystemClock.uptimeMillis(), ms = Ui.ANIM_MS + 60;
+        final int m = Ui.dp(a, 64);
+        row.smoothScrollBy(0, 0); // its own scroll stops here (twice: see stopPageScroll)
+        row.smoothScrollBy(0, 0);
+        final int from = row.getScrollX();
+        page.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            public boolean onPreDraw() {
+                float t = (android.os.SystemClock.uptimeMillis() - began) / (float) ms;
+                boolean here = c.isFocused() && card == c && row.isAttachedToWindow();
+                if (here) {
+                    int to = scrollFor(from, row.getWidth(), c.getLeft() - m, c.getRight() + m, row.getChildAt(0).getWidth());
+                    row.scrollTo(Math.round(from + (to - from) * Ui.EASE.getInterpolation(Math.min(1f, t))), 0);
+                }
+                if (!here || t > 1.3f) { // a little past the end, once the last widths are laid out
+                    page.getViewTreeObserver().removeOnPreDrawListener(this); // the page outlives its rows
+                } else row.postInvalidateOnAnimation();
+                return true;
+            }
+        });
+        row.invalidate();
+    }
+
     /** On the top bar: all the way to the top, as Home first opened. */
     private void toTop() {
         beforeDraw(new Runnable() {
@@ -402,12 +446,6 @@ final class HomePeek {
         anim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             public void onAnimationUpdate(ValueAnimator v) {
                 setWidth(c, (Integer) v.getAnimatedValue());
-                // Along the row only: asking the whole page would fight with reveal()'s scroll
-                if (c.isFocused() && c.getParent() instanceof View && ((View) c.getParent()).getParent() instanceof android.widget.HorizontalScrollView) {
-                    View row = (View) c.getParent();
-                    ((android.widget.HorizontalScrollView) row.getParent()).requestChildRectangleOnScreen(row,
-                            new Rect(c.getLeft(), 0, c.getRight(), c.getHeight()), true);
-                }
             }
         });
         anim.addListener(new android.animation.AnimatorListenerAdapter() {

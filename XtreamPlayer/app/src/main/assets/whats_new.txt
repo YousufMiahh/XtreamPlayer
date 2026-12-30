@@ -1,3 +1,4 @@
+- Home: the card you're on is never cut off at the side, new rows arriving in the background no longer move you off it, and when a preview ends you stay there with its picture.
 - Film & Series Previews can now play with sound: Settings → Film & Series Previews → On with sound.
 - Home: the whole card, with its details and summary, shows as soon as you land on it, and going up to the top bar goes all the way to the top first time.
 - Home previews fixed: cards no longer turn black. Every film or series you stop on plays its preview, and the artwork stays up until there's a picture.

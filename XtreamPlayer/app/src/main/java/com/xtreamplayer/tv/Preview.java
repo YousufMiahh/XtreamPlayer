@@ -20,6 +20,10 @@ final class Preview implements Engine.Listener {
     private Runnable onReady;
 
     void setOnReady(Runnable r) { onReady = r; }
+
+    private Runnable onOver;
+    /** It finished or failed by itself: the artwork should come back. */
+    void setOnOver(Runnable r) { onOver = r; }
     private Engine engine;
     private Item item;
     private boolean playing, counted;
@@ -122,11 +126,17 @@ final class Preview implements Engine.Listener {
         if (playing && cover != null) cover.animate().alpha(0f).setStartDelay(300).setDuration(500).start();
     }
 
-    public void onEnded() { stop(); }
+    public void onEnded() { over(); }
+
+    private void over() {
+        boolean was = playing;
+        stop();
+        if (was && onOver != null) onOver.run();
+    }
 
     public void onError(String what, boolean behindLiveWindow) {
         if (playing) { failed++; lastProblem = what; }
-        stop();
+        over();
     }
 
     // How previews are getting on (Settings › About › Previews): they fail quietly on screen

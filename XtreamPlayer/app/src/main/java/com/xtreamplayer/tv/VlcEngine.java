@@ -135,6 +135,7 @@ public class VlcEngine implements Engine {
         if (waitForPicture) {
             m.addOption(":input-fast-seek");
             m.addOption(":network-caching=600");
+            m.addOption(":no-spu"); // no subtitles over the title's logo
         }
         if (volume == 0f) m.addOption(":no-audio"); // muted preview: don't even decode the sound
         ops.execute(new Runnable() {

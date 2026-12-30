@@ -69,6 +69,12 @@ public class HomeActivity extends Activity {
         root.addView(scroll, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
         peek = new HomePeek(this, prefs, api, root, scroll, topBar);
+        root.getViewTreeObserver().addOnGlobalFocusChangeListener(new android.view.ViewTreeObserver.OnGlobalFocusChangeListener() {
+            public void onGlobalFocusChanged(View old, View now) {
+                if (!remoteWaiting || now == null || isInside(now, remoteRows)) return;
+                Async.MAIN.post(new Runnable() { public void run() { if (remoteWaiting && !isFinishing()) rowsArrived(); } });
+            }
+        });
 
         buildLocalRows();
         startLibrary();
@@ -206,8 +212,8 @@ public class HomeActivity extends Activity {
         if (resumedOnce) {
             View f = getCurrentFocus();
             boolean inLocal = f != null && isInside(f, localRows);
+            rebuildRemoteKeepingPlace();
             buildLocalRows();
-            buildRemoteRows();
             if (inLocal || getCurrentFocus() == null) focusFirstCard();
         }
         resumedOnce = true;
@@ -220,6 +226,7 @@ public class HomeActivity extends Activity {
         public void changed() {
             if (isFinishing()) return;
             refreshKeepingPlace(getCurrentFocus());
+            if (peek != null) peek.keepInView();
         }
     };
 
@@ -295,7 +302,58 @@ public class HomeActivity extends Activity {
         }
         ViewGroup row = (ViewGroup) ((ViewGroup) target.getChildAt(1)).getChildAt(0);
         if (row.getChildCount() == 0) return;
-        row.getChildAt(Math.min(cardIndex, row.getChildCount() - 1)).requestFocus();
+        View same = null;
+        if (card != null && card.getTag() instanceof Item) same = cardFor(row, ((Item) card.getTag()).key());
+        (same != null ? same : row.getChildAt(Math.min(cardIndex, row.getChildCount() - 1))).requestFocus();
+    }
+
+    private static View cardFor(ViewGroup row, String key) {
+        for (int i = 0; i < row.getChildCount(); i++) {
+            Object t = row.getChildAt(i).getTag();
+            if (t instanceof Item && ((Item) t).key().equals(key)) return row.getChildAt(i);
+        }
+        return null;
+    }
+
+    private boolean remoteWaiting;
+
+    /**
+     * New rows have arrived in the background. Never swapped while you're on one of them (that lost
+     * your place and stopped the preview): they go in as soon as you leave those rows.
+     */
+    private void rowsArrived() {
+        View f = getCurrentFocus();
+        if (f != null && isInside(f, remoteRows)) { remoteWaiting = true; return; }
+        remoteWaiting = false;
+        buildRemoteRows();
+        if (getCurrentFocus() == null) focusFirstCard();
+    }
+
+    /** Rebuilds the rows below your own (coming back to Home), staying on the same card. */
+    private void rebuildRemoteKeepingPlace() {
+        View f = getCurrentFocus();
+        String title = null, key = null;
+        if (f != null && isInside(f, remoteRows) && f.getTag() instanceof Item) {
+            key = ((Item) f.getTag()).key();
+            for (int i = 0; i < remoteRows.getChildCount(); i++) {
+                if (isInside(f, remoteRows.getChildAt(i))) title = shelfTitle(remoteRows.getChildAt(i));
+            }
+        }
+        remoteWaiting = false;
+        buildRemoteRows();
+        if (key == null) return;
+        for (int i = 0; i < remoteRows.getChildCount(); i++) {
+            ViewGroup shelf = (ViewGroup) remoteRows.getChildAt(i);
+            if (!shelfTitle(shelf).equals(title)) continue;
+            View same = cardFor((ViewGroup) ((ViewGroup) shelf.getChildAt(1)).getChildAt(0), key);
+            if (same != null) { same.requestFocus(); return; }
+        }
+        focusFirstCard();
+    }
+
+    private static String shelfTitle(View shelf) {
+        View t = ((ViewGroup) shelf).getChildAt(0);
+        return t instanceof TextView ? ((TextView) t).getText().toString() : "";
     }
 
     private void buildLocalRows() {
@@ -392,18 +450,14 @@ public class HomeActivity extends Activity {
             public void done(List<Item> r, Exception e) {
                 if (isFinishing()) return;
                 if (r != null) newMovies = r;
-                buildRemoteRows();
-                if (getCurrentFocus() == null) focusFirstCard();
+                rowsArrived();
                 Async.run(new Async.Work<List<Item>>() {
                     public List<Item> run() throws Exception { return recent(Item.SERIES); }
                 }, new Async.Done<List<Item>>() {
                     public void done(List<Item> r2, Exception e2) {
                         if (isFinishing()) return;
                         if (r2 != null) newSeries = r2;
-                        View f = getCurrentFocus();
-                        boolean inRemote = f != null && isInside(f, remoteRows);
-                        buildRemoteRows();
-                        if (inRemote || getCurrentFocus() == null) focusFirstCard();
+                        rowsArrived();
                     }
                 });
             }
@@ -430,10 +484,7 @@ public class HomeActivity extends Activity {
                 topSig = sig;
                 topMovies = r[0];
                 topSeries = r[1];
-                View f = getCurrentFocus();
-                boolean inRemote = f != null && isInside(f, remoteRows);
-                buildRemoteRows();
-                if (inRemote || getCurrentFocus() == null) focusFirstCard();
+                rowsArrived();
             }
         });
     }
@@ -452,10 +503,7 @@ public class HomeActivity extends Activity {
                 if (s.equals(recSig)) return;
                 recSig = s;
                 recRows = r;
-                View f = getCurrentFocus();
-                boolean inRemote = f != null && isInside(f, remoteRows);
-                buildRemoteRows();
-                if (inRemote || getCurrentFocus() == null) focusFirstCard();
+                rowsArrived();
             }
         });
     }
