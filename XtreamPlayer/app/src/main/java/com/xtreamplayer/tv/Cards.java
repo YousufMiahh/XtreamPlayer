@@ -109,6 +109,28 @@ public final class Cards {
         return b;
     }
 
+    /** "New Episode", for a series that has one you haven't started. */
+    static TextView newBadge(Context c, float size) {
+        TextView b = Ui.medium(c, "New Episode", size, Color.WHITE);
+        b.setTypeface(Ui.semibold());
+        b.setSingleLine(true);
+        b.setPadding(Ui.dp(c, size * 0.75f), Ui.dp(c, size * 0.3f), Ui.dp(c, size * 0.75f), Ui.dp(c, size * 0.3f));
+        b.setBackground(Ui.rounded(c, 0xF2E03A4E, 0, 8));
+        b.setTag("new");
+        return b;
+    }
+
+    /** On a poster: at the foot of it, like Netflix. On a wide card, where the progress line is there: in the corner. */
+    static void markNew(LinearLayout card, boolean wide) {
+        if (!(card.getChildAt(0) instanceof FrameLayout)) return;
+        Context c = card.getContext();
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                wide ? Gravity.TOP | Gravity.START : Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        int m = Ui.dp(c, 12);
+        lp.setMargins(wide ? m : 0, wide ? m : 0, 0, wide ? 0 : m);
+        ((FrameLayout) card.getChildAt(0)).addView(newBadge(c, 13), lp);
+    }
+
     static void markWatched(LinearLayout card) {
         if (!(card.getChildAt(0) instanceof FrameLayout)) return;
         Context c = card.getContext();
@@ -182,6 +204,7 @@ public final class Cards {
             final Item it = items.get(i);
             LinearLayout card = card(c, shape, it.icon, it.name, null, 0, it);
             if (prefs != null && prefs.isWatched(it)) markWatched(card);
+            if (prefs != null && NewEpisodes.has(prefs, it)) markNew(card, shape == Shape.LANDSCAPE);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.rightMargin = gap;
             row.addView(card, lp);
@@ -266,7 +289,7 @@ public final class Cards {
                 if (dur > 0) progress = pos / (float) dur;
                 if (Item.EPISODE.equals(it.type)) {
                     String left = pos > 0 && dur > 0 ? SeriesActivity.fmt(Math.max(0, dur - pos)) + " left"
-                            : prefs.isUpNext(it) ? "Next episode" : null;
+                            : prefs.isUpNext(it) ? NewEpisodes.is(prefs, it) ? "New episode" : "Next episode" : null;
                     sub = XtreamApi.joinNonEmpty(it.parentName, left);
                     if (img == null) img = it.parentIcon;
                 } else {
@@ -276,6 +299,7 @@ public final class Cards {
             LinearLayout card = card(c, shape, img, it.name, sub, progress, it);
             card.setTag(it); // Home's previews know what it is
             if (prefs != null && prefs.isWatched(it)) markWatched(card);
+            if (prefs != null && NewEpisodes.has(prefs, it)) markNew(card, shape == Shape.LANDSCAPE);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.rightMargin = Ui.dp(c, home ? 18 : 32);
             row.addView(card, lp);

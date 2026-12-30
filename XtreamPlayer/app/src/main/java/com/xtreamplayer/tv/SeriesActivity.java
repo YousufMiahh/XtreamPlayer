@@ -565,6 +565,7 @@ public class SeriesActivity extends Activity {
             final LinearLayout card = Cards.card(this, Cards.Shape.LANDSCAPE, img, ep.num + ".  " + ep.name, sub,
                     dur > 0 ? pos / (float) dur : 0);
             if (watched) Cards.markWatched(card);
+            if (NewEpisodes.is(prefs, ep)) Cards.markNew(card, true);
             card.setOnLongClickListener(new View.OnLongClickListener() {
                 public boolean onLongClick(View v) {
                     episodeMenu(ep, eps, card);

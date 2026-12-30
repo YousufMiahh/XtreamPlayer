@@ -173,6 +173,9 @@ public final class Adapters {
         final TextView title;
         TextView badge;
 
+        private final TextView fresh;
+        void setNew(boolean on) { fresh.setVisibility(on ? VISIBLE : GONE); }
+
         void setWatched(boolean w) { badge.setVisibility(w ? VISIBLE : GONE); }
         private boolean hot;
 
@@ -195,6 +198,11 @@ public final class Adapters {
             FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(Ui.dp(c, 26), Ui.dp(c, 26), Gravity.TOP | Gravity.END);
             blp.topMargin = blp.rightMargin = Ui.dp(c, 8);
             frame.addView(badge, blp);
+            fresh = Cards.newBadge(c, 12);
+            fresh.setVisibility(GONE);
+            FrameLayout.LayoutParams nlp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+            nlp.bottomMargin = Ui.dp(c, 10);
+            frame.addView(fresh, nlp);
             title = Ui.text(c, "", 15, Ui.TEXT2);
             Ui.lines(title, 2);
             title.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -310,6 +318,7 @@ public final class Adapters {
             Item it = getItem(pos);
             cell.title.setText(prefs.isFav(it) ? "♥ " + it.name : it.name);
             cell.setWatched(prefs.isWatched(it));
+            cell.setNew(NewEpisodes.has(prefs, it));
             ImageLoader.load(cell.img, it.icon, it, 300, 450);
             cell.setHot(isHot(pos), false);
             return cell;

@@ -65,6 +65,7 @@ final class Episodes {
             it.parentName = like.parentName;
             it.parentIcon = like.parentIcon;
             it.season = season;
+            it.added = e.optLong("added", 0);
             it.tmdb = tmdb != null ? tmdb : like.tmdb;
             JSONObject ei = e.optJSONObject("info");
             if (ei != null) {

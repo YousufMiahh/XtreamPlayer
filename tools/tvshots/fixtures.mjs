@@ -220,7 +220,7 @@ export function seriesInfo(id) {
       const mins = 42 + ((epId * 7) % 17);
       return {
         id: String(epId), episode_num: i + 1, title: season === 0 ? `Behind the Scenes ${i + 1}` : EPISODE_NAMES[(i + season * 3) % EPISODE_NAMES.length],
-        container_extension: 'mp4', season,
+        container_extension: 'mp4', season, added: String(Math.floor(Date.now() / 1000) - 86400 * (id === 8006 && season === count && i === n - 1 ? 2 : 90 - i)),
         info: { duration_secs: mins * 60, duration: `00:${String(mins).padStart(2, '0')}:00`,
           plot: `Episode ${i + 1}: things take an unexpected turn when an old friend comes back to town.`,
           movie_image: (epId % 6) === 5 ? '' : `/art/still/${epId}.svg` },

@@ -197,6 +197,8 @@ final class HomePeek {
         logoLayer = null;
         if (card != null) {
             View art = card.getChildAt(0);
+            View fresh = art.findViewWithTag("new");
+            if (fresh != null) fresh.setVisibility(View.VISIBLE);
             int w = art.getLayoutParams().width;
             ValueAnimator running = anims.remove(card);
             if (running != null) running.cancel();
@@ -220,6 +222,8 @@ final class HomePeek {
         if (it == null) return;
         final FrameLayout art = (FrameLayout) c.getChildAt(0);
         final boolean film = Item.MOVIE.equals(it.type);
+        View fresh = art.findViewWithTag("new");
+        if (fresh != null) fresh.setVisibility(View.INVISIBLE);
         backdrop = new android.widget.ImageView(a);
         backdrop.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
         backdrop.setAlpha(0f);
@@ -318,6 +322,11 @@ final class HomePeek {
             LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(bs, bs);
             bl.leftMargin = Ui.dp(a, 12);
             meta.addView(badge, bl);
+        }
+        if (c.getTag() instanceof Item && NewEpisodes.has(prefs, (Item) c.getTag())) { // instead of on the card, where the logo goes
+            LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            nl.leftMargin = Ui.dp(a, 14);
+            meta.addView(Cards.newBadge(a, 13), nl);
         }
         box.addView(meta);
         if (d.overview != null) {

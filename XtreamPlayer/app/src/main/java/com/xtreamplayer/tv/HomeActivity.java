@@ -528,11 +528,23 @@ public class HomeActivity extends Activity {
         Async.MAIN.removeCallbacks(top10Tick);
         Async.MAIN.post(top10Tick); // check now (cheap if not due), then every hour while Home is open
         loadRecs(); // "Because you watched…" (cached for a few hours)
+        Async.MAIN.removeCallbacks(newEpisodes);
+        Async.MAIN.postDelayed(newEpisodes, 6000); // once Home has settled
     }
+
+    private final Runnable newEpisodes = new Runnable() {
+        public void run() {
+            if (isFinishing()) return;
+            NewEpisodes.check(HomeActivity.this, api, prefs, new Runnable() {
+                public void run() { if (!isFinishing()) { synced.changed(); rowsArrived(); } }
+            });
+        }
+    };
 
     @Override
     protected void onStop() {
         Async.MAIN.removeCallbacks(top10Tick);
+        Async.MAIN.removeCallbacks(newEpisodes);
         super.onStop();
     }
 

@@ -139,7 +139,8 @@ public class Prefs {
     private static boolean isAccountData(String k) {
         return k.startsWith("fav_") || k.startsWith("pos_") || k.startsWith("dur_") || k.startsWith("hist_") || k.startsWith("lib_time")
                 || k.equals("watched") || k.equals("queue") || k.equals("upnext") || k.startsWith("catname_") || k.startsWith("pic_")
-                || k.startsWith("favcat_") || k.startsWith("hide_") || k.startsWith("show_cat_") || k.equals("rec_block") || k.startsWith("adelay_");
+                || k.startsWith("favcat_") || k.startsWith("hide_") || k.startsWith("show_cat_") || k.equals("rec_block") || k.startsWith("adelay_")
+                || k.equals("neweps");
     }
 
     /** Key prefix for the current account's data ("" for the original account, so old data keeps working). */

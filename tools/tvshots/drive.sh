@@ -21,6 +21,8 @@ series() { go SeriesActivity "--es series '{\"type\":\"series\",\"id\":\"$1\",\"
 seed dark
 go LoginActivity "" 5; shot 00-first; sleep 30; key $D; adb shell dumpsys window | grep -i touchmode
 go HomeActivity "" 12; shot 02-home
+sleep 4; shot 01-new; key $R; sleep 5; shot 01-new-away; key $L; sleep 6; shot 01-new-card; key $D $D $D $D; sleep 5; shot 01-new-poster; adb shell am force-stop $P; adb shell run-as $P cat shared_prefs/xtream.xml > out/after-new.xml
+go BrowseActivity "--es type series"; shot 01-new-browse; go SearchActivity "" 1; seed dark; go HomeActivity "" 12
 for n in 1 2 3 4 5; do key $R; shot 02-slide-$n; sleep 5; shot 02-stay-$n; done; key $D; sleep 2; shot 02-down; key $U; sleep 2; shot 02-up; key $L; sleep 3; shot 02-left; key $L $L $L $L; sleep 1
 key $D; sleep 2; shot 03-home-row2; key $R $R $R $R $R; sleep 2; shot 03b-home-channels
 key $D $D; sleep 2; shot 04-home-poster; sleep 6; shot 05-home-preview
