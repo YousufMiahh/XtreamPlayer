@@ -67,6 +67,7 @@ final class HomePeek {
             normalW.put(card, baseW);
             int target = Math.round(lp.height * 16f / 9f);
             if (target > baseW + 4) animateWidth(lp.width, target, card);
+            makeRoom(card);
             dress(card);
             Async.MAIN.postDelayed(play, PLAY_AFTER_MS);
         }
@@ -126,7 +127,18 @@ final class HomePeek {
     private void focusMoved(View now) {
         if (now == card) return;
         collapse(true);
-        if (shownInfo != null && (now == null || Cards.infoBox(now) != shownInfo)) { shownInfo.setVisibility(View.GONE); shownInfo = null; }
+        stopScroll();
+        if (shownInfo != null && (now == null || Cards.infoBox(now) != shownInfo)) {
+            // Putting away the details of a row above pulls this one up: the scroll makes up for it
+            int[] was = new int[2], here = new int[2];
+            if (now != null) {
+                shownInfo.getLocationInWindow(was);
+                now.getLocationInWindow(here);
+                if (was[1] < here[1]) pulledUp = shownInfo.getHeight();
+            }
+            shownInfo.setVisibility(View.GONE);
+            shownInfo = null;
+        }
         if (!active || now == null || prefs.homePreviews() == 0) return;
         if (!(now instanceof LinearLayout) || !(now.getTag() instanceof Item)) return;
         Item it = (Item) now.getTag();
@@ -206,7 +218,12 @@ final class HomePeek {
             }
         }, new Async.Done<Tmdb.Details>() {
             public void done(Tmdb.Details d, Exception e) {
-                if (d == null || card != c || backdrop != back) return;
+                if (card != c || backdrop != back) return;
+                if (d == null) { // nothing known about this one: not the last one's details
+                    LinearLayout box = Cards.infoBox(c);
+                    if (box != null) { box.removeAllViews(); box.setVisibility(View.GONE); }
+                    return;
+                }
                 int artH = art.getHeight();
                 logo.setMaxHeight(Math.max(1, Math.round(artH * 0.38f)));
                 logo.setMaxWidth(Math.max(1, Math.round(artH * 16f / 9f * 0.55f)));
@@ -248,6 +265,76 @@ final class HomePeek {
         box.setAlpha(0f);
         box.setVisibility(View.VISIBLE);
         box.animate().alpha(1f).setDuration(220).start();
+        reveal(box); // only moves if they turned out taller than the room kept for them
+    }
+
+    // ------------------------------------------------------------ keeping the whole row on screen
+
+    /** Keeps room for the details as soon as you land on a card, so one scroll shows everything. */
+    private void makeRoom(LinearLayout c) {
+        LinearLayout box = Cards.infoBox(c);
+        if (box == null) return;
+        if (box.getVisibility() == View.GONE) {
+            box.removeAllViews();
+            box.setMinimumHeight(Ui.dp(a, 92)); // a line of facts and two of summary
+            box.setVisibility(View.INVISIBLE);
+            shownInfo = box;
+        }
+        reveal(box);
+    }
+
+    private ValueAnimator scrolling;
+    private int pulledUp;
+
+    private void stopScroll() {
+        if (scrolling != null) scrolling.cancel();
+        scrolling = null;
+        pulledUp = 0;
+    }
+
+    /** Scrolls Home, once and smoothly, so the row's title, its cards and the details under them all show. */
+    private void reveal(final LinearLayout box) {
+        final View shelf = (View) box.getParent();
+        View p = shelf;
+        while (p != null && !(p instanceof android.widget.ScrollView)) p = p.getParent() instanceof View ? (View) p.getParent() : null;
+        if (p == null) return;
+        final android.widget.ScrollView page = (android.widget.ScrollView) p;
+        page.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() { // laid out, not drawn yet
+            public boolean onPreDraw() {
+                page.getViewTreeObserver().removeOnPreDrawListener(this);
+                if (card == null || Cards.infoBox(card) != box) return true;
+                Rect r = new Rect(0, 0, shelf.getWidth(), shelf.getHeight());
+                page.offsetDescendantRectToMyCoords(shelf, r);
+                // The page's own scroll to the card stops here. Twice: the first call may start a new
+                // (empty) scroll that would hold the page still; one straight after cancels it.
+                page.smoothScrollBy(0, 0);
+                page.smoothScrollBy(0, 0);
+                if (pulledUp > 0) page.scrollTo(0, Math.max(0, page.getScrollY() - pulledUp));
+                pulledUp = 0;
+                int from = page.getScrollY();
+                int to = scrollFor(from, page.getHeight(), r.top, r.bottom + Ui.dp(a, 16), page.getChildAt(0).getHeight());
+                if (scrolling != null) scrolling.cancel();
+                scrolling = null;
+                if (to == from) return true;
+                ValueAnimator s = ValueAnimator.ofInt(from, to);
+                s.setDuration(Ui.ANIM_MS + 60);
+                s.setInterpolator(Ui.EASE);
+                s.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+                    public void onAnimationUpdate(ValueAnimator v) { page.scrollTo(0, (Integer) v.getAnimatedValue()); }
+                });
+                scrolling = s;
+                s.start();
+                return true;
+            }
+        });
+        page.invalidate();
+    }
+
+    /** Where to scroll so top..bottom shows, moving as little as possible (the bottom wins if it can't all fit). */
+    static int scrollFor(int y, int height, int top, int bottom, int content) {
+        if (top < y) y = top;
+        if (bottom > y + height) y = bottom - height;
+        return Math.max(0, Math.min(y, Math.max(0, content - height)));
     }
 
     /** Puts a picture in (now if it's already loaded) and fades `fade` in. */
@@ -281,7 +368,12 @@ final class HomePeek {
         anim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             public void onAnimationUpdate(ValueAnimator v) {
                 setWidth(c, (Integer) v.getAnimatedValue());
-                if (c.isFocused()) c.requestRectangleOnScreen(new Rect(0, 0, c.getWidth(), c.getHeight()), true);
+                // Along the row only: asking the whole page would fight with reveal()'s scroll
+                if (c.isFocused() && c.getParent() instanceof View && ((View) c.getParent()).getParent() instanceof android.widget.HorizontalScrollView) {
+                    View row = (View) c.getParent();
+                    ((android.widget.HorizontalScrollView) row.getParent()).requestChildRectangleOnScreen(row,
+                            new Rect(c.getLeft(), 0, c.getRight(), c.getHeight()), true);
+                }
             }
         });
         anim.addListener(new android.animation.AnimatorListenerAdapter() {

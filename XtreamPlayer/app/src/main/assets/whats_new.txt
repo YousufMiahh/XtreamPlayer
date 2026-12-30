@@ -1,3 +1,4 @@
+- Home: the whole card, with its details and summary, shows as soon as you land on it.
 - Home previews fixed: cards no longer turn black. Every film or series you stop on plays its preview, and the artwork stays up until there's a picture.
 - Missing pictures fixed: when your provider's picture server is down, posters now come from TMDB and channel logos from an open logo collection, instead of staying blank.
 - Sync with your other devices: favourites, Continue Watching, watched, your queue, recently watched channels, favourite, hidden and renamed categories, picture shape, subtitle style and languages and your Home rows now follow you between your Fire TV, phone, Mac and Samsung TV when they use the same login, usually within seconds. It's encrypted on the device, so the sync server can't see your login or what you watch. Settings → Sync to turn it off or sync now.
