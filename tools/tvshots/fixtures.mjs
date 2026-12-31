@@ -227,6 +227,7 @@ export function seriesInfo(id) {
       };
     });
   }
+  if (id === 8007) for (const k of Object.keys(episodes)) episodes[k].forEach((e) => { e.title = `Episode ${e.episode_num}`; delete e.info.plot; delete e.info.movie_image; }); // a provider that sends the bare minimum
   return {
     seasons: keys.map((n) => ({ season_number: n, name: n === 0 ? 'Specials' : `Season ${n}`, cover: s.cover })),
     info: { name: s.name, cover: s.cover, plot: `${s.plot} A small coastal town keeps its secrets until a stranger arrives with questions nobody wants to answer.`,

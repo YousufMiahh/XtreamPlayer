@@ -235,11 +235,6 @@ public class BrowseActivity extends Activity implements TopBar.Reselect {
         spinner.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(Ui.TEXT2));
         contentFrame.addView(spinner, new FrameLayout.LayoutParams(Ui.dp(this, 48), Ui.dp(this, 48), Gravity.CENTER));
         mid.addView(contentFrame, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-        searchKeys = new KeyPad(this, searchBox);
-        searchKeys.setVisibility(View.GONE);
-        searchKeys.setPadding(Ui.dp(this, 4), Ui.dp(this, 10), Ui.dp(this, 4), 0);
-        searchKeys.setOnLeftEdge(new Runnable() { public void run() { backToCategories(); } });
-        catStack.addView(searchKeys, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         content.setId(View.generateViewId());
 
         midBox = mid;
@@ -533,7 +528,7 @@ public class BrowseActivity extends Activity implements TopBar.Reselect {
         new GlassDialog(this)
                 .setTitle(c.name)
                 .setItems(new String[]{fav ? "♥  Remove from favourites" : "♡  Favourite",
-                        "✎  Rename", "Hide"}, new android.content.DialogInterface.OnClickListener() {
+                        "✎  Rename", "✕  Hide"}, new android.content.DialogInterface.OnClickListener() {
                     public void onClick(android.content.DialogInterface d, int which) {
                         if (which == 0) toggleFavCategory(pos);
                         else if (which == 1) FilterSettings.askName(BrowseActivity.this, prefs, type, rawCategory(c));
@@ -573,6 +568,13 @@ public class BrowseActivity extends Activity implements TopBar.Reselect {
      */
     /** The keyboard over the categories (on), or the categories again (off). */
     private void showKeys(boolean on) {
+        if (searchKeys == null) {
+            if (!on) return;
+            searchKeys = new KeyPad(this, searchBox); // made the first time it's needed: forty keys take a moment
+            searchKeys.setPadding(Ui.dp(this, 4), Ui.dp(this, 10), Ui.dp(this, 4), 0);
+            searchKeys.setOnLeftEdge(new Runnable() { public void run() { backToCategories(); } });
+            catStack.addView(searchKeys, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
         searchKeys.setVisibility(on ? View.VISIBLE : View.GONE);
         catWrap.setVisibility(on ? View.INVISIBLE : View.VISIBLE);
         catHint.setVisibility(on ? View.INVISIBLE : View.VISIBLE);
@@ -721,10 +723,12 @@ public class BrowseActivity extends Activity implements TopBar.Reselect {
         android.view.animation.DecelerateInterpolator ease = new android.view.animation.DecelerateInterpolator(2f);
         View moving = live ? (View) content.getParent() : content; // live: the list and its highlight move together
         float d = slideDir * Ui.dp(this, 56);
+        boolean entering = TopBar.entering(); // the whole page is about to slide in: once is enough
+        TopBar.ready();
         moving.animate().cancel();
-        moving.setAlpha(0f);
-        moving.setTranslationY(d);
-        moving.animate().alpha(1f).translationY(0f).setDuration(460).setInterpolator(ease).start();
+        moving.setAlpha(entering ? 1f : 0f);
+        moving.setTranslationY(entering ? 0f : d);
+        if (!entering) moving.animate().alpha(1f).translationY(0f).setDuration(360).setInterpolator(ease).withLayer().start();
         header.animate().cancel();
         header.setAlpha(0f);
         header.setTranslationY(d * 0.5f);
@@ -888,7 +892,7 @@ public class BrowseActivity extends Activity implements TopBar.Reselect {
             setMode(MODE_LIST);
             return;
         }
-        if (searchKeys.hasFocus()) { // off the keyboard and back to the categories
+        if (searchKeys != null && searchKeys.hasFocus()) { // off the keyboard and back to the categories
             hideKeyboard();
             backToCategories();
             return;

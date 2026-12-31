@@ -1,7 +1,6 @@
 package com.xtreamplayer.tv;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.widget.Toast;
 
 import java.util.ArrayList;

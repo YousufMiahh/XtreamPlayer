@@ -178,6 +178,7 @@ public class SeriesActivity extends Activity {
             if (nx != null) target = nx;
         }
         heroTarget = target;
+        for (Map.Entry<Integer, List<Item>> x : seasons.entrySet()) if (x.getValue().contains(target)) { fillSeason(x.getKey()); break; }
         long pos = target != null ? prefs.position(target) : 0, dur = target != null ? prefs.duration(target) : 0;
         boolean resume = target != null && (pos > 0 || prefs.isUpNext(target) || (match != null && target != first));
         heroResumeMs = pos;
@@ -237,7 +238,7 @@ public class SeriesActivity extends Activity {
         buttons.addView(small);
         // What's on the page: the episode you'd play and what it's about
         if (target != null && !rowsShown) {
-            epLabel.setText(name + "   " + target.name);
+            epLabel.setText(Episodes.unnamed(target) ? name : name + "   " + target.name);
             epLabel.setVisibility(View.VISIBLE);
             plot.setText(target.plot != null ? target.plot : (series.plot == null ? "" : series.plot));
         }
@@ -311,7 +312,8 @@ public class SeriesActivity extends Activity {
         rowsShown = true;
         logo.setSmall(true);
         buttons.setVisibility(View.GONE);
-        plot.setVisibility(View.GONE);
+        plot.setMinLines(3); // what the episode you're on is about; the same height for all, so nothing jumps
+        plot.setText("");
         Async.MAIN.removeCallbacks(startPreview);
         preview.stop();
         for (View v : new View[]{seasonScroll, episodeScroll}) {
@@ -346,7 +348,7 @@ public class SeriesActivity extends Activity {
         seasonScroll.setVisibility(View.GONE);
         episodeScroll.setVisibility(View.GONE);
         buttons.setVisibility(View.VISIBLE);
-        plot.setVisibility(View.VISIBLE);
+        plot.setMinLines(0);
         buildButtons();
         playBtn.requestFocus();
     }
@@ -485,7 +487,9 @@ public class SeriesActivity extends Activity {
             pill.setOnFocusChangeListener(new View.OnFocusChangeListener() {
                 public void onFocusChange(View v, boolean has) {
                     Ui.animateFocus(v, has, 1.06f);
-                    if (has) showSeason(s.getKey());
+                    if (!has) return;
+                    showSeason(s.getKey());
+                    seasonAbout();
                 }
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -511,9 +515,8 @@ public class SeriesActivity extends Activity {
             int season = e.has("season") ? e.optInt("season", fallbackSeason) : fallbackSeason;
             Item it = new Item(Item.EPISODE, e.optString("id"), "");
             String num = MovieActivity.str(e, "episode_num", String.valueOf(i + 1));
-            String t = MovieActivity.str(e, "title", series.name);
             it.num = num;
-            it.name = t;
+            it.name = Episodes.title(MovieActivity.str(e, "title", null), num, series.name);
             it.ext = MovieActivity.str(e, "container_extension", "mp4");
             it.parentId = series.id;
             it.parentName = series.name;
@@ -548,6 +551,50 @@ public class SeriesActivity extends Activity {
             p.setTypeface(on ? Ui.semibold() : Ui.medium());
         }
         buildEpisodes();
+        fillSeason(key);
+    }
+
+    private final java.util.Map<Integer, String> seasonPlots = new java.util.HashMap<>();
+    private final java.util.Set<Integer> asked = new java.util.HashSet<>();
+
+    /** On a season: how many episodes, and what it's about. */
+    private void seasonAbout() {
+        List<Item> eps = seasons.get(activeSeason);
+        int n = eps == null ? 0 : eps.size();
+        epLabel.setText((activeSeason == 0 ? "Specials" : "Season " + activeSeason) + "  ·  " + n + (n == 1 ? " episode" : " episodes"));
+        epLabel.setVisibility(View.VISIBLE);
+        String p = seasonPlots.get(activeSeason);
+        plot.setText(p != null ? p : series.plot == null ? "" : series.plot);
+    }
+
+    /** Many providers send no episode summaries (or names, or pictures): those come from TMDB. */
+    private void fillSeason(final int key) {
+        final List<Item> eps = seasons.get(key);
+        if (eps == null || !asked.add(key)) return;
+        final String name = series.name, known = seriesTmdb != null ? seriesTmdb : series.tmdb;
+        Async.run(new Async.Work<java.util.Map<Integer, Tmdb.Ep>>() {
+            public java.util.Map<Integer, Tmdb.Ep> run() throws Exception {
+                return Tmdb.season(getApplicationContext(), Tmdb.findId(getApplicationContext(), Tmdb.TV, name, known), key);
+            }
+        }, new Async.Done<java.util.Map<Integer, Tmdb.Ep>>() {
+            public void done(java.util.Map<Integer, Tmdb.Ep> r, Exception e) {
+                if (isFinishing()) return;
+                if (r == null) { asked.remove(key); return; } // couldn't be reached: next time you come to it
+                if (r.get(0) != null && r.get(0).overview != null) seasonPlots.put(key, r.get(0).overview);
+                boolean any = Episodes.fill(eps, r);
+                View f = getCurrentFocus();
+                if (f != null && f.getParent() == seasonRow && key == activeSeason) seasonAbout();
+                if (!any) return;
+                if (key == activeSeason) {
+                    int at = f != null && f.getParent() == episodeRow ? episodeRow.indexOfChild(f) : -1;
+                    int x = episodeScroll.getScrollX();
+                    buildEpisodes();
+                    episodeScroll.scrollTo(x, 0);
+                    if (at >= 0 && at < episodeRow.getChildCount()) episodeRow.getChildAt(at).requestFocus();
+                }
+                if (!rowsShown && heroTarget != null && eps.contains(heroTarget)) buildButtons();
+            }
+        });
     }
 
     private void buildEpisodes() {
@@ -562,7 +609,7 @@ public class SeriesActivity extends Activity {
             boolean watched = prefs.isWatched(ep);
             String sub = watched ? "✓ Watched" : pos > 0 && dur > 0 ? fmt(Math.max(0, dur - pos)) + " left" : ep.duration;
             String img = ep.icon != null ? ep.icon : series.icon;
-            final LinearLayout card = Cards.card(this, Cards.Shape.LANDSCAPE, img, ep.num + ".  " + ep.name, sub,
+            final LinearLayout card = Cards.card(this, Cards.Shape.LANDSCAPE, img, Episodes.listed(ep), sub,
                     dur > 0 ? pos / (float) dur : 0);
             if (watched) Cards.markWatched(card);
             if (NewEpisodes.is(prefs, ep)) Cards.markNew(card, true);
@@ -587,9 +634,9 @@ public class SeriesActivity extends Activity {
                 public void onFocusChange(View v, boolean has) {
                     base.onFocusChange(v, has);
                     if (has) {
-                        epLabel.setText("Episode " + ep.num + "  ·  " + ep.name);
+                        epLabel.setText(Episodes.heading(ep));
                         epLabel.setVisibility(View.VISIBLE);
-                        plot.setText(ep.plot != null ? ep.plot : (series.plot == null ? "" : series.plot));
+                        plot.setText(ep.plot != null ? ep.plot : "");
                     }
                 }
             });

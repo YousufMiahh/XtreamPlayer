@@ -42,7 +42,7 @@ public final class Ambient {
         HOLDERS.put(a, h);
         if (handoff != null) {
             handoff = null;
-            animateTo(h, tone(base));
+            animateTo(h, tone(base), 420);
         }
     }
 
@@ -60,7 +60,7 @@ public final class Ambient {
         h.g.setColor(h.current);
         h.url = null;
         handoff = null;
-        animateTo(h, tone(h.base));
+        animateTo(h, tone(h.base), 420);
     }
 
     /** Fade the background towards the main colour of this artwork. */
@@ -87,10 +87,14 @@ public final class Ambient {
         animateTo(h, tone(color));
     }
 
-    private static void animateTo(final Holder h, int target) {
+    private static void animateTo(Holder h, int target) { animateTo(h, target, 0); }
+
+    /** @param delay so the colour changes once the new page has slid in, not while it does */
+    private static void animateTo(final Holder h, int target, int delay) {
         if (h.anim != null) h.anim.cancel();
         h.anim = ValueAnimator.ofObject(new ArgbEvaluator(), h.current, target);
         h.anim.setDuration(700);
+        h.anim.setStartDelay(delay);
         h.anim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             public void onAnimationUpdate(ValueAnimator v) {
                 h.current = (Integer) v.getAnimatedValue();

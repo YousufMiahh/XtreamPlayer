@@ -148,6 +148,7 @@ public class Item {
         it.icon = opt(o, "icon");
         it.ext = opt(o, "ext");
         it.num = opt(o, "num");
+        if (it.num == null) it.num = opt(o, "ep"); // how the Mac app used to send an episode's number
         it.plot = opt(o, "plot");
         it.info = opt(o, "info");
         it.categoryId = opt(o, "cat");

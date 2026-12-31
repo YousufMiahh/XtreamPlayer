@@ -143,9 +143,9 @@ final class PlayerTop extends FrameLayout {
 
     boolean focused() { return focus >= 0; }
 
-    /** ▼ from the progress bar: onto Audio & Subtitles. */
+    /** ▼ from the progress bar: onto Play / Pause. */
     void focusDefault() {
-        focus = 0;
+        focus = Math.max(0, shown.indexOf(PLAY));
         paint();
     }
 

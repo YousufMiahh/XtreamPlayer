@@ -50,10 +50,37 @@ public final class TopBar {
 
     /** Highlight state for one bar. */
     private static class Glide {
-        View pill;
+        Pill pill;
         float x, w;
         boolean shown;
         ValueAnimator anim;
+    }
+
+    /**
+     * The highlight. As big as the whole track and only drawn where it is now, so gliding never
+     * makes the screen lay itself out again.
+     */
+    private static final class Pill extends View {
+        private final android.graphics.drawable.Drawable d;
+        private int l, t, r, b;
+
+        Pill(android.content.Context c, android.graphics.drawable.Drawable d) { super(c); this.d = d; }
+
+        void place(float x, float w, int top, int h) {
+            l = Math.round(x) - getLeft();
+            r = l + Math.round(w);
+            t = top - getTop();
+            b = t + h;
+            setPivotX((l + r) / 2f);
+            setPivotY((t + b) / 2f);
+            invalidate();
+        }
+
+        @Override protected void onDraw(android.graphics.Canvas c) {
+            if (r <= l) return;
+            d.setBounds(l, t, r, b);
+            d.draw(c);
+        }
     }
 
     public static View build(final Activity a, final String current) {
@@ -69,16 +96,21 @@ public final class TopBar {
         bar.addView(brand, new FrameLayout.LayoutParams(Ui.dp(a, 52), Ui.dp(a, 52), Gravity.START | Gravity.CENTER_VERTICAL));
 
         // Rounded track holding the gliding highlight underneath the tab labels
-        final FrameLayout track = new FrameLayout(a);
+        final Glide glide = new Glide();
+        final FrameLayout track = new FrameLayout(a) {
+            @Override protected void onMeasure(int w, int h) { // as big as the tabs; the highlight's layer the same
+                super.onMeasure(w, h);
+                glide.pill.measure(MeasureSpec.makeMeasureSpec(getMeasuredWidth() - 2 * getPaddingLeft(), MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(getMeasuredHeight() - 2 * getPaddingTop(), MeasureSpec.EXACTLY));
+            }
+        };
         int tp = Ui.dp(a, 6);
         track.setPadding(tp, tp, tp, tp);
         track.setBackground(Ui.glass(a, 60));
         track.setClipChildren(false);
         track.setClipToPadding(false);
 
-        final Glide glide = new Glide();
-        glide.pill = new View(a);
-        glide.pill.setBackground(Ui.focusGlass(a, 60));
+        glide.pill = new Pill(a, Ui.focusGlass(a, 60));
         glide.pill.setAlpha(0f);
         glide.pill.setElevation(0); // a plain highlight, no shadow
         track.addView(glide.pill, new FrameLayout.LayoutParams(0, 0, Gravity.TOP | Gravity.START));
@@ -260,9 +292,7 @@ public final class TopBar {
             return;
         }
         final float tx = tabs.getLeft() + tab.getLeft(), tw = tab.getWidth();
-        final FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) g.pill.getLayoutParams();
-        lp.height = tab.getHeight();
-        lp.topMargin = tabs.getTop() + tab.getTop() - ((View) tabs.getParent()).getPaddingTop();
+        final int top = tabs.getTop() + tab.getTop(), h = tab.getHeight();
         if (g.anim != null) g.anim.cancel();
 
         float fromX, fromW;
@@ -285,27 +315,25 @@ public final class TopBar {
         }
         g.shown = true;
         final float fx = fromX, fw = fromW;
-        apply(g, lp, fx, fw);
+        apply(g, top, h, fx, fw);
         g.anim = ValueAnimator.ofFloat(0f, 1f);
         g.anim.setDuration(360);
         g.anim.setInterpolator(EASE);
         g.anim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             public void onAnimationUpdate(ValueAnimator v) {
                 float f = (Float) v.getAnimatedValue();
-                apply(g, lp, fx + (tx - fx) * f, fw + (tw - fw) * f);
+                apply(g, top, h, fx + (tx - fx) * f, fw + (tw - fw) * f);
             }
         });
         g.anim.start();
     }
 
-    private static void apply(Glide g, FrameLayout.LayoutParams lp, float x, float w) {
+    private static void apply(Glide g, int top, int h, float x, float w) {
         g.x = x;
         g.w = w;
         lastX = x;
         lastW = w;
-        lp.width = Math.round(w);
-        g.pill.setTranslationX(x - ((View) g.pill.getParent()).getPaddingLeft());
-        g.pill.setLayoutParams(lp);
+        g.pill.place(x, w, top, h);
     }
 
     // ------------------------------------------------------------ section switching
@@ -326,6 +354,7 @@ public final class TopBar {
         if (enterDirection != 0) {
             Ambient.takeHandoff(home);
             animateIn(home, content);
+            ready();
         }
         // Back on Home: if its tab bar still had another tab focused (the one you left from),
         // move the highlight to Home.
@@ -345,19 +374,58 @@ public final class TopBar {
         from.overridePendingTransition(0, 0);
     }
 
-    /** Fade and slide a screen's content in after a tab switch (the bar itself stays still). */
-    public static void animateIn(Activity a, View... content) {
+    /** The page waiting to slide in: it does as soon as it has something to show. */
+    private static Runnable entrance;
+
+    /**
+     * Fade and slide a screen's content in after a tab switch (the bar itself stays still). It
+     * waits for ready() (or a moment, if the library is slow), then nothing else happens until
+     * it's in place: building a page while it moved is what made this stutter.
+     */
+    public static void animateIn(Activity a, final View... content) {
         int dir = enterDirection;
         enterDirection = 0;
+        entrance = null;
         if (dir == 0) return;
-        float dx = dir * Ui.dp(a, 64);
+        final float dx = dir * Ui.dp(a, 48);
         for (View v : content) {
             if (v == null) continue;
             v.animate().cancel();
             v.setAlpha(0f);
             v.setTranslationX(dx);
-            v.animate().alpha(1f).translationX(0f).setStartDelay(60).setDuration(500).setInterpolator(EASE).start();
         }
+        final int tall = a.getResources().getDisplayMetrics().heightPixels * 3 / 2;
+        final Runnable slide = new Runnable() {
+            public void run() {
+                if (entrance != this) return;
+                entrance = null;
+                Async.quiet(SLIDE_MS);
+                for (View v : content) {
+                    if (v == null) continue;
+                    android.view.ViewPropertyAnimator p = v.animate().alpha(1f).translationX(0f).setStartDelay(0).setDuration(SLIDE_MS).setInterpolator(EASE);
+                    if (v.getHeight() <= tall) p.withLayer(); // moved as one picture (a very tall page wouldn't fit in one)
+                    p.start();
+                }
+            }
+        };
+        entrance = slide;
+        Async.MAIN.postDelayed(slide, 400);
+    }
+
+    private static final int SLIDE_MS = 300;
+
+    /** True while this page is still waiting to slide in (so its content needn't have a slide of its own). */
+    static boolean entering() { return entrance != null; }
+
+    /** The page has its content: once that's been laid out and drawn, slide it in. */
+    static void ready() {
+        final Runnable slide = entrance;
+        if (slide == null) return;
+        final android.view.Choreographer c = android.view.Choreographer.getInstance();
+        c.postFrameCallback(new android.view.Choreographer.FrameCallback() {
+            int n;
+            public void doFrame(long t) { if (++n < 3) c.postFrameCallback(this); else slide.run(); }
+        });
     }
 
     private static int order(String id) {

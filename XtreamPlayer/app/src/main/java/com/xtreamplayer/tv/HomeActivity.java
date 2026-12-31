@@ -153,7 +153,7 @@ public class HomeActivity extends Activity {
                 ? "The VLC player stopped the app on this TV, so YM Player has switched to the Android player for now. "
                   + "You can try VLC again in Settings → Playback → Video Player."
                 : "YM Player closed unexpectedly last time. Here's the error report — a photo of it helps fix the problem.";
-        android.app.AlertDialog.Builder b = new GlassDialog(this)
+        GlassDialog b = new GlassDialog(this)
                 .setTitle(vlc ? "Switched to the Android player" : "Sorry about that")
                 .setMessage(msg)
                 .setPositiveButton("OK", null);
@@ -218,8 +218,12 @@ public class HomeActivity extends Activity {
         if (resumedOnce) {
             View f = getCurrentFocus();
             boolean inLocal = f != null && isInside(f, localRows);
-            rebuildRemoteKeepingPlace();
-            buildLocalRows();
+            // Only if something has changed: making a couple of hundred cards again each time you
+            // came back to Home is what made it land with a stutter
+            String now = shownSig();
+            if (remoteWaiting || !now.equals(remoteSig)) rebuildRemoteKeepingPlace();
+            if (now.equals(localSig)) inLocal = false; // still there, and still focused
+            else buildLocalRows();
             if (inLocal || getCurrentFocus() == null) focusFirstCard();
         }
         resumedOnce = true;
@@ -362,7 +366,13 @@ public class HomeActivity extends Activity {
         return t instanceof TextView ? ((TextView) t).getText().toString() : "";
     }
 
+    private String localSig, remoteSig;
+
+    /** Everything the rows depend on besides the lists themselves: history, favourites, settings, what's hidden. */
+    private String shownSig() { return prefs.raw().getAll().hashCode() + ":" + Filters.version(); }
+
     private void buildLocalRows() {
+        localSig = shownSig();
         localRows.removeAllViews();
         List<Item> cw = prefs.homeShows("continue") ? prefs.continueWatching() : new java.util.ArrayList<Item>();
         if (!cw.isEmpty()) {
@@ -389,6 +399,7 @@ public class HomeActivity extends Activity {
     }
 
     private void buildRemoteRows() {
+        remoteSig = shownSig();
         remoteRows.removeAllViews();
         if (prefs.homeShows("top_movies")) add(remoteRows, "Top 10 Movies on Netflix UK", topMovies, Cards.Shape.POSTER);
         if (prefs.homeShows("top_series")) add(remoteRows, "Top 10 Series on Netflix UK", topSeries, Cards.Shape.POSTER);

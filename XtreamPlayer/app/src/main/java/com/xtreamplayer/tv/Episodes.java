@@ -16,6 +16,64 @@ import java.util.TreeMap;
 final class Episodes {
     private Episodes() {}
 
+    private static final java.util.regex.Pattern CODE = java.util.regex.Pattern.compile("(?i)^(.*?)\\bS(\\d{1,3})\\s*[.x-]?\\s*E(?:P)?\\s*(\\d{1,4})\\b[\\s\\-–—:._|]*");
+
+    /**
+     * The episode's own title: "Gangs of London - S03E05 - Homecoming" → "Homecoming". When the
+     * provider's says nothing but the number ("Episode 5", "S03E05"), "Episode 5".
+     */
+    static String title(String raw, String num, String series) {
+        String n = raw == null ? "" : raw.trim();
+        java.util.regex.Matcher m = CODE.matcher(n);
+        if (m.find()) n = n.substring(m.end()).trim();
+        if (n.isEmpty() || n.equalsIgnoreCase(series == null ? "" : series.trim()) || justNumber(n, num)) return num == null ? n.isEmpty() ? "Episode" : n : "Episode " + num;
+        return n;
+    }
+
+    private static final java.util.regex.Pattern NUMBER = java.util.regex.Pattern.compile("(?i)^(?:episode|ep|e)?\\s*[.#]?\\s*(\\d+)$");
+
+    /** "Episode 5", "E5", "05" when it is number 5 (another number is worth keeping: some count on through the seasons). */
+    private static boolean justNumber(String n, String num) {
+        java.util.regex.Matcher m = NUMBER.matcher(n);
+        if (!m.find()) return false;
+        if (num == null) return !n.matches("\\d+");
+        return bare(m.group(1)).equals(bare(num));
+    }
+
+    private static String bare(String n) { return n.trim().replaceFirst("^0+(?=\\d)", ""); }
+
+    /** True if all there is to call it is its number. */
+    static boolean unnamed(Item ep) { return ep.name == null || ep.name.isEmpty() || justNumber(ep.name.trim(), ep.num); }
+
+    /** "5.  Homecoming", or just "Episode 5". */
+    static String listed(Item ep) { return ep.num == null || unnamed(ep) ? ep.name : ep.num + ".  " + ep.name; }
+
+    /** "Episode 5  ·  Homecoming", or just "Episode 5". */
+    static String heading(Item ep) { return ep.num == null || unnamed(ep) ? ep.name : "Episode " + ep.num + "  ·  " + ep.name; }
+
+    /** "S3: E5 “Homecoming”" for the player; leaves out whatever isn't known. */
+    static String playing(Item ep) {
+        String code = (ep.season >= 0 ? "S" + ep.season : "") + (ep.num == null ? "" : (ep.season >= 0 ? ": " : "") + "E" + ep.num);
+        if (ep.num != null && unnamed(ep)) return code;
+        return code.isEmpty() ? ep.name : code + (ep.num == null ? ": " : " ") + "“" + ep.name + "”";
+    }
+
+    /** Fills in what the provider left out (summary, name, picture) from TMDB. True if anything was. */
+    static boolean fill(List<Item> eps, java.util.Map<Integer, Tmdb.Ep> from) {
+        boolean any = false;
+        if (eps == null || from == null) return false;
+        for (Item ep : eps) {
+            int n;
+            try { n = Integer.parseInt(ep.num.trim()); } catch (Exception e) { continue; }
+            Tmdb.Ep x = n < 1 ? null : from.get(n);
+            if (x == null) continue;
+            if (x.overview != null && (ep.plot == null || ep.plot.trim().isEmpty())) { ep.plot = x.overview; any = true; }
+            if (x.name != null && unnamed(ep) && !justNumber(x.name, ep.num)) { ep.name = x.name; any = true; }
+            if (x.still != null && ep.icon == null) { ep.icon = x.still; any = true; }
+        }
+        return any;
+    }
+
     /** Background thread. All the episodes after-and-including this one's season, in order; or null. */
     static List<Item> following(XtreamApi api, Item ep) throws Exception {
         if (ep.parentId == null) return null;
@@ -59,7 +117,7 @@ final class Episodes {
             Item it = new Item(Item.EPISODE, e.optString("id"), "");
             if (it.id.isEmpty()) continue;
             it.num = MovieActivity.str(e, "episode_num", String.valueOf(i + 1));
-            it.name = MovieActivity.str(e, "title", like.parentName == null ? "" : like.parentName);
+            it.name = title(MovieActivity.str(e, "title", null), it.num, like.parentName);
             it.ext = MovieActivity.str(e, "container_extension", "mp4");
             it.parentId = like.parentId;
             it.parentName = like.parentName;

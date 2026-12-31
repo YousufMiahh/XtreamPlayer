@@ -293,6 +293,61 @@ final class Tmdb {
         return d;
     }
 
+    /** What TMDB knows about one episode. Any of them may be null. */
+    static final class Ep { String name, overview, still; }
+
+    /** A season's episodes by number, plus its own summary under 0. Empty if TMDB hasn't got it; null if it can't be reached. */
+    static java.util.Map<Integer, Ep> season(Context c, String id, int season) {
+        java.util.Map<Integer, Ep> out = new java.util.HashMap<>();
+        if (id == null || season < 0) return out;
+        java.io.File dir = new java.io.File(c.getCacheDir(), "seasons"), f = new java.io.File(dir, id + "-" + season + ".json");
+        try {
+            JSONObject o = null;
+            if (System.currentTimeMillis() - f.lastModified() < 3L * 86400000L) {
+                try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+                    byte[] b = new byte[(int) f.length()];
+                    int n = 0, r;
+                    while (n < b.length && (r = in.read(b, n, b.length - n)) > 0) n += r;
+                    o = new JSONObject(new String(b, 0, n, "UTF-8"));
+                } catch (Exception damaged) { o = null; }
+            }
+            if (o == null) {
+                JSONObject r;
+                try { r = get("/tv/" + id + "/season/" + season); }
+                catch (java.io.IOException e) {
+                    if (e.getMessage() == null || !e.getMessage().endsWith("HTTP 404")) throw e;
+                    r = new JSONObject(); // no such season there
+                }
+                o = new JSONObject().put("overview", r.optString("overview", ""));
+                JSONArray slim = new JSONArray(), eps = r.optJSONArray("episodes");
+                for (int i = 0; eps != null && i < eps.length(); i++) {
+                    JSONObject e = eps.getJSONObject(i), k = new JSONObject();
+                    for (String x : new String[]{"episode_number", "name", "overview", "still_path"}) if (!e.isNull(x)) k.put(x, e.get(x));
+                    slim.put(k);
+                }
+                o.put("episodes", slim);
+                dir.mkdirs();
+                try (java.io.FileOutputStream w = new java.io.FileOutputStream(f)) { w.write(o.toString().getBytes("UTF-8")); } catch (Exception full) { /* asked again next time */ }
+            }
+            Ep whole = new Ep();
+            whole.overview = nn(o.optString("overview", "").trim());
+            out.put(0, whole);
+            JSONArray eps = o.optJSONArray("episodes");
+            for (int i = 0; eps != null && i < eps.length(); i++) {
+                JSONObject e = eps.getJSONObject(i);
+                Ep x = new Ep();
+                x.name = nn(e.optString("name", "").trim());
+                x.overview = nn(e.optString("overview", "").trim());
+                String still = nn(e.optString("still_path", ""));
+                x.still = still == null ? null : "https://image.tmdb.org/t/p/w780" + still;
+                out.put(e.optInt("episode_number", -1), x);
+            }
+        } catch (Exception e) {
+            return null; // offline: try again next time
+        }
+        return out;
+    }
+
     private static String nn(String s) { return s == null || s.isEmpty() || "null".equals(s) ? null : s; }
 
     /** The UK (BBFC) rating: "U", "PG", "12", "12A", "15", "18", or "" if TMDB doesn't have one. */

@@ -670,11 +670,10 @@ public class PlayerActivity extends Activity implements Engine.Listener, PlayerT
             fade(liveBanner, false);
             vodTitle.setText(it.name);
             vodSub.setText(Item.EPISODE.equals(it.type)
-                    ? XtreamApi.joinNonEmpty(it.parentName, "Episode " + it.num) : "");
+                    ? XtreamApi.joinNonEmpty(it.parentName, it.num == null ? null : "Episode " + it.num) : "");
             vodSub.setVisibility(View.GONE);
             boolean ep = Item.EPISODE.equals(it.type);
-            top.setInfo(ep ? (it.parentName == null ? it.name : it.parentName) : it.name,
-                    ep ? (it.season >= 0 ? "S" + it.season + ": " : "") + "E" + it.num + " “" + it.name + "”" : null);
+            top.setInfo(ep ? (it.parentName == null ? it.name : it.parentName) : it.name, ep ? Episodes.playing(it) : null);
             refreshTop();
             top.setPaused(false);
             showOverlay(true);
@@ -968,7 +967,7 @@ public class PlayerActivity extends Activity implements Engine.Listener, PlayerT
             r.setOrientation(LinearLayout.VERTICAL);
             r.setFocusable(true);
             r.setPadding(Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 14), Ui.dp(this, 10));
-            final TextView name = Ui.oneLine(Ui.medium(this, (ep.num == null ? "" : ep.num + ".  ") + ep.name, 18, Ui.TEXT));
+            final TextView name = Ui.oneLine(Ui.medium(this, Episodes.listed(ep), 18, Ui.TEXT));
             if (playing) name.setTypeface(Ui.semibold());
             r.addView(name);
             long pos = prefs.position(ep), dur = prefs.duration(ep);
@@ -1610,7 +1609,15 @@ public class PlayerActivity extends Activity implements Engine.Listener, PlayerT
                 if (all == null || isFinishing() || queue == null || current() != cur) return;
                 int at = -1;
                 for (int i = 0; i < all.size(); i++) if (all.get(i).id.equals(cur.id)) { at = i; break; }
-                if (at < 0 || at >= all.size() - 1) return;
+                if (at < 0) return;
+                if (cur.num == null) { // an old Continue Watching entry that didn't keep its number
+                    cur.num = all.get(at).num;
+                    if (cur.season < 0) cur.season = all.get(at).season;
+                    prefs.addHistory(cur);
+                    top.setInfo(cur.parentName == null ? cur.name : cur.parentName, Episodes.playing(cur));
+                    loadSegments();
+                }
+                if (at >= all.size() - 1) return;
                 List<Item> q = new java.util.ArrayList<>(all);
                 q.set(at, cur);
                 queue = q;

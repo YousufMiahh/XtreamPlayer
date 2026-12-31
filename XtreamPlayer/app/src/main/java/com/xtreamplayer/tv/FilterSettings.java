@@ -1,7 +1,6 @@
 package com.xtreamplayer.tv;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -54,10 +53,11 @@ final class FilterSettings {
                     labels[i] = (k.startsWith("#") || name.equals(k) ? name : k + "  ·  " + name) + "   (" + n + (n == 1 ? " category)" : " categories)");
                     shown[i] = !hidden.contains(k);
                 }
-                final AlertDialog dlg = new GlassDialog(a)
+                final Runnable[] label = {null};
+                final GlassDialog.Panel dlg = new GlassDialog(a)
                         .setTitle("Countries & languages to show")
                         .setMultiChoiceItems(labels, shown, new DialogInterface.OnMultiChoiceClickListener() {
-                            public void onClick(DialogInterface d, int which, boolean on) { shown[which] = on; }
+                            public void onClick(DialogInterface d, int which, boolean on) { label[0].run(); }
                         })
                         .setPositiveButton("Save", new DialogInterface.OnClickListener() {
                             public void onClick(DialogInterface d, int w) {
@@ -72,40 +72,26 @@ final class FilterSettings {
                         })
                         .setNeutralButton("Unselect all", null) // wired below so it doesn't close the list
                         .setNegativeButton("Cancel", null)
-                        .create();
-                dlg.setOnShowListener(new DialogInterface.OnShowListener() {
-                    public void onShow(DialogInterface d) {
-                        final android.widget.Button all = dlg.getButton(DialogInterface.BUTTON_NEUTRAL);
-                        final Runnable label = new Runnable() {
-                            public void run() {
-                                boolean any = false;
-                                for (boolean b : shown) any |= b;
-                                all.setText(any ? "Unselect all" : "Select all");
-                            }
-                        };
-                        label.run();
-                        all.setOnClickListener(new android.view.View.OnClickListener() {
-                            public void onClick(android.view.View v) {
-                                boolean any = false;
-                                for (boolean b : shown) any |= b;
-                                // Untick everything (then tick just the ones you want), or tick everything again
-                                for (int i = 0; i < shown.length; i++) {
-                                    shown[i] = !any;
-                                    dlg.getListView().setItemChecked(i, !any);
-                                }
-                                label.run();
-                            }
-                        });
-                        dlg.getListView().setOnItemClickListener(new android.widget.AdapterView.OnItemClickListener() {
-                            public void onItemClick(android.widget.AdapterView<?> p, android.view.View v, int i, long id) {
-                                shown[i] = dlg.getListView().isItemChecked(i);
-                                label.run();
-                            }
-                        });
+                        .show();
+                final android.widget.Button all = dlg.getButton(GlassDialog.NEUTRAL);
+                label[0] = new Runnable() {
+                    public void run() {
+                        boolean any = false;
+                        for (boolean b : shown) any |= b;
+                        all.setText(any ? "Unselect all" : "Select all");
+                    }
+                };
+                label[0].run();
+                all.setOnClickListener(new android.view.View.OnClickListener() {
+                    public void onClick(android.view.View v) {
+                        boolean any = false;
+                        for (boolean b : shown) any |= b;
+                        // Untick everything (then tick just the ones you want), or tick everything again
+                        for (int i = 0; i < shown.length; i++) shown[i] = !any;
+                        dlg.refresh();
+                        label[0].run();
                     }
                 });
-                dlg.show();
-                GlassDialog.style(dlg);
             }
         });
     }
@@ -162,7 +148,7 @@ final class FilterSettings {
                 new GlassDialog(a)
                         .setTitle("Hidden categories — untick to show")
                         .setMultiChoiceItems(labels, hidden, new DialogInterface.OnMultiChoiceClickListener() {
-                            public void onClick(DialogInterface d, int which, boolean on) { hidden[which] = on; }
+                            public void onClick(DialogInterface d, int which, boolean on) { }
                         })
                         .setPositiveButton("Save", new DialogInterface.OnClickListener() {
                             public void onClick(DialogInterface d, int w) {
@@ -228,14 +214,11 @@ final class FilterSettings {
     }
 
     static void askName(final Activity a, final Prefs prefs, final String type, final Item cat) {
-        final android.widget.EditText box = new android.widget.EditText(a);
+        final android.widget.EditText box = Ui.input(a, "", android.text.InputType.TYPE_CLASS_TEXT);
         String mine = prefs.catName(type, cat.id);
         box.setText(mine == null ? cat.name : mine);
         box.setSelectAllOnFocus(true);
-        box.setSingleLine(true);
         android.widget.FrameLayout wrap = new android.widget.FrameLayout(a);
-        int p = Ui.dp(a, 22);
-        wrap.setPadding(p, p / 2, p, 0);
         wrap.addView(box);
         new GlassDialog(a)
                 .setTitle("Rename “" + cat.name + "”")

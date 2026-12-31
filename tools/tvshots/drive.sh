@@ -37,6 +37,7 @@ go BrowseActivity "--es type movie"; key $U $U $U $U $U; key $D; key $OK; sleep 
 movie 5003 "Electric Legacy Rising (2006)"; shot 21-movie
 key $OK; sleep 7; shot 22a-player-plain; key $D; shot 22-player; key $R $R $R; shot 23-player-pause; key $OK; sleep 1; shot 24-player-paused; key $U; sleep 0.3; fast $R $R $R; shot 25-player-scrub; key $BACK; sleep 6; key $OK; sleep 1; shot 26-paused-plain
 series 8002 "Northern Voyage"; shot 30-series; key $D; shot 30b-series-small; key $D; sleep 3; shot 31-episodes; key $D; sleep 2; shot 32-episode; hold; shot 32b-episode-options; key $BACK; key $OK; sleep 8; key $D; key $R $R $R $R $R $R; shot 33-player-episode; key $L; key $OK; sleep 4; shot 34-player-episodes; key $BACK
+series 8007 "Gangs of London"; sleep 3; shot 37-bare; key $D $D; sleep 1; key $R $R; sleep 2; shot 37b-bare-episode
 series 8004 "Near the End"; key $OK; sleep 3; for n in 1 2 3 4 5 6 7 8; do shot 35-near-end-$n; sleep 1.3; done; shot 36-next-up; sleep 3; shot 36b-next-up
 go SearchActivity "" 5; shot 40-search; key $R $R $R $R $R $OK; sleep 1; key $R $D; key $OK; sleep 4; shot 41-search-keys; key $BACK; key $D $D $L $L; sleep 1; shot 41b-search-bottom; go SearchActivity "" 5; for w in 12 6 6; do :; done; adb shell input keyevent 22 22 22 22 22 22 23; sleep 1; adb shell input keyevent 20 20 21 21 21 21 21 21 23; sleep 5; rep $R 8; sleep 2; shot 42-search-results
 go SearchActivity "" 5; adb shell input keyevent 22 22 22 22 22 22 23; adb shell input keyevent 20 20 21 21 21 21 21 21 23; for n in 1 2 3; do shot 43-search-$n; done

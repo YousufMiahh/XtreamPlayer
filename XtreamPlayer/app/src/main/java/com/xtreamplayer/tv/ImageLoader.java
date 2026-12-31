@@ -77,7 +77,7 @@ public final class ImageLoader {
                 if (bm == null) return;
                 final int c = average(bm);
                 COLORS.put(url, c);
-                Async.MAIN.post(new Runnable() {
+                Async.deliver(new Runnable() {
                     public void run() { cb.color(c); }
                 });
             }
@@ -209,7 +209,7 @@ public final class ImageLoader {
                 }
                 final Bitmap bm = got;
                 CACHE.put(url, bm);
-                Async.MAIN.post(new Runnable() {
+                Async.deliver(new Runnable() {
                     public void run() {
                         if (!url.equals(view.getTag())) return;
                         view.setImageBitmap(bm);

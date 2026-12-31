@@ -91,7 +91,7 @@ public class NextUpCard extends LinearLayout {
 
     void setNext(Item nx) {
         boolean ep = Item.EPISODE.equals(nx.type);
-        name.setText(ep ? (nx.season > 0 ? "S" + nx.season + " " : "") + (nx.num == null ? "" : "E" + nx.num + "  ·  ") + nx.name : nx.name);
+        name.setText(ep ? (nx.season > 0 ? "S" + nx.season + " " : "") + (nx.num == null ? nx.name : "E" + nx.num + (Episodes.unnamed(nx) ? "" : "  ·  " + nx.name)) : nx.name);
         art.setImageDrawable(null);
         ImageLoader.load(art, nx.icon != null ? nx.icon : nx.parentIcon, nx, 320, 180);
     }

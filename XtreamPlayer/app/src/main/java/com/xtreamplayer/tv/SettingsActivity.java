@@ -1,7 +1,6 @@
 package com.xtreamplayer.tv;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.Bundle;
@@ -64,6 +63,15 @@ public class SettingsActivity extends Activity {
         TopBar.animateIn(this, side, scroll);
         build();
         open(0);
+        TopBar.ready();
+        Async.MAIN.postDelayed(new Runnable() { // the others, one at a time, once the page is in place
+            int next = 1;
+            public void run() {
+                if (isFinishing() || next >= side.getChildCount()) return;
+                fill(next++);
+                Async.MAIN.postDelayed(this, 60);
+            }
+        }, 900);
         if (getCurrentFocus() == null && !cameByTab()) side.getChildAt(0).requestFocus();
         loadStatus();
     }
@@ -88,7 +96,23 @@ public class SettingsActivity extends Activity {
         }
     }
 
+    /** Which section build() is filling in, and which one it has got to. */
+    private int filling, reached = -1;
+    private boolean named;
+    private final java.util.HashSet<Integer> filled = new java.util.HashSet<>();
+
+    /** Makes one section's rows, if they aren't there yet (all of them at once made Settings slow to open). */
+    private void fill(int at) {
+        if (filled.contains(at)) return;
+        filling = at;
+        reached = -1;
+        build();
+    }
+
+    private boolean skipping() { return reached != filling; }
+
     private void open(int at) {
+        fill(at);
         if (at == openAt) return;
         openAt = at;
         for (int i = 0; i < side.getChildCount(); i++) {
@@ -105,7 +129,9 @@ public class SettingsActivity extends Activity {
 
     private TextView syncValue;
 
+    /** Goes through every setting; only the rows of the section being filled in are made (the first time, also all the names). */
     private void build() {
+        filled.add(filling);
         section("Accounts");
         final Prefs.Account cur = prefs.current();
         for (final Prefs.Account a : prefs.accounts()) {
@@ -114,7 +140,8 @@ public class SettingsActivity extends Activity {
                 public void run(TextView v) { switchTo(a.id); }
             });
         }
-        statusValue = row("Subscription", "Checking…", null);
+        TextView st = row("Subscription", "Checking…", null);
+        if (st != null) statusValue = st;
         row("Add Account", "", new Action() {
             public void run(TextView v) {
                 startActivity(new Intent(SettingsActivity.this, LoginActivity.class).putExtra("add", true));
@@ -140,7 +167,7 @@ public class SettingsActivity extends Activity {
                 if (prefs.syncEnabled()) Sync.soon(300);
             }
         });
-        syncValue = row("Sync Now", Sync.label(this), new Action() {
+        TextView sy = row("Sync Now", Sync.label(this), new Action() {
             public void run(final TextView v) {
                 if (!Sync.configured() || !prefs.syncEnabled()) return;
                 v.setText("Syncing…");
@@ -149,6 +176,7 @@ public class SettingsActivity extends Activity {
                 });
             }
         });
+        if (sy != null) syncValue = sy;
 
         section("Appearance");
         row("Theme", prefs.darkTheme() ? "Dark" : "Light", new Action() {
@@ -317,10 +345,13 @@ public class SettingsActivity extends Activity {
         row("What's New", "What changed in this version", new Action() {
             public void run(TextView v) { WhatsNew.show(SettingsActivity.this, WhatsNew.notes(SettingsActivity.this)); }
         });
-        TextView credit = Ui.medium(this, "Developed by Yousuf Miah", 16, Ui.TEXT2);
-        credit.setGravity(Gravity.CENTER);
-        credit.setPadding(0, Ui.dp(this, 22), 0, Ui.dp(this, 10));
-        ((LinearLayout) list.getParent()).addView(credit, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        if (!skipping()) {
+            TextView credit = Ui.medium(this, "Developed by Yousuf Miah", 16, Ui.TEXT2);
+            credit.setGravity(Gravity.CENTER);
+            credit.setPadding(0, Ui.dp(this, 22), 0, Ui.dp(this, 10));
+            ((LinearLayout) list.getParent()).addView(credit, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        named = true;
     }
 
     void showCrash(String text) {
@@ -410,6 +441,7 @@ public class SettingsActivity extends Activity {
 
     /** A mock video frame showing how subtitles will look. */
     private void addSample() {
+        if (skipping()) return;
         android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
         frame.setBackground(new android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TL_BR, new int[]{0xFF3B5B8C, 0xFF6C4A7E, 0xFFB0705A}));
@@ -450,7 +482,11 @@ public class SettingsActivity extends Activity {
     }
 
     private void section(String name) {
-        final int at = side.getChildCount();
+        final int at = ++reached;
+        if (named) {
+            list = (LinearLayout) ((LinearLayout) panes.getChildAt(at)).getChildAt(1);
+            return;
+        }
         final TextView t = Ui.oneLine(Ui.medium(this, name, 17, Ui.TEXT));
         t.setTextColor(Ui.focusText(Ui.TEXT));
         t.setPadding(Ui.dp(this, 16), Ui.dp(this, 13), Ui.dp(this, 16), Ui.dp(this, 13));
@@ -489,6 +525,7 @@ public class SettingsActivity extends Activity {
     }
 
     private void firstRow(int at) {
+        fill(at);
         LinearLayout rows = (LinearLayout) ((LinearLayout) panes.getChildAt(at)).getChildAt(1);
         for (int i = 0; i < rows.getChildCount(); i++) {
             if (rows.getChildAt(i).isFocusable()) { rows.getChildAt(i).requestFocus(); return; }
@@ -557,6 +594,7 @@ public class SettingsActivity extends Activity {
     }
 
     private TextView row(final String label, String value, final Action action) {
+        if (skipping()) return null;
         final LinearLayout r = new LinearLayout(this);
         r.setOrientation(LinearLayout.HORIZONTAL);
         r.setGravity(Gravity.CENTER_VERTICAL);
@@ -631,8 +669,7 @@ public class SettingsActivity extends Activity {
     }
 
     private void editUserAgent(final TextView value) {
-        final EditText e = new EditText(this);
-        e.setInputType(InputType.TYPE_CLASS_TEXT);
+        final EditText e = Ui.input(this, "", InputType.TYPE_CLASS_TEXT);
         e.setText(prefs.userAgent());
         new GlassDialog(this)
                 .setTitle("User Agent")

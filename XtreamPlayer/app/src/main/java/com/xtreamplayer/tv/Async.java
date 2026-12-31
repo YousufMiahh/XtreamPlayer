@@ -16,6 +16,21 @@ public final class Async {
     private static final ExecutorService POOL = Executors.newFixedThreadPool(6);
     public static final Handler MAIN = new Handler(Looper.getMainLooper());
 
+    /** Until when results wait, so nothing gets in the way of a page sliding in (uptime, main thread). */
+    private static volatile long quietUntil;
+
+    static void quiet(long ms) { quietUntil = android.os.SystemClock.uptimeMillis() + ms; }
+
+    /** On the main thread, now or, if a page is sliding in, as soon as it has. */
+    static void deliver(final Runnable r) {
+        MAIN.post(new Runnable() {
+            public void run() {
+                long wait = quietUntil - android.os.SystemClock.uptimeMillis();
+                if (wait > 0) MAIN.postDelayed(this, wait); else r.run();
+            }
+        });
+    }
+
     public static <T> void run(final Work<T> work, final Done<T> done) {
         runOn(POOL, work, done);
     }
@@ -35,7 +50,7 @@ public final class Async {
                 }
                 final T fr = r;
                 final Exception fe = ex;
-                MAIN.post(new Runnable() {
+                deliver(new Runnable() {
                     public void run() { done.done(fr, fe); }
                 });
             }

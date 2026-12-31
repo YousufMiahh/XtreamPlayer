@@ -1,7 +1,6 @@
 package com.xtreamplayer.tv;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -124,7 +123,7 @@ public final class Updater {
         }
     }
 
-    private static AlertDialog.Builder dialog(Activity a) {
+    private static GlassDialog dialog(Activity a) {
         return new GlassDialog(a);
     }
 
@@ -172,8 +171,6 @@ public final class Updater {
     private static void download(final Activity a, final Release r) {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
-        int p = Ui.dp(a, 24);
-        box.setPadding(p, p / 2, p, 0);
         final ProgressBar bar = new ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(1000);
         box.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -181,7 +178,7 @@ public final class Updater {
         label.setPadding(0, Ui.dp(a, 10), 0, 0);
         box.addView(label);
         final boolean[] cancelled = {false};
-        final AlertDialog d = dialog(a).setTitle("Downloading " + r.name).setView(box).setCancelable(false)
+        final android.app.Dialog d = dialog(a).setTitle("Downloading " + r.name).setView(box).setCancelable(false)
                 .setNegativeButton("Cancel", new android.content.DialogInterface.OnClickListener() {
                     public void onClick(android.content.DialogInterface di, int w) { cancelled[0] = true; }
                 })

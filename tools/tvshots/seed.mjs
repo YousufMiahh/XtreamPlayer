@@ -4,7 +4,7 @@ const base = 'http://10.0.2.2:8090'; const abs = (s) => (s && s.startsWith('/') 
 const live = (s) => ({ type: 'live', id: String(s.stream_id), name: s.name, icon: abs(s.stream_icon), num: String(s.num), cat: s.category_id });
 const movie = (s) => ({ type: 'movie', id: String(s.stream_id), name: s.name, icon: abs(s.stream_icon), ext: 'mp4', cat: s.category_id, added: Number(s.added) });
 const series = (s) => ({ type: 'series', id: String(s.series_id), name: s.name, icon: abs(s.cover), cat: s.category_id });
-const show = fx.series[2]; const ep = { type: 'episode', id: String(show.series_id * 100 + 13), name: 'Low Tide', ext: 'mp4', num: '4', season: 1, pid: String(show.series_id), pname: show.name, picon: abs(show.cover) };
+const show = fx.series[2]; const ep = { type: 'episode', id: String(show.series_id * 100 + 13), name: 'Low Tide', ext: 'mp4', season: 1, pid: String(show.series_id), pname: show.name, picon: abs(show.cover) };
 const cont = [fx.movies[3], fx.movies[40], fx.movies[77], fx.movies[120]].map(movie);
 cont[0].name = 'TOP - Doctor Strange in the Multiverse of Madness (2022)'; cont[1].name = '4K-OSN+ - Dune (2021)';
 const str = { accounts: [{ id: '', name: 'Demo', server: base, user: 'demo', pass: 'demo', ua: '', ok: true }], hist_live: fx.live.slice(0, 12).map(live), hist_vod: [ep, ...cont],

@@ -134,6 +134,7 @@ public class SearchActivity extends Activity implements TopBar.Reselect {
         }
         setContentView(page);
         TopBar.animateIn(this, box, keys, chipRow, status, slots[0], slots[1], slots[2]);
+        TopBar.ready();
 
         box.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) {}

@@ -1,3 +1,5 @@
-- New Episode: a series you watch or have in Favourites gets a badge when a new episode comes out. If you're up to date with it, the episode goes straight into Continue Watching.
-- Search is much quicker, and its results no longer slide over the menu at the top.
-- Home moves like Netflix, and every film and series says what it's about.
+- Holding OK opens a small panel in the same style as the player, not a full-screen menu.
+- Moving between Home, Live TV, Movies, Series, Search and Settings is much smoother.
+- Episodes say what they're about, with their own names and pictures, even when your provider doesn't send them.
+- In the player, ▼ goes straight to Play / Pause.
+- Episodes you started on the Mac show their number again.
