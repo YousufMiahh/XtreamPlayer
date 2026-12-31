@@ -106,12 +106,20 @@ public final class Repo {
         return l;
     }
 
+    /** The thread reading a library from disk or the provider just now. */
+    private static volatile int loader;
+
     /** Whole library of one type: memory → disk → provider. Only one download per type at a time. */
     private static List<Item> all(XtreamApi api, String type) throws IOException {
         String key = type + "|*";
+        int by = loader, me = android.os.Process.myTid(); // someone's waiting for what's being read quietly in the background: hurry it up
+        if (by != 0 && by != me && android.os.Process.getThreadPriority(me) < android.os.Process.THREAD_PRIORITY_BACKGROUND) {
+            try { android.os.Process.setThreadPriority(by, android.os.Process.THREAD_PRIORITY_DEFAULT); } catch (Exception gone) { /* it has finished */ }
+        }
         synchronized (lock(type)) {
             List<Item> l = get(LISTS, key);
             if (l != null) return l;
+            loader = me;
             l = readFile(file(api, type, "all"));
             if (l == null) {
                 l = api.streams(type, null);
@@ -250,7 +258,7 @@ public final class Repo {
         android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND); // never compete with the screen
         try {
             String[] types = {Item.LIVE, Item.MOVIE, Item.SERIES};
-            for (String t : types) downloadType(api, t);
+            for (String t : types) { Async.giveWay(); downloadType(api, t); }
             prefs.setLastRefresh(System.currentTimeMillis());
         } finally {
             android.os.Process.setThreadPriority(oldPriority);
@@ -314,6 +322,7 @@ public final class Repo {
                 String[] types = {Item.LIVE, Item.MOVIE, Item.SERIES};
                 for (String type : types) {
                     if (refreshing) return;
+                    android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
                     try {
                         if (dir != null && file(api, type, "all").exists()) streams(api, type, null);
                     } catch (Throwable ignored) {

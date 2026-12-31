@@ -157,7 +157,8 @@ public final class TopBar {
                     v.removeCallbacks(open);
                     if (has) {
                         glideTo(glide, tabs, tab);
-                        if (!t[0].equals(current) && !SETTINGS.equals(t[0])) v.postDelayed(open, 450);
+                        if (!t[0].equals(current)) BrowseActivity.warm(a, t[0]);
+                        if (!t[0].equals(current) && !SETTINGS.equals(t[0])) v.postDelayed(open, 220);
                     }
                 }
             });

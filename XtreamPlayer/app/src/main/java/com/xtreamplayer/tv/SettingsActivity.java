@@ -17,7 +17,7 @@ import android.widget.Toast;
 import org.json.JSONObject;
 
 /** Settings: sections on the left, the open one's settings on the right. */
-public class SettingsActivity extends Activity {
+public class SettingsActivity extends Screen {
     static final String[] HOME_PREVIEW = {"Off", "On (muted)", "On with sound"};
     static final String[] SUB_SIZES = {"Small", "Medium", "Large", "Extra Large"};
 

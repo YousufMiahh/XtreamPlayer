@@ -14,7 +14,7 @@ import android.graphics.drawable.Drawable;
  * stretched, so fading from one colour to another costs a Fire TV Stick next to nothing.
  */
 final class Glow extends Drawable {
-    private static final int W = 96, H = 54;
+    private static final int W = 64, H = 36;
     private static float[] first, second;
     private final int[] px = new int[W * H];
     private final Bitmap bm = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);

@@ -51,10 +51,10 @@ public final class Cards {
         card.setClipChildren(false);
 
         FrameLayout art = new FrameLayout(c);
-        art.setBackground(Ui.glass(c, 14));
+        Glass pane = new Glass(c, Glass.Kind.PANE, 14);
+        art.setBackground(pane);
         art.setClipToOutline(true);
-        art.setElevation(Ui.dp(c, 3));
-        ImageView img = new ImageView(c);
+        ImageView img = new Picture(c, shape == Shape.CHANNEL ? null : pane);
         if (shape == Shape.CHANNEL) {
             img.setScaleType(ImageView.ScaleType.FIT_CENTER);
             int p = Ui.dp(c, 22);
@@ -98,6 +98,16 @@ public final class Cards {
             }
         });
         return card;
+    }
+
+    /** Artwork that fills its card: the glass behind it isn't drawn once it's in (it couldn't be seen). */
+    static final class Picture extends ImageView {
+        private final Glass behind;
+        Picture(Context c, Glass behind) { super(c); this.behind = behind; }
+        @Override public void setImageDrawable(android.graphics.drawable.Drawable d) {
+            super.setImageDrawable(d);
+            if (behind != null) behind.setCovered(d != null && d.getOpacity() == android.graphics.PixelFormat.OPAQUE);
+        }
     }
 
     /** Small "✓" in the corner of a card you've already watched. */
@@ -262,7 +272,8 @@ public final class Cards {
             end = Math.max(end, c.getResources().getDisplayMetrics().widthPixels - Ui.dp(c, 64) - Ui.dp(c, w));
         }
         row.setPadding(Ui.dp(c, 64), vp, end, vp);
-        fillShelf(row, items, shape, prefs, pick, menu);
+        if (home) ((SlotRow) row).hold(items, shape, prefs, pick, menu);
+        else fillShelf(row, items, shape, prefs, pick, menu);
         sv.addView(row);
         box.addView(sv);
         // Home: what the card you're on is (filled in and shown by HomePeek), like Netflix
@@ -310,14 +321,62 @@ public final class Cards {
     /**
      * A row on Home. The card you're on is always in the first place, so moving up or down goes to
      * the card in the first place of that row, whatever the widths of the cards.
+     * Its cards are only made as they're needed: a screenful to start with, then a few ahead of
+     * wherever you are along it.
      */
-    private static final class SlotRow extends LinearLayout {
+    static final class SlotRow extends LinearLayout {
         private View last;
+        private java.util.List<Item> items = java.util.Collections.emptyList();
+        private int made, screenful;
+        private Shape shape;
+        private Prefs prefs;
+        private OnPick pick;
+        private OnMenu menu;
+
         SlotRow(Context c) { super(c); }
+
+        void hold(List<Item> all, Shape shape, Prefs prefs, OnPick pick, OnMenu menu) {
+            items = new java.util.ArrayList<>(all);
+            this.shape = shape; this.prefs = prefs; this.pick = pick; this.menu = menu;
+            Context c = getContext();
+            int w = shape == Shape.HOME_POSTER ? 196 : shape == Shape.CHANNEL ? 220 : 300, h = shape == Shape.HOME_POSTER ? 294 : shape == Shape.CHANNEL ? 124 : 169;
+            screenful = c.getResources().getDisplayMetrics().widthPixels / Ui.dp(c, w + 18) + 2;
+            setMinimumHeight(Ui.dp(c, h + (shape == Shape.LANDSCAPE ? 54 : 32)) + getPaddingTop() + getPaddingBottom()); // about what it will be
+        }
+
+        /** The first screenful is there. */
+        boolean started() { return made >= Math.min(screenful, items.size()); }
+
+        void start() { upTo(screenful); }
+
+        void more(int n) { upTo(made + n); }
+
+        void upTo(int n) {
+            n = Math.min(n, items.size());
+            if (n <= made) return;
+            List<Item> next = items.subList(made, n);
+            made = n;
+            fillShelf(this, next, shape, prefs, pick, menu);
+        }
+
+        private final Runnable ahead = new Runnable() {
+            public void run() {
+                int want = Math.min(items.size(), indexOfChild(last) + 1 + screenful);
+                if (made >= want) return;
+                more(2);
+                postDelayed(this, 16);
+            }
+        };
+
         @Override public void requestChildFocus(View child, View focused) {
             last = child;
             super.requestChildFocus(child, focused);
+            int at = indexOfChild(child);
+            if (made < at + 3) upTo(at + 3); // never at the end of what's there, however quickly you move
+            removeCallbacks(ahead);
+            post(ahead);
         }
+
         @Override public void addFocusables(java.util.ArrayList<View> views, int direction, int mode) {
             if ((direction == View.FOCUS_UP || direction == View.FOCUS_DOWN) && !hasFocus() && getChildCount() > 0) {
                 (last != null && last.getParent() == this ? last : getChildAt(0)).addFocusables(views, direction, mode);
@@ -325,6 +384,21 @@ public final class Cards {
             }
             super.addFocusables(views, direction, mode);
         }
+    }
+
+    /** The row of cards in one of Home's shelves. */
+    static SlotRow rowOf(View shelf) {
+        View sv = shelf instanceof ViewGroup ? ((ViewGroup) shelf).getChildAt(1) : null;
+        View row = sv instanceof HorizontalScrollView ? ((ViewGroup) sv).getChildAt(0) : null;
+        return row instanceof SlotRow ? (SlotRow) row : null;
+    }
+
+    /** Makes sure a row's cards are there as far as this one (if it's in the row), and at least this many. */
+    static void fillTo(View row, String key, int atLeast) {
+        if (!(row instanceof SlotRow)) return;
+        SlotRow r = (SlotRow) row;
+        for (int i = 0; key != null && i < r.items.size(); i++) if (r.items.get(i).key().equals(key)) { atLeast = Math.max(atLeast, i + 1); break; }
+        r.upTo(Math.max(atLeast, r.screenful));
     }
 
     /** The details area under a card's shelf (see shelf()), or null. */

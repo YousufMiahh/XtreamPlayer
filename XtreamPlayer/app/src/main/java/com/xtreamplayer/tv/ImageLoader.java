@@ -29,7 +29,7 @@ public final class ImageLoader {
      */
     private static final java.util.Map<String, Long> FAILED = Collections.synchronizedMap(new java.util.HashMap<String, Long>());
     private static final long RETRY_MS = 45_000;
-    private static final ExecutorService POOL = Executors.newFixedThreadPool(6);
+    private static final ExecutorService POOL = Executors.newFixedThreadPool(6, Async.behind("pictures"));
     /** For the title you're on (its wide picture and logo): never queued behind a screenful of posters. */
     private static final ExecutorService NOW = Executors.newFixedThreadPool(2);
 

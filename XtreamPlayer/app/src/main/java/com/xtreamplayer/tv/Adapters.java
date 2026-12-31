@@ -186,12 +186,12 @@ public final class Adapters {
             int p = Ui.dp(c, 12);
             setPadding(p, p, p, p);
             setClipChildren(false);
-            img = new ImageView(c);
+            Glass pane = new Glass(c, Glass.Kind.PANE, 12);
+            img = new Cards.Picture(c, pane);
             img.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            img.setBackground(Ui.glass(c, 12));
+            img.setBackground(pane);
             img.setClipToOutline(true);
             frame = new FrameLayout(c);
-            frame.setElevation(Ui.dp(c, 2));
             frame.addView(img, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             badge = Cards.watchedBadge(c);
             badge.setVisibility(GONE);

@@ -61,6 +61,8 @@ final class Glass extends Drawable {
 
     @Override
     protected void onBoundsChange(Rect b) {
+        drawn = null;
+        if (!r.isEmpty()) moving = android.os.SystemClock.uptimeMillis() + 150;
         r.set(b);
         e.set(r);
         e.inset(line / 2f, line / 2f);
@@ -72,8 +74,69 @@ final class Glass extends Drawable {
         edge.setShader(new LinearGradient(cx, r.top, cx, r.bottom, edge(kind), at, Shader.TileMode.CLAMP));
     }
 
+    /** Panes and buttons already drawn, by kind and size: from then on each is one picture, not two or three layers. */
+    private static final android.util.LruCache<String, android.graphics.Bitmap> DRAWN = new android.util.LruCache<String, android.graphics.Bitmap>(10 * 1024) {
+        @Override protected int sizeOf(String k, android.graphics.Bitmap b) { return Math.max(1, b.getByteCount() / 1024); }
+    };
+    private static final int BIGGEST = 500_000; // pixels
+    private final Paint whole = new Paint(Paint.FILTER_BITMAP_FLAG);
+    private android.graphics.Bitmap drawn;
+    private long moving; // until when its size is taken to be changing
+    private boolean covered;
+
+    /** Something it can't be seen through is on top of it. */
+    void setCovered(boolean on) {
+        if (covered == on) return;
+        covered = on;
+        invalidateSelf();
+    }
+
+    /** This one as a picture, or null: not while its size is changing, and not the highlights, which are drawn enlarged. */
+    private android.graphics.Bitmap picture() {
+        if (drawn != null) return drawn;
+        int w = Math.round(r.width()), h = Math.round(r.height());
+        if (kind == Kind.FOCUS || kind == Kind.RIM || w <= 0 || h <= 0 || w * h > BIGGEST) return null;
+        String k = kind.name() + Ui.DARK + w + "x" + h + "r" + radius;
+        drawn = DRAWN.get(k);
+        if (drawn == null && android.os.SystemClock.uptimeMillis() < moving) { // drawn in layers until it settles
+            if (!waiting) {
+                waiting = true;
+                scheduleSelf(settled, moving + 50);
+            }
+            return null;
+        }
+        if (drawn == null) {
+            drawn = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(drawn);
+            c.translate(-r.left, -r.top);
+            int was = alpha;
+            paintAlpha(255);
+            layers(c);
+            paintAlpha(was);
+            DRAWN.put(k, drawn);
+        }
+        return drawn;
+    }
+
+    private boolean waiting;
+    private final Runnable settled = new Runnable() { public void run() { waiting = false; invalidateSelf(); } };
+
+    private void paintAlpha(int a) {
+        sheen.setAlpha(a);
+        edge.setAlpha(a);
+        if (kind == Kind.SHEET) base.setAlpha((Ui.DARK ? 0xE8 : 0xF2) * a / 255);
+    }
+
     @Override
     public void draw(Canvas c) {
+        if (covered) return;
+        android.graphics.Bitmap b = c.isHardwareAccelerated() ? picture() : null;
+        if (b == null) { layers(c); return; }
+        whole.setAlpha(alpha);
+        c.drawBitmap(b, r.left, r.top, whole);
+    }
+
+    private void layers(Canvas c) {
         float rad = Math.min(radius, Math.min(r.width(), r.height()) / 2f);
         if (kind != Kind.RIM) {
             if (kind == Kind.SHEET) c.drawRoundRect(r, rad, rad, base);
@@ -96,13 +159,11 @@ final class Glass extends Drawable {
     public void setAlpha(int a) {
         if (a == alpha) return;
         alpha = a;
-        sheen.setAlpha(a);
-        edge.setAlpha(a);
-        if (kind == Kind.SHEET) base.setAlpha((Ui.DARK ? 0xE8 : 0xF2) * a / 255);
+        paintAlpha(a);
         invalidateSelf();
     }
 
     @Override public int getAlpha() { return alpha; }
-    @Override public void setColorFilter(ColorFilter f) { sheen.setColorFilter(f); edge.setColorFilter(f); }
+    @Override public void setColorFilter(ColorFilter f) { sheen.setColorFilter(f); edge.setColorFilter(f); whole.setColorFilter(f); }
     @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
 }

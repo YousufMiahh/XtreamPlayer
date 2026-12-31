@@ -26,7 +26,7 @@ import java.util.List;
  * a poster grid for Movies and Series.
  */
 @SuppressLint("UnsafeOptInUsageError")
-public class BrowseActivity extends Activity implements TopBar.Reselect {
+public class BrowseActivity extends Screen implements TopBar.Reselect {
     private static final String FAV = "__fav";
     private static final String ALL = "__all";
     private static final String RECENT = "__recent";
@@ -397,7 +397,7 @@ public class BrowseActivity extends Activity implements TopBar.Reselect {
             public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
                 Adapters.refresh(catList);
                 Async.MAIN.removeCallbacks(pendingCat);
-                Async.MAIN.postDelayed(pendingCat, 350);
+                Async.MAIN.postDelayed(pendingCat, 200);
             }
             public void onNothingSelected(AdapterView<?> p) { Adapters.refresh(catList); }
         });
@@ -437,6 +437,33 @@ public class BrowseActivity extends Activity implements TopBar.Reselect {
     }
 
     // ------------------------------------------------------------ categories
+
+    /**
+     * You've moved onto this section's tab: its categories, the list it opens on and the first
+     * pictures are fetched while the page is on its way.
+     */
+    static void warm(android.content.Context c, final String type) {
+        if (!Item.LIVE.equals(type) && !Item.MOVIE.equals(type) && !Item.SERIES.equals(type)) return;
+        final android.content.Context app = c.getApplicationContext();
+        Async.run(new Async.Work<Void>() {
+            public Void run() throws Exception {
+                Prefs p = new Prefs(app);
+                XtreamApi api = new XtreamApi(p);
+                boolean live = Item.LIVE.equals(type);
+                List<Item> cats = Filters.categories(p, type, Repo.categories(api, type)), first = p.favs(type);
+                if (first.isEmpty() && live) first = p.history(true);
+                if (first.isEmpty() && !cats.isEmpty()) {
+                    List<String> fav = p.favCategories(type);
+                    first = Repo.streams(api, type, fav.isEmpty() ? cats.get(0).id : fav.get(0));
+                }
+                for (int i = 0; i < Math.min(live ? 9 : 10, first.size()); i++) {
+                    Item it = first.get(i);
+                    ImageLoader.prefetch(app, it.icon, it, live ? 144 : 300, live ? 88 : 450, null);
+                }
+                return null;
+            }
+        }, new Async.Done<Void>() { public void done(Void r, Exception e) { } });
+    }
 
     private void loadCategories() {
         spinner.setVisibility(View.VISIBLE);
@@ -911,6 +938,7 @@ public class BrowseActivity extends Activity implements TopBar.Reselect {
      */
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
+        Async.keyPressed();
         // ▶ from the categories always goes to the top of the list (first channel / poster),
         // not whatever happens to be level with the category
         if (e.getAction() == KeyEvent.ACTION_DOWN && e.getKeyCode() == KeyEvent.KEYCODE_DPAD_RIGHT && catList.hasFocus()) {

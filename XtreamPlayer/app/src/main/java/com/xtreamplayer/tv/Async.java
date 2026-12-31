@@ -16,6 +16,38 @@ public final class Async {
     private static final ExecutorService POOL = Executors.newFixedThreadPool(6);
     public static final Handler MAIN = new Handler(Looper.getMainLooper());
 
+    /** When a key was last pressed. */
+    private static volatile long lastKey;
+
+    static void keyPressed() { lastKey = android.os.SystemClock.uptimeMillis(); }
+
+    /** The remote is being used right now. */
+    static boolean busy() { return android.os.SystemClock.uptimeMillis() - lastKey < 500; }
+
+    /** For work nobody is waiting for, on its own thread: sits out while the remote is being used (ten seconds at most). */
+    static void giveWay() {
+        try { for (int i = 0; i < 100 && busy(); i++) Thread.sleep(100); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+    }
+
+    /** On the main thread, once the remote has been left alone for a moment (five seconds at most). */
+    static void whenQuiet(final Runnable r) {
+        MAIN.post(new Runnable() {
+            int tries;
+            public void run() { if (busy() && tries++ < 25) MAIN.postDelayed(this, 200); else r.run(); }
+        });
+    }
+
+    /** Threads that come after the screen's own when the processor is full. */
+    static java.util.concurrent.ThreadFactory behind(final String name) {
+        return new java.util.concurrent.ThreadFactory() {
+            public Thread newThread(final Runnable r) {
+                return new Thread(new Runnable() {
+                    public void run() { android.os.Process.setThreadPriority(6); r.run(); }
+                }, name);
+            }
+        };
+    }
+
     /** Until when results wait, so nothing gets in the way of a page sliding in (uptime, main thread). */
     private static volatile long quietUntil;
 

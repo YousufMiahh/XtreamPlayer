@@ -13,7 +13,7 @@ import android.widget.TextView;
 import java.util.List;
 
 /** Home: shelves of Continue Watching, recent and favourite channels, favourites and new arrivals. */
-public class HomeActivity extends Activity {
+public class HomeActivity extends Screen {
     private Prefs prefs;
     private XtreamApi api;
     private LinearLayout localRows, remoteRows;
@@ -71,6 +71,7 @@ public class HomeActivity extends Activity {
         peek = new HomePeek(this, prefs, api, root, scroll, topBar);
         root.getViewTreeObserver().addOnGlobalFocusChangeListener(new android.view.ViewTreeObserver.OnGlobalFocusChangeListener() {
             public void onGlobalFocusChanged(View old, View now) {
+                fillRows();
                 if (!remoteWaiting || now == null || isInside(now, remoteRows)) return;
                 Async.MAIN.post(new Runnable() { public void run() { if (remoteWaiting && !isFinishing()) rowsArrived(); } });
             }
@@ -311,6 +312,7 @@ public class HomeActivity extends Activity {
             return;
         }
         ViewGroup row = (ViewGroup) ((ViewGroup) target.getChildAt(1)).getChildAt(0);
+        Cards.fillTo(row, card != null && card.getTag() instanceof Item ? ((Item) card.getTag()).key() : null, cardIndex + 1);
         if (row.getChildCount() == 0) return;
         View same = null;
         if (card != null && card.getTag() instanceof Item) same = cardFor(row, ((Item) card.getTag()).key());
@@ -325,13 +327,19 @@ public class HomeActivity extends Activity {
         return null;
     }
 
-    private boolean remoteWaiting;
+    private boolean remoteWaiting, arriving;
 
     /**
      * New rows have arrived in the background. Never swapped while you're on one of them (that lost
      * your place and stopped the preview): they go in as soon as you leave those rows.
      */
     private void rowsArrived() {
+        if (Async.busy()) { // not while you're moving about
+            if (arriving) return;
+            arriving = true;
+            Async.whenQuiet(new Runnable() { public void run() { arriving = false; if (!isFinishing()) rowsArrived(); } });
+            return;
+        }
         View f = getCurrentFocus();
         if (f != null && isInside(f, remoteRows)) { remoteWaiting = true; return; }
         remoteWaiting = false;
@@ -355,7 +363,9 @@ public class HomeActivity extends Activity {
         for (int i = 0; i < remoteRows.getChildCount(); i++) {
             ViewGroup shelf = (ViewGroup) remoteRows.getChildAt(i);
             if (!shelfTitle(shelf).equals(title)) continue;
-            View same = cardFor((ViewGroup) ((ViewGroup) shelf.getChildAt(1)).getChildAt(0), key);
+            ViewGroup row = (ViewGroup) ((ViewGroup) shelf.getChildAt(1)).getChildAt(0);
+            Cards.fillTo(row, key, 1);
+            View same = cardFor(row, key);
             if (same != null) { same.requestFocus(); return; }
         }
         focusFirstCard();
@@ -365,6 +375,43 @@ public class HomeActivity extends Activity {
         View t = ((ViewGroup) shelf).getChildAt(0);
         return t instanceof TextView ? ((TextView) t).getText().toString() : "";
     }
+
+    // The rows' titles and places come first, then the cards: straight away for the first rows, then
+    // for the ones next to the row you're on, then the rest whenever the remote is left alone
+
+    private java.util.List<Cards.SlotRow> allRows() {
+        java.util.List<Cards.SlotRow> l = new java.util.ArrayList<>();
+        for (LinearLayout g : new LinearLayout[]{localRows, remoteRows}) for (int i = 0; i < g.getChildCount(); i++) {
+            Cards.SlotRow r = Cards.rowOf(g.getChildAt(i));
+            if (r != null) l.add(r);
+        }
+        return l;
+    }
+
+    private void startRows() {
+        java.util.List<Cards.SlotRow> l = allRows();
+        for (int i = 0; i < Math.min(3, l.size()); i++) l.get(i).start();
+        fillRows();
+    }
+
+    private void fillRows() {
+        Async.MAIN.removeCallbacks(filler);
+        Async.MAIN.post(filler);
+    }
+
+    private final Runnable filler = new Runnable() {
+        public void run() {
+            if (isFinishing()) return;
+            java.util.List<Cards.SlotRow> l = allRows();
+            int at = 0, best = -1;
+            for (int i = 0; i < l.size(); i++) if (l.get(i).hasFocus()) at = i;
+            for (int i = 0; i < l.size(); i++) if (!l.get(i).started() && (best < 0 || Math.abs(i - at) < Math.abs(best - at))) best = i;
+            if (best < 0) return;
+            boolean near = Math.abs(best - at) <= 2;
+            if (near || !Async.busy()) l.get(best).more(near ? 4 : 2);
+            Async.MAIN.postDelayed(this, near ? 16 : Async.busy() ? 200 : 40);
+        }
+    };
 
     private String localSig, remoteSig;
 
@@ -395,6 +442,7 @@ public class HomeActivity extends Activity {
         if (prefs.homeShows("fav_live")) add(localRows, "Favourite Channels", prefs.favs(Item.LIVE), Cards.Shape.CHANNEL);
         if (prefs.homeShows("fav_movie")) add(localRows, "Favourite Movies", prefs.favs(Item.MOVIE), Cards.Shape.POSTER);
         if (prefs.homeShows("fav_series")) add(localRows, "Favourite Series", prefs.favs(Item.SERIES), Cards.Shape.POSTER);
+        startRows();
         updateEmpty();
     }
 
@@ -415,6 +463,7 @@ public class HomeActivity extends Activity {
         }
         if (newMovies != null && prefs.homeShows("new_movies")) add(remoteRows, "Recently Added Movies", newMovies, Cards.Shape.POSTER);
         if (newSeries != null && prefs.homeShows("new_series")) add(remoteRows, "Recently Added Series", newSeries, Cards.Shape.POSTER);
+        startRows();
         updateEmpty();
     }
 
@@ -486,6 +535,7 @@ public class HomeActivity extends Activity {
         Async.runOn(Top10.WORKER, new Async.Work<List<Item>[]>() {
             @SuppressWarnings("unchecked")
             public List<Item>[] run() throws Exception {
+                Async.giveWay();
                 Top10.Data d = Top10.refresh(getApplicationContext());
                 if (d == null) return null;
                 List<Item> movies = Repo.cached(Item.MOVIE, null), series = Repo.cached(Item.SERIES, null);
@@ -510,7 +560,7 @@ public class HomeActivity extends Activity {
     private void loadRecs() {
         if (!prefs.homeShows("recommended")) return;
         Async.runOn(Top10.WORKER, new Async.Work<List<Recs.Row>>() {
-            public List<Recs.Row> run() throws Exception { return Recs.rows(getApplicationContext(), api, prefs); }
+            public List<Recs.Row> run() throws Exception { Async.giveWay(); return Recs.rows(getApplicationContext(), api, prefs); }
         }, new Async.Done<List<Recs.Row>>() {
             public void done(List<Recs.Row> r, Exception e) {
                 if (isFinishing() || r == null) return;

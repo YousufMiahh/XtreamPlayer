@@ -24,7 +24,7 @@ import java.util.Locale;
  * Fast because: the library comes from the on-device copy, each section shows as soon as it's
  * ready, names are pre-lower-cased, and matching runs off the UI thread.
  */
-public class SearchActivity extends Activity implements TopBar.Reselect {
+public class SearchActivity extends Screen implements TopBar.Reselect {
     private static final String[] TYPES = {Item.LIVE, Item.MOVIE, Item.SERIES};
     private static final String[] TITLES = {"Channels", "Movies", "Series"};
     private static final int MAX = 40;

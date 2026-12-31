@@ -18,7 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Full-bleed movie page: backdrop, title, details, Play / Resume / Favourite. */
-public class MovieActivity extends Activity {
+public class MovieActivity extends Screen {
     private Prefs prefs;
     private XtreamApi api;
     private Item movie;

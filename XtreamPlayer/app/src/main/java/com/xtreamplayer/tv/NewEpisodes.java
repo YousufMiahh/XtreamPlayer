@@ -150,6 +150,7 @@ final class NewEpisodes {
                     long now = System.currentTimeMillis() / 1000, m = modified.containsKey(s.id) ? modified.get(s.id) : 0;
                     if (was != null && now - was.optLong("c") < DAY && was.optLong("m") == m) continue;
                     asked++;
+                    Async.giveWay();
                     try {
                         Item like = new Item(Item.EPISODE, "", "");
                         like.parentId = s.id;

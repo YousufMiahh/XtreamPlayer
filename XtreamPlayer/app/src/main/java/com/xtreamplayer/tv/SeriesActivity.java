@@ -24,7 +24,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /** Series page: backdrop and details, season pills, and a shelf of episodes. */
-public class SeriesActivity extends Activity {
+public class SeriesActivity extends Screen {
     private Prefs prefs;
     private XtreamApi api;
     private Item series;
@@ -703,6 +703,7 @@ public class SeriesActivity extends Activity {
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
+        Async.keyPressed();
         // ▼ off the bottom of the buttons: the seasons come up, on the first one
         if (!rowsShown && e.getAction() == KeyEvent.ACTION_DOWN && e.getKeyCode() == KeyEvent.KEYCODE_DPAD_DOWN && !seasons.isEmpty()) {
             View f = getCurrentFocus();
