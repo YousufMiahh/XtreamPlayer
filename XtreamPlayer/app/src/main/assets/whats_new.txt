@@ -1,2 +1,3 @@
+- Moving between Home, Live TV, Movies and the rest is smoother, without the flash.
 - Search by voice: choose Speak to search on the Search page, then hold the microphone on your remote and talk.
 - Audio & Subtitles now says what quality you're watching in: 4K, 1080p and so on.

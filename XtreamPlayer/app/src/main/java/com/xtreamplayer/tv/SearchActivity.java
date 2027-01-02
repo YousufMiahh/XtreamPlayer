@@ -166,7 +166,7 @@ public class SearchActivity extends Screen implements TopBar.Reselect {
                 return true;
             }
         });
-        keys.focusFirst();
+        if (!TopBar.tabFocused(this)) keys.focusFirst();
         loadLibrary();
         Coach.show(this, "search", true,
                 new Coach.Step(keys, "Search everything", "Type a channel, film or series with the keyboard. Spaces, dashes and accents don't matter, and the best matches come first. Hold OK on Delete to clear."),

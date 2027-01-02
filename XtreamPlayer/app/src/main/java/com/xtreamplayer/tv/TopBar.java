@@ -62,23 +62,25 @@ public final class TopBar {
      */
     private static final class Pill extends View {
         private final android.graphics.drawable.Drawable d;
-        private int l, t, r, b;
+        private float x, w;
+        private int top, h;
 
         Pill(android.content.Context c, android.graphics.drawable.Drawable d) { super(c); this.d = d; }
 
         void place(float x, float w, int top, int h) {
-            l = Math.round(x) - getLeft();
-            r = l + Math.round(w);
-            t = top - getTop();
-            b = t + h;
-            setPivotX((l + r) / 2f);
-            setPivotY((t + b) / 2f);
+            this.x = x;
+            this.w = w;
+            this.top = top;
+            this.h = h;
+            setPivotX(x + w / 2f - getLeft());
+            setPivotY(top + h / 2f - getTop());
             invalidate();
         }
 
         @Override protected void onDraw(android.graphics.Canvas c) {
-            if (r <= l) return;
-            d.setBounds(l, t, r, b);
+            if (w <= 0) return;
+            int l = Math.round(x) - getLeft(), t = top - getTop();
+            d.setBounds(l, t, l + Math.round(w), t + h);
             d.draw(c);
         }
     }
@@ -166,9 +168,12 @@ public final class TopBar {
             tlp.leftMargin = tlp.rightMargin = Ui.dp(a, 2);
             tabs.addView(tab, tlp);
             if (t[0].equals(current) && t[0].equals(wanted)) {
+                tab.requestFocus(); // from the first frame: its label is dark on the highlight
                 tab.post(new Runnable() { public void run() { tab.requestFocus(); } });
             }
         }
+        if (current.equals(wanted) && glideHandoff) carry(glide);
+        GLIDES.put(a, glide);
         bar.addView(track, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
 
         // Coming up from the page always lands on the current tab (like tvOS), and the
@@ -286,6 +291,22 @@ public final class TopBar {
         }
     }
 
+    private static final java.util.WeakHashMap<Activity, Glide> GLIDES = new java.util.WeakHashMap<>();
+    private static int lastTop, lastH;
+
+    /** The highlight was lit on the last screen: lit here from the first frame, in the same place. Fading in again is a flash. */
+    private static void carry(Glide g) {
+        glideHandoff = false;
+        if (lastX < 0) return;
+        if (g.anim != null) g.anim.cancel();
+        g.pill.animate().cancel();
+        g.pill.setAlpha(1f);
+        g.pill.setScaleX(1f);
+        g.pill.setScaleY(1f);
+        g.shown = true;
+        apply(g, lastTop, lastH, lastX, lastW);
+    }
+
     /** Slide (and stretch) the highlight to sit behind this tab. */
     private static void glideTo(final Glide g, final LinearLayout tabs, final View tab) {
         if (tab.getWidth() == 0) { // not laid out yet
@@ -334,6 +355,8 @@ public final class TopBar {
         g.w = w;
         lastX = x;
         lastW = w;
+        lastTop = top;
+        lastH = h;
         g.pill.place(x, w, top, h);
     }
 
@@ -355,6 +378,7 @@ public final class TopBar {
         if (enterDirection != 0) {
             Ambient.takeHandoff(home);
             animateIn(home, content);
+            for (View v : content) if (v != null) v.setAlpha(1f); // it's there already, under the screen that's fading away
             ready();
         }
         // Back on Home: if its tab bar still had another tab focused (the one you left from),
@@ -362,6 +386,8 @@ public final class TopBar {
         View f = home.getCurrentFocus();
         boolean otherTab = f != null && f.getTag() instanceof String
                 && ((String) f.getTag()).startsWith("tab:") && !("tab:" + HOME).equals(f.getTag());
+        Glide g = GLIDES.get(home);
+        if (HOME.equals(pendingHomeFocus) && glideHandoff && g != null) carry(g);
         if (HOME.equals(pendingHomeFocus) || otherTab) focusTab(home, HOME);
         pendingHomeFocus = null;
     }
@@ -372,7 +398,7 @@ public final class TopBar {
         glideHandoff = false;
         Ambient.handOff(from);
         from.finish();
-        from.overridePendingTransition(0, 0);
+        from.overridePendingTransition(R.anim.tab_hold, R.anim.tab_out);
     }
 
     /** The page waiting to slide in: it does as soon as it has something to show. */
@@ -388,18 +414,34 @@ public final class TopBar {
         enterDirection = 0;
         entrance = null;
         if (dir == 0) return;
-        final float dx = dir * Ui.dp(a, 48);
+        final float dx = dir * Ui.dp(a, 28);
         for (View v : content) {
             if (v == null) continue;
             v.animate().cancel();
             v.setAlpha(0f);
             v.setTranslationX(dx);
         }
+        final View top = a.getWindow().getDecorView();
+        held = !(a instanceof HomeActivity);
+        if (held) {
+            // The screen you're leaving stays up until this one draws: it holds that back until its content is
+            // here (not for long), so one fades straight into the other with nothing empty in between.
+            final long until = android.os.SystemClock.uptimeMillis() + 350;
+            top.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+                public boolean onPreDraw() {
+                    if (entrance != null && held && android.os.SystemClock.uptimeMillis() < until) return false;
+                    held = false;
+                    top.getViewTreeObserver().removeOnPreDrawListener(this);
+                    return true;
+                }
+            });
+        }
         final int tall = a.getResources().getDisplayMetrics().heightPixels * 3 / 2;
         final Runnable slide = new Runnable() {
             public void run() {
                 if (entrance != this) return;
                 entrance = null;
+                if (held) for (View v : content) if (v != null) v.setAlpha(1f); // not seen yet: the whole screen fades in
                 Async.quiet(SLIDE_MS);
                 for (View v : content) {
                     if (v == null) continue;
@@ -413,6 +455,7 @@ public final class TopBar {
         Async.MAIN.postDelayed(slide, 400);
     }
 
+    private static boolean held;
     private static final int SLIDE_MS = 300;
 
     /** True while this page is still waiting to slide in (so its content needn't have a slide of its own). */
@@ -443,7 +486,7 @@ public final class TopBar {
         if (HOME.equals(target)) {
             pendingHomeFocus = byHover ? HOME : null;
             from.finish();
-            from.overridePendingTransition(0, 0);
+            from.overridePendingTransition(R.anim.tab_hold, R.anim.tab_out); // the old screen fades away over Home
             return;
         }
         Intent i;
@@ -455,9 +498,8 @@ public final class TopBar {
             i = new Intent(from, SettingsActivity.class);
         }
         if (byHover) i.putExtra(EXTRA_TAB, target);
-        i.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
         from.startActivity(i);
         if (!HOME.equals(current)) from.finish();
-        from.overridePendingTransition(0, 0);
+        from.overridePendingTransition(R.anim.tab_in, R.anim.tab_hold); // fades in over the old screen, once it has something to show
     }
 }
