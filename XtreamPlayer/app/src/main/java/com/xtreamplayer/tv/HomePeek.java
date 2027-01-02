@@ -176,7 +176,7 @@ final class HomePeek {
         if (to != null && to.big) {
             if (every < HELD_MS && shown) Async.MAIN.postDelayed(landing, 120); // rows going by: once you've stopped on one
             else land();
-        }
+        } else if (to != null) aroundSoon();
         place(shown && !gone);
         if (to != null) shown = true;
     }
@@ -220,7 +220,7 @@ final class HomePeek {
         quiet();
         if (big == null) { // a channel, or the big card hasn't landed yet
             row.slide(at, false, every);
-            if (row.big) { Async.MAIN.removeCallbacks(landing); Async.MAIN.postDelayed(landing, 120); }
+            if (row.big) { Async.MAIN.removeCallbacks(landing); Async.MAIN.postDelayed(landing, 120); } else aroundSoon();
             return;
         }
         listen(big.tile(), false);
@@ -252,15 +252,20 @@ final class HomePeek {
         Cards.Tile t = row.chosen();
         listen(t, true);
         Async.MAIN.removeCallbacks(describe);
-        page.postOnAnimation(describe); // the frame after: the words take a moment to set out
+        if (big.getAlpha() < 1f) Async.MAIN.postDelayed(describe, 90); // just landed: once there's room for them
+        else page.postOnAnimation(describe); // the frame after: the words take a moment to set out
         java.util.Set<String> one = new java.util.HashSet<>(wanted);
         one.add(key(t));
         wanted = one;
         ask(t.item(), true);
-        Async.MAIN.removeCallbacks(around);
-        Async.MAIN.postDelayed(around, 150);
+        aroundSoon();
         over = false;
         if (host == null) playSoon();
+    }
+
+    private void aroundSoon() {
+        Async.MAIN.removeCallbacks(around);
+        Async.MAIN.postDelayed(around, 150);
     }
 
     private void playSoon() {
@@ -299,16 +304,17 @@ final class HomePeek {
                 if (after >= 0) after++;
                 int want = after > 0 ? gap : 0;
                 if (r.shift != want) {
+                    boolean room = want > r.shift; // room is made quickly: the details are on their way in
                     r.shift = want;
-                    slideTo(shelf, want, move && yOf(shelf) < pageAt + 2 * page.getHeight()); // not the ones a long way down
-                    for (BigCard b : cards) if (b.row == r && b != big) slideTo(b, b.goesTo = yOf(r) + r.getPaddingTop() + want, move); // as it fades
+                    slideTo(shelf, want, move && yOf(shelf) < pageAt + 2 * page.getHeight(), room); // not the ones a long way down
+                    for (BigCard b : cards) if (b.row == r && b != big) slideTo(b, b.goesTo = yOf(r) + r.getPaddingTop() + want, move, room); // as it fades
                 }
                 if (r == row) after = 0;
             }
         }
         if (big != null) {
             float y = yOf(row) + row.getPaddingTop() + row.shift;
-            if (big.goesTo != y) slideTo(big, big.goesTo = y, move);
+            if (big.goesTo != y) slideTo(big, big.goesTo = y, move, false);
         }
         int to = pageAt;
         if (row != null) {
@@ -316,12 +322,12 @@ final class HomePeek {
             to = top < Ui.dp(a, 200) ? 0 : top - Ui.dp(a, 12);
             to = Math.max(0, Math.min(to, page.col.getHeight() + gap - page.getHeight()));
         } else if (topBar.hasFocus()) to = 0;
-        if (to != pageAt) slideTo(page.all, -(pageAt = to), move);
+        if (to != pageAt) slideTo(page.all, -(pageAt = to), move, false);
     }
 
-    private static void slideTo(View v, float y, boolean move) {
+    private static void slideTo(View v, float y, boolean move, boolean quick) {
         if (v.getTranslationY() == y && !move) return;
-        v.animate().translationY(y).setDuration(move ? PAGE_MS : 0).setInterpolator(Ui.EASE).start();
+        v.animate().translationY(y).setDuration(!move ? 0 : quick ? Cards.SlotRow.SLIDE_MS : PAGE_MS).setInterpolator(quick ? Cards.SlotRow.SLIDE : Ui.EASE).start();
         if (!move) v.setTranslationY(y); // now, not in the next frame
     }
 
@@ -400,9 +406,9 @@ final class HomePeek {
 
     private final Runnable around = new Runnable() {
         public void run() {
-            if (row == null || big == null) return;
+            if (row == null) return;
             java.util.List<Item> next = new java.util.ArrayList<>();
-            for (int by : new int[]{0, 1, -1, 2}) next.add(row.item(row.at() + by));
+            for (int by : new int[]{0, 1, -1, 2}) next.add(row.big ? row.item(row.at() + by) : null);
             for (int step : new int[]{1, -1}) {
                 Cards.SlotRow r = Cards.beside(row, step);
                 if (r != null && r.big) next.add(r.item(r.at()));

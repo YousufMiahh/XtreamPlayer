@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Walks through the app with the remote on a virtual TV, one picture per screen, into out/.
 cd "$(dirname "$0")"; mkdir -p out; P=com.xtreamplayer.tv
-adb install -r -t -g ../../XtreamPlayer/app/build/outputs/apk/debug/app-debug.apk
+[ -n "$FILM" ] || adb install -r -t -g ../../XtreamPlayer/app/build/outputs/apk/debug/app-debug.apk
 adb shell settings put secure user_setup_complete 1; adb shell settings put global device_provisioned 1
 adb logcat -c
 shot() { adb exec-out screencap -p > "out/$1.png"; echo "shot $1  $(adb shell dumpsys activity activities | grep -m1 -E 'mResumedActivity|topResumedActivity' | grep -o 'tv/[^ ]*')"; }
@@ -41,6 +41,12 @@ measure() {
   go HomeActivity "" 12; rep $U 3; sleep 2
   trace tab-live slow 2.2 "$R"; trace tab-movies slow 2.2 "$R"; trace tab-series slow 2.2 "$R"; trace tab-search slow 2.2 "$R"; trace tab-settings slow 1 "$R $OK"; key $L; sleep 2; trace tab-back slow 1.8 "$L $L $L $L"
 }
+# After a smoothness run (perf.sh): only the film of Home's moves, eight times slower
+if [ -n "$FILM" ]; then
+  adb shell settings put global animator_duration_scale 8; seed dark; go HomeActivity "" 25; key $D $D $D; sleep 8; key $R; sleep 5
+  film slow 40; slow 4.5 "$R $R $L $L $D $U"; fast $R $R $R $R $R; sleep 5; filmed slow; alive slow
+  adb shell settings put global animator_duration_scale 1; exit 0
+fi
 [ -n "$NOMEASURE" ] || measure
 seed dark
 go LoginActivity "" 5; shot 00-first; sleep 30; key $D; adb shell dumpsys window | grep -i touchmode

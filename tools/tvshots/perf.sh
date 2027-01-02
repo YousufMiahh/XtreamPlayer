@@ -42,3 +42,4 @@ for T in $(for i in $(seq "${PERF_ROUNDS:-2}"); do echo "old$i new$i"; done); do
   adb shell "run-as $P ls -la shared_prefs files cache" > "out/$T-files.txt" 2>&1
 done
 node perf.mjs out | tee out/summary.txt
+FILM=1 bash drive.sh
