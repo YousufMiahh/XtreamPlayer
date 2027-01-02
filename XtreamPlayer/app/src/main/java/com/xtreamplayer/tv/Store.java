@@ -90,21 +90,22 @@ final class Store implements SharedPreferences {
         @Override public Edit clear() { clear = true; return this; }
 
         /** In memory now, on its way to the device straight after. */
-        @Override public void apply() { tell(change(-1)); }
+        @Override public void apply() { tell(change(-1, false)); }
 
         /** The same, and waits until it's on the device. */
         @Override public boolean commit() { return commitIf(-1); }
 
         /** Only if nothing has changed since changes() gave this. Null if something has; otherwise whether it's on the device. */
         Boolean commitIf(long since) {
-            List<String> keys = change(since);
+            boolean here = android.os.Looper.myLooper() == android.os.Looper.getMainLooper(); // the screen's thread writes it itself, rather than wait for another to; others never make it wait
+            List<String> keys = change(since, here);
             if (keys == null) return null;
-            boolean ok = recent.edit().commit(); // empty, but it waits for the one before
+            boolean ok = recent.edit().commit(); // empty, but it waits for any before
             tell(keys);
             return ok;
         }
 
-        private List<String> change(long since) {
+        private List<String> change(long since, boolean now) {
             synchronized (Store.this) {
                 if (since >= 0 && since != changes) return null;
                 if (clear) for (String k : map.keySet()) if (!mine.containsKey(k)) mine.put(k, null);
@@ -131,7 +132,7 @@ final class Store implements SharedPreferences {
                 clear = false;
                 if (!keys.isEmpty()) {
                     changes++;
-                    e.apply();
+                    if (now) e.commit(); else e.apply();
                 }
                 return keys;
             }
