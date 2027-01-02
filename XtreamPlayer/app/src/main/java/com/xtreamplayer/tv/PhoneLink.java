@@ -47,30 +47,13 @@ public class PhoneLink {
     private int port;
     private String ip;
 
-    /** For Search: what's said or typed on the phone goes straight into the TV's search box. */
-    interface Words { void onWords(String text); }
-    private final Words words;
-    private static String searchToken; // the same while the app is open, so the phone's page keeps working
-
-    PhoneLink(Words w) {
-        words = w;
-        handler = null;
-        if (searchToken == null) searchToken = newToken();
-        token = searchToken;
-    }
-
     public PhoneLink(Handler h) {
         handler = h;
-        words = null;
-        token = newToken();
-    }
-
-    private static String newToken() {
         String chars = "abcdefghjkmnpqrstuvwxyz23456789";
         SecureRandom r = new SecureRandom();
         StringBuilder b = new StringBuilder();
         for (int i = 0; i < 8; i++) b.append(chars.charAt(r.nextInt(chars.length())));
-        return b.toString();
+        token = b.toString();
     }
 
     /** @return the address to open on the phone, or null if there's no network. */
@@ -95,7 +78,7 @@ public class PhoneLink {
     }
 
     public String url() {
-        return ip == null || port == 0 ? null : "http://" + ip + ":" + port + "/?t=" + token;
+        return "http://" + ip + ":" + port + "/?t=" + token;
     }
 
     public String shortUrl() {
@@ -151,7 +134,7 @@ public class PhoneLink {
 
             if ("GET".equals(method) && "/".equals(route)) {
                 if (!token.equals(query.get("t"))) send(s, 403, page("This code has expired", "<p>Open the login screen on your TV and scan the QR code again.</p>"));
-                else send(s, 200, words != null ? searchForm() : form());
+                else send(s, 200, form());
             } else if ("POST".equals(method) && "/add".equals(route)) {
                 byte[] body = new byte[Math.min(contentLength, 64 * 1024)];
                 int read = 0;
@@ -161,13 +144,6 @@ public class PhoneLink {
                     read += n;
                 }
                 Map<String, String> f = parse(new String(body, 0, read, "UTF-8"));
-                if (words != null) {
-                    final String q = f.get("q") == null ? "" : f.get("q");
-                    boolean ours = token.equals(f.get("t"));
-                    if (ours) Async.MAIN.post(new Runnable() { public void run() { if (running) words.onWords(q.length() > 100 ? q.substring(0, 100) : q); } });
-                    send(s, ours ? 200 : 403, "");
-                    return;
-                }
                 if (!token.equals(f.get("t"))) {
                     send(s, 403, page("This code has expired", "<p>Open the login screen on your TV and scan the QR code again.</p>"));
                     return;
@@ -269,20 +245,6 @@ public class PhoneLink {
                 + "<label>Username</label><input name='user' placeholder='Not needed with an M3U link' autocapitalize='off' autocorrect='off'>"
                 + "<label>Password</label><input name='pass' placeholder='Not needed with an M3U link' autocapitalize='off' autocorrect='off'>"
                 + "<button type='submit'>Add to TV</button><p class='dim'>Developed by Yousuf Miah</p></form></body></html>";
-    }
-
-    /** Any phone's own keyboard has a microphone on it: a box to speak into is all this needs to be. */
-    private String searchForm() {
-        return "<!doctype html><html><head><title>YM Player</title>" + CSS + "</head><body><form class='card' onsubmit='q.blur();return false'>"
-                + "<div class='logo'>YM</div><h1>Search your TV</h1><p>Tap the box, tap the microphone on your phone's keyboard and say what you're looking for. It appears on the TV as you speak.</p>"
-                + "<label>Channel, film or series</label><input id='q' type='search' autofocus enterkeyhint='search' autocapitalize='off' autocorrect='off' autocomplete='off'>"
-                + "<button type='button' onclick=\"q.value='';say();q.focus()\">Clear</button><p class='dim' id='s'>Keep Search open on the TV.</p></form>"
-                + "<script>var q=document.getElementById('q'),s=document.getElementById('s'),last='',busy=0,t;"
-                + "function say(){clearTimeout(t);t=setTimeout(send,200)}"
-                + "function send(){if(busy||q.value===last)return;busy=1;var v=q.value;fetch('/add',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'t=" + token + "&q='+encodeURIComponent(v)})"
-                + ".then(function(r){busy=0;if(!r.ok)throw 0;last=v;s.textContent='On your TV \\u2713';send()})"
-                + ".catch(function(){busy=0;s.textContent='Open Search on the TV, then try again.';t=setTimeout(send,1500)})}"
-                + "q.addEventListener('input',say);</script></body></html>";
     }
 
     private static String page(String title, String body) {

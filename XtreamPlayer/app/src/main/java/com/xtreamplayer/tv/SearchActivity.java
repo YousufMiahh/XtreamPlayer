@@ -85,13 +85,11 @@ public class SearchActivity extends Screen implements TopBar.Reselect {
         left.addView(box, blp);
         keys = new KeyPad(this, box, 7);
         left.addView(keys, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        LinearLayout voice = new LinearLayout(this);
-        voice.addView(voiceKey("Speak to search", new Runnable() { public void run() { speak(); } }), voiceLp(2));
-        voice.addView(voiceKey("Use phone", new Runnable() { public void run() { phoneUsed = true; linkPhone(true); } }), voiceLp(1));
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        mlp.leftMargin = mlp.rightMargin = Ui.dp(this, 3);
         mlp.topMargin = Ui.dp(this, 4);
         mlp.bottomMargin = Ui.dp(this, 6);
-        left.addView(voice, mlp);
+        left.addView(voiceKey("Speak to search", new Runnable() { public void run() { speak(); } }), mlp);
         gridWidth = getResources().getDisplayMetrics().widthPixels - leftW - Ui.dp(this, 128);
 
         ScrollView scroll = new ScrollView(this);
@@ -415,9 +413,6 @@ public class SearchActivity extends Screen implements TopBar.Reselect {
     // ------------------------------------------------------------ searching by voice
 
     private static final int LISTEN = 7;
-    private static boolean phoneUsed; // once a phone has been linked it stays linked while the app is open
-    private PhoneLink phone;
-    private GlassDialog.Panel phoneCode;
 
     private TextView voiceKey(String label, final Runnable r) {
         TextView k = Ui.medium(this, label, 17, Ui.TEXT);
@@ -429,12 +424,6 @@ public class SearchActivity extends Screen implements TopBar.Reselect {
         k.setMinHeight(Ui.dp(this, 44));
         k.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { r.run(); } });
         return k;
-    }
-
-    private LinearLayout.LayoutParams voiceLp(float weight) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weight);
-        lp.leftMargin = lp.rightMargin = Ui.dp(this, 3);
-        return lp;
     }
 
     private boolean dictating;
@@ -533,66 +522,6 @@ public class SearchActivity extends Screen implements TopBar.Reselect {
         java.util.List<String> said = request != LISTEN || result != RESULT_OK || data == null ? null
                 : data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
         if (said != null && !said.isEmpty()) box.setText(said.get(0));
-    }
-
-    private void linkPhone(final boolean show) {
-        if (phone != null) {
-            if (show && phone.url() != null) showCode(phone.url());
-            return;
-        }
-        final PhoneLink starting = phone = new PhoneLink(new PhoneLink.Words() {
-            public void onWords(String text) {
-                if (phoneCode != null) { phoneCode.dismiss(); phoneCode = null; }
-                box.setText(text);
-            }
-        });
-        Async.run(new Async.Work<String>() {
-            public String run() { return starting.start(); }
-        }, new Async.Done<String>() {
-            public void done(String url, Exception e) {
-                if (phone != starting) { starting.stop(); return; } // left Search meanwhile
-                if (url == null) phone = null;
-                if (!show) return;
-                if (url != null) showCode(url);
-                else new GlassDialog(SearchActivity.this).setTitle("Speak with your phone").setMessage("Connect this TV to your home network to use this.").setPositiveButton("OK", null).show();
-            }
-        });
-    }
-
-    private void showCode(String url) {
-        LinearLayout v = new LinearLayout(this);
-        v.setOrientation(LinearLayout.VERTICAL);
-        v.setGravity(Gravity.CENTER_HORIZONTAL);
-        TextView how = Ui.text(this, "Scan this with your phone, tap the box, then tap the microphone on your phone's keyboard and say what you're looking for.\n\n"
-                + "You only need to scan it once. Your phone has to be on the same Wi-Fi as this TV.", 16, Ui.TEXT2);
-        how.setGravity(Gravity.CENTER);
-        v.addView(how);
-        android.widget.ImageView qr = new android.widget.ImageView(this);
-        qr.setImageBitmap(PhoneLink.qr(url, 600));
-        int p = Ui.dp(this, 12), size = Ui.dp(this, 240);
-        qr.setPadding(p, p, p, p);
-        qr.setBackground(Ui.rounded(this, 0xFFFFFFFF, 0, 20));
-        LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(size, size);
-        q.topMargin = Ui.dp(this, 18);
-        q.bottomMargin = Ui.dp(this, 10);
-        v.addView(qr, q);
-        TextView or = Ui.text(this, "Or open  " + url, 14, Ui.TEXT3);
-        or.setGravity(Gravity.CENTER);
-        v.addView(or);
-        phoneCode = new GlassDialog(this).setTitle("Speak with your phone").setView(v).setPositiveButton("Done", null).show();
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        if (phoneUsed) linkPhone(false);
-    }
-
-    @Override
-    protected void onPause() {
-        if (phone != null) phone.stop();
-        phone = null;
-        super.onPause();
     }
 
     /** OK on the Search tab: down onto the keyboard. */
