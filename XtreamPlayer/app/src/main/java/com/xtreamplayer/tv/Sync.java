@@ -217,25 +217,39 @@ final class Sync {
         return "Synced " + (min / 60) + " h ago";
     }
 
-    /** After signing in again or removing an account: start this account's sync from scratch. */
-    static void forget(Context c) {
-        Prefs p = new Prefs(c);
-        String n = p.ns();
-        store(c).edit().remove(n + "shadow").remove(n + "keys").remove(n + "ok_at").remove(n + "fail_at").apply();
+    /** Goes up when an account is added or removed: a sync running meanwhile writes nothing more. */
+    private static int forgotten;
+
+    /**
+     * An account has been removed, or added: what was last synced under this prefix isn't its own. (The first
+     * account always has the same one: signed out and in again, everything would count as taken off, and go
+     * online and on every other device too.)
+     */
+    static void forget(String n) {
+        synchronized (Sync.class) {
+            forgotten++;
+            if (app != null) store(app).edit().remove(n + "shadow").remove(n + "keys").remove(n + "ok_at").remove(n + "fail_at").apply();
+        }
+    }
+
+    private static boolean gone(Prefs p, String n, int since) {
+        return forgotten != since || !p.ns().equals(n) || !p.hasAccount();
     }
 
     // ================================================================ one sync
 
     private static boolean once(Context c) throws Exception {
         Prefs p = new Prefs(c);
+        final int since;
+        synchronized (Sync.class) { since = forgotten; }
         if (!configured() || !p.syncEnabled() || !p.hasAccount()) return false;
         String n = p.ns();
         SharedPreferences s = store(c);
         try {
-            String[] keys = keysFor(p, s);
+            String[] keys = keysFor(p, s, n, since);
             byte[] key = SyncCore.unhex(keys[1]);
             for (int attempt = 0; attempt < 3; attempt++) {
-                if (!p.ns().equals(n)) return false; // switched account meanwhile
+                if (gone(p, n, since)) return false; // switched account or signed out meanwhile
                 String sh = s.getString(n + "shadow", null);
                 JSONObject shadow = sh == null ? null : new JSONObject(sh);
                 JSONObject prev = readLocal(p);
@@ -254,15 +268,20 @@ final class Sync {
                 Object[] m = SyncCore.merge(local, remote == null ? SyncCore.emptyDoc() : remote, now);
                 JSONObject doc = (JSONObject) m[0];
                 boolean dirty = remote == null || (Boolean) m[1];
+                if (gone(p, n, since)) return false;
                 if (dirty) {
                     JSONObject body = new JSONObject().put("p_id", keys[0]).put("p_data", SyncCore.encrypt(key, doc.toString(), null))
                             .put("p_version", row == null ? 0 : row.optLong("version"));
                     String v = rpc("ym_sync_put", body).trim();
                     if (v.isEmpty() || v.equals("null")) continue; // another device saved first: merge with theirs
                 }
-                if (!p.ns().equals(n)) return false;
-                boolean changed = writeLocal(p, SyncCore.toState(doc), prev);
-                s.edit().putString(n + "shadow", doc.toString()).putLong(n + "ok_at", System.currentTimeMillis()).apply();
+                JSONObject next = SyncCore.toState(doc);
+                boolean changed;
+                synchronized (Sync.class) { // signing out comes before all of this, or after it
+                    if (gone(p, n, since)) return false;
+                    changed = writeLocal(p, next, prev);
+                    s.edit().putString(n + "shadow", doc.toString()).putLong(n + "ok_at", System.currentTimeMillis()).apply();
+                }
                 fails = 0;
                 return changed;
             }
@@ -276,8 +295,7 @@ final class Sync {
         return false;
     }
 
-    private static String[] keysFor(Prefs p, SharedPreferences s) throws Exception {
-        String n = p.ns();
+    private static String[] keysFor(Prefs p, SharedPreferences s, String n, int since) throws Exception {
         String fp = SyncCore.sha256Hex(p.server() + "\n" + p.user() + "\n" + p.pass());
         String saved = s.getString(n + "keys", null);
         if (saved != null) {
@@ -285,7 +303,7 @@ final class Sync {
             if (parts.length == 3 && parts[0].equals(fp)) return new String[]{parts[1], parts[2]};
         }
         String[] k = SyncCore.deriveKeys(p.server(), p.user(), p.pass());
-        s.edit().putString(n + "keys", fp + "," + k[0] + "," + k[1]).apply();
+        synchronized (Sync.class) { if (!gone(p, n, since)) s.edit().putString(n + "keys", fp + "," + k[0] + "," + k[1]).apply(); }
         return k;
     }
 

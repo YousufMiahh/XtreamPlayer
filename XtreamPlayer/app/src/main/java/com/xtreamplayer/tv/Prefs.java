@@ -117,11 +117,15 @@ public class Prefs {
                 found = true;
             }
         }
-        if (!found) l.add(acc);
+        if (!found) {
+            l.add(acc);
+            Sync.forget(acc.id.isEmpty() ? "" : acc.id + "_");
+        }
         writeAccounts(l);
     }
 
     public void removeAccount(String id) {
+        Sync.forget(id.isEmpty() ? "" : id + "_");
         List<Account> l = accounts();
         for (int i = l.size() - 1; i >= 0; i--) if (l.get(i).id.equals(id)) l.remove(i);
         writeAccounts(l);
