@@ -18,6 +18,22 @@ go() { adb shell am force-stop $P; adb shell "am start -W -n $P/.$1 $2" >/dev/nu
 movie() { go MovieActivity "--es item '{\"type\":\"movie\",\"id\":\"$1\",\"name\":\"$2\",\"ext\":\"mp4\",\"icon\":\"http://10.0.2.2:8090/art/poster/$1.svg\"}'"; }
 series() { go SeriesActivity "--es series '{\"type\":\"series\",\"id\":\"$1\",\"name\":\"$2\",\"icon\":\"http://10.0.2.2:8090/art/poster/$1.svg\"}'"; }
 
+# What the main thread does in the slow moments: method traces, summed up by trace.py (TRACE=1)
+trace() { # name, command...
+  n="$1"; shift; adb shell am profile start --sampling 1000 $P /data/local/tmp/$n.trace; sleep 0.6; "$@"; sleep 1; adb shell am profile stop $P; sleep 1.5
+  adb pull /data/local/tmp/$n.trace "out/$n.trace" >/dev/null; gzip -f "out/$n.trace"
+}
+film() { adb shell "screenrecord --bit-rate 16000000 --size 1280x720 --time-limit $2 /data/local/tmp/$1.mp4" & sleep 1.5; } # name, seconds
+filmed() { wait; adb pull /data/local/tmp/$1.mp4 "out/$1.mp4" >/dev/null; }
+slow() { for k in $2; do adb shell input keyevent $k; sleep $1; done; } # seconds between, keys
+measure() {
+  seed dark; go HomeActivity "" 20; key $D $D; sleep 2
+  trace home-down slow 1.2 "$D $D $D"; trace home-up slow 1.2 "$U $U"; trace home-along slow 1.5 "$R $R $R $R"; trace home-held fast $R $R $R $R $R $R $R $R $R $R $R $R $R $R
+  key $L $L $L $L $L; sleep 3; film home 14; slow 1.3 "$R $R $L $L $D $U"; fast $R $R $R $R $R $R; filmed home
+  rep $U 8; sleep 2
+  trace tab-live slow 2.2 "$R"; trace tab-movies slow 2.2 "$R"; trace tab-series slow 2.2 "$R"; trace tab-search slow 2.2 "$R"; trace tab-settings slow 1 "$R $OK"; key $L; sleep 2; trace tab-back slow 1.8 "$L $L $L $L"
+}
+[ -n "$NOMEASURE" ] || measure
 seed dark
 go LoginActivity "" 5; shot 00-first; sleep 30; key $D; adb shell dumpsys window | grep -i touchmode
 go HomeActivity "" 12; shot 02-home
