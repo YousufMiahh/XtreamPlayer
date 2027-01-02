@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
+        <!-- so the bench can open them without being root, which the virtual TV doesn't always grant -->
+        <activity android:name="com.xtreamplayer.tv.HomeActivity" android:exported="true" />
+        <activity android:name="com.xtreamplayer.tv.BrowseActivity" android:exported="true" />
+        <activity android:name="com.xtreamplayer.tv.SearchActivity" android:exported="true" />
         <provider android:name="com.xtreamplayer.tv.Watch" android:authorities="com.xtreamplayer.tv.watch" android:exported="false" android:initOrder="1000" />
     </application>
 </manifest>

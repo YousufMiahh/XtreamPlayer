@@ -15,14 +15,15 @@ begin() { adb shell am broadcast -a ym.watch --es scene before >/dev/null; sleep
 end() { adb shell am broadcast -a ym.watch --es scene "$1" >/dev/null; sleep 0.5; adb logcat -d -v time -s YMWATCH AndroidRuntime > "out/$T-$1.log"; }
 scene() { n="$1"; shift; sleep 2; begin; "$@"; sleep 1; end "$n"; } # name, command...
 tabs() { keys $R 4 1.6; keys $L 4 1.6; }
-open() { adb shell am force-stop $P; sleep 2; adb logcat -c; adb shell "am start -W -n $P/.$1" > "out/$T-$2.txt"; }
+open() { adb shell am force-stop $P; sleep 2; adb logcat -c; adb shell "am start -W -n $P/.$1" > "out/$T-$2.txt" 2>&1; }
 # In a section, the "All" list: up to its tab from wherever we are, then ▼ is always Search, and All the fourth
 all() { held $U 8; sleep 0.5; keys $D 4 0.4; sleep 3; keys $R 1 1; }
 for T in $(for i in $(seq "${PERF_ROUNDS:-2}"); do echo "old$i new$i"; done); do
   adb uninstall $P >/dev/null 2>&1; adb install -t -g "/tmp/${T%?}.apk" >/dev/null
   adb push dark.xml /data/local/tmp/x.xml >/dev/null; adb shell chmod 644 /data/local/tmp/x.xml
   adb shell "run-as $P sh -c 'mkdir -p shared_prefs; cp /data/local/tmp/x.xml shared_prefs/xtream.xml; echo \"<map><boolean name=\\\"asked\\\" value=\\\"true\\\" /></map>\" > shared_prefs/coach.xml'"
-  open HomeActivity first; sleep 45; end first # the library is fetched and saved
+  open HomeActivity first; grep -q "Status: ok" "out/$T-first.txt" || { echo "Home didn't open:"; cat "out/$T-first.txt"; exit 1; }
+  sleep 45; end first # the library is fetched and saved
   adb shell input keyevent $BACK; sleep 1
   open SplashActivity launch; sleep 14; end launch; shot launch # from the launcher, as it's really opened
   open HomeActivity start; sleep 12; end start
