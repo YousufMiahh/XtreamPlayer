@@ -3,7 +3,7 @@ name: TV screenshots
 # screen. Releases nothing.
 on:
   push:
-    branches: [ glass ]
+    branches: [ glass, 'glass-*' ]
   workflow_dispatch:
 permissions:
   contents: write
@@ -23,6 +23,13 @@ jobs:
         working-directory: XtreamPlayer
         env: { KEYSTORE_PASSWORD: unused }
         run: gradle lintDebug assembleDebug --no-daemon 2>&1 | tail -40
+      - name: The app as it was, to compare with (only for a smoothness run)
+        run: |
+          [ -f tools/tvshots/PERF ] || exit 0
+          cp XtreamPlayer/app/build/outputs/apk/debug/app-debug.apk /tmp/new.apk
+          git fetch -q --depth=1 origin "$(cat tools/tvshots/PERF)"; git worktree add -q /tmp/old FETCH_HEAD
+          cd /tmp/old/XtreamPlayer && KEYSTORE_PASSWORD=unused gradle assembleDebug --no-daemon 2>&1 | tail -5
+          cp app/build/outputs/apk/debug/app-debug.apk /tmp/old.apk
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - name: Pretend provider
@@ -34,6 +41,7 @@ jobs:
           for i in $(seq 11); do echo "file one.mp4"; done > l.txt
           ffmpeg -v error -f concat -i l.txt -c copy -movflags +faststart film.mp4
           ffmpeg -v error -f concat -i l.txt -c copy -f mpegts live.ts
+          [ -f PERF ] && export BIG=1
           node server.mjs > server.log 2>&1 &
           node seed.mjs > dark.xml; node seed.mjs light > light.xml
       - name: Let the emulator use the machine's virtualisation
@@ -49,10 +57,10 @@ jobs:
           ram-size: 3072M
           disable-animations: false # the next-episode countdown is one; and the movement should be the real thing
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash tools/tvshots/drive.sh
+          script: if [ -f tools/tvshots/PERF ]; then bash tools/tvshots/perf.sh; else bash tools/tvshots/drive.sh; fi
       - name: Keep the pictures on this branch
         if: always()
         run: |
           cd tools/tvshots/out && for f in *.png; do ffmpeg -v error -y -i "$f" -q:v 3 "${f%.png}.jpg" && rm "$f"; done; cd -
           git config user.name shots; git config user.email shots@users.noreply.github.com
-          git add -f tools/tvshots/out && git commit -q -m "Pictures from the virtual TV" && git push -q origin HEAD:glass
+          git add -f tools/tvshots/out && git commit -q -m "Pictures from the virtual TV" && git push -q origin "HEAD:$GITHUB_REF_NAME"

@@ -11,6 +11,14 @@ const picture = async (kind, id) => {
   if (!art.has(k)) art.set(k, sharp(Buffer.from({ poster: fx.posterSvg, backdrop: fx.backdropSvg, still: fx.stillSvg, logo: fx.logoSvg }[kind](Number(id)))).png().toBuffer());
   return art.get(k);
 };
+// BIG=1: a library the size a real provider's is, made of the same titles under new names and ids
+const grow = (list, total, id) => {
+  if (!process.env.BIG) return list;
+  const out = list.slice();
+  for (let i = list.length; i < total; i++) { const s = list[i % list.length]; out.push({ ...s, [id]: 2000000 + i, num: i + 1, name: `${s.name} ${Math.floor(i / list.length)}`, added: String(1700000000 - i * 60) }); }
+  return out;
+};
+const big = { live: grow(fx.live, 15000, 'stream_id'), movies: grow(fx.movies, 40000, 'stream_id'), series: grow(fx.series, 10000, 'series_id') };
 function api(q) {
   const cat = q.get('category_id'); const inCat = (l) => (cat ? l.filter((s) => s.category_id === cat) : l);
   switch (q.get('action')) {
@@ -18,9 +26,9 @@ function api(q) {
     case 'get_live_categories': return fx.liveCats;
     case 'get_vod_categories': return fx.vodCats;
     case 'get_series_categories': return fx.seriesCats;
-    case 'get_live_streams': return inCat(fx.live);
-    case 'get_vod_streams': return inCat(fx.movies);
-    case 'get_series': return inCat(fx.series);
+    case 'get_live_streams': return inCat(big.live);
+    case 'get_vod_streams': return inCat(big.movies);
+    case 'get_series': return inCat(big.series);
     case 'get_series_info': return fx.seriesInfo(Number(q.get('series_id')));
     case 'get_vod_info': return fx.vodInfo(Number(q.get('vod_id')));
     case 'get_short_epg': return fx.shortEpg(Number(q.get('stream_id')), Number(q.get('limit')) || 4);

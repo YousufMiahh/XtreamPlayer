@@ -17,7 +17,14 @@ const eps = (id) => Object.entries(fx.seriesInfo(id).episodes).filter(([s]) => s
 const e3 = eps(8003); const prev = e3.at(-2); const s3 = fx.find('series', 8003);
 str.hist_vod.push({ type: 'episode', id: prev.id, name: prev.title, ext: 'mp4', num: String(prev.episode_num), season: prev.season, pid: '8003', pname: s3.name, picon: abs(s3.cover) });
 str.neweps = Object.fromEntries([8003, 8005].map((id) => [id, { b: rank(eps(id).at(-2)), t: rank(eps(id).at(-2)), f: 0, m: 1, c: 1, n: [] }]));
-const watched = `<set name="watched"><string>episode:${prev.id}</string></set>`;
-const long = { 'dur_episode:800411': 660000, 'pos_episode:800411': 619000 }; [ep, ...cont].forEach((i, n) => { long[`dur_${i.type}:${i.id}`] = 660000; long[`pos_${i.type}:${i.id}`] = 200000 + n * 70000; });
+// BIG=1: years of use
+const more = []; if (process.env.BIG) {
+  const many = (l, f, n, at) => Array.from({ length: n }, (_, i) => f({ ...l[i % l.length], stream_id: 2000000 + at + i, series_id: 2000000 + at + i, name: `${l[i % l.length].name} ${i}` }));
+  str.fav_live.push(...many(fx.live, live, 200, 500)); str.fav_movie.push(...many(fx.movies, movie, 300, 500)); str.fav_series.push(...many(fx.series, series, 200, 500));
+  for (let i = 0; i < 1500; i++) more.push(`movie:${2000000 + i * 7}`);
+}
+const watched = `<set name="watched"><string>episode:${prev.id}</string>${more.map((k) => `<string>${k}</string>`).join('')}</set>`;
+const long = { 'dur_episode:800411': 660000, 'pos_episode:800411': 619000 }; more.forEach((k) => { long[`pos_${k}`] = 300000; long[`dur_${k}`] = 660000; });
+[ep, ...cont].forEach((i, n) => { long[`dur_${i.type}:${i.id}`] = 660000; long[`pos_${i.type}:${i.id}`] = 200000 + n * 70000; });
 console.log(`<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n<string name="current"></string>\n${Object.entries(str).map(([k, v]) => `<string name="${k}">${esc(JSON.stringify(v))}</string>`).join('\n')}\n`
   + `${Object.entries(long).map(([k, v]) => `<long name="${k}" value="${v}" />`).join('\n')}\n${watched}\n<boolean name="cloud_sync" value="false" />\n<boolean name="vlc_fix_v2" value="true" />\n<boolean name="dark" value="${process.argv[2] !== 'light'}" />\n</map>`);
