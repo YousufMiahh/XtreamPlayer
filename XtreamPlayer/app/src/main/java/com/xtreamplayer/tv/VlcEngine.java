@@ -252,6 +252,15 @@ public class VlcEngine implements Engine {
     }
 
     public int framesRendered() { return -1; }
+    public int[] videoSize() {
+        try {
+            org.videolan.libvlc.interfaces.IMedia.VideoTrack v = mp.getCurrentVideoTrack();
+            return v == null || v.width <= 0 || v.height <= 0 ? null : new int[]{v.width, v.height};
+        } catch (Throwable notPlaying) {
+            return null;
+        }
+    }
+
     public float frameRate() { return 0; }
 
     public void release() {

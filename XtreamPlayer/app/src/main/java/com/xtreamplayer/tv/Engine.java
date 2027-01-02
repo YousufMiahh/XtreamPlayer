@@ -54,6 +54,9 @@ public interface Engine {
 
     /** Video frames shown so far, or -1 if the engine can't tell (used to spot frozen video). */
     int framesRendered();
+    /** The video's own width and height, or null if it isn't known (yet). */
+    int[] videoSize();
+
     /** Frames per second of the video, 0 if unknown, -1 if there's no video. */
     float frameRate();
 

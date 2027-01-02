@@ -10,6 +10,9 @@
     <uses-feature android:name="android.software.leanback" android:required="false" />
 
     <queries>
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
         <package android:name="com.amazon.firetv.youtube" />
         <package android:name="com.google.android.youtube.tv" />
         <package android:name="com.google.android.youtube" />

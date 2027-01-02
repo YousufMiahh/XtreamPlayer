@@ -190,6 +190,11 @@ public class ExoEngine implements Engine {
         return dc.renderedOutputBufferCount;
     }
 
+    public int[] videoSize() {
+        Format f = player == null ? null : player.getVideoFormat();
+        return f == null || f.width <= 0 || f.height <= 0 ? null : new int[]{f.width, f.height};
+    }
+
     public float frameRate() {
         Format vf = player.getVideoFormat();
         if (vf == null) return -1;

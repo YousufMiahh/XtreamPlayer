@@ -84,6 +84,19 @@ public class SearchActivity extends Screen implements TopBar.Reselect {
         left.addView(box, blp);
         keys = new KeyPad(this, box, 7);
         left.addView(keys, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        final TextView mic = Ui.medium(this, "Speak to search", 17, Ui.TEXT);
+        mic.setTypeface(Ui.semibold());
+        mic.setGravity(Gravity.CENTER);
+        mic.setTextColor(Ui.focusText(Ui.TEXT));
+        mic.setBackground(Ui.pill(this, Ui.SURFACE, 12));
+        mic.setFocusable(true);
+        mic.setMinHeight(Ui.dp(this, 44));
+        mic.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { speak(); } });
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        mlp.leftMargin = mlp.rightMargin = Ui.dp(this, 3);
+        mlp.topMargin = Ui.dp(this, 4);
+        mlp.bottomMargin = Ui.dp(this, 6);
+        left.addView(mic, mlp);
         gridWidth = getResources().getDisplayMetrics().widthPixels - leftW - Ui.dp(this, 128);
 
         ScrollView scroll = new ScrollView(this);
@@ -414,6 +427,99 @@ public class SearchActivity extends Screen implements TopBar.Reselect {
             }
         }
         return null;
+    }
+
+    // ------------------------------------------------------------ searching by voice
+
+    private static final int LISTEN = 7;
+    private static boolean phoneUsed; // once a phone has been linked it stays linked while the app is open
+    private PhoneLink phone;
+    private GlassDialog.Panel phoneCode;
+
+    /**
+     * Where the TV lets apps listen (Android TV, Google TV), its own voice box. A Fire TV keeps the remote's
+     * microphone for Alexa, so there it's the microphone on your phone: scan the code once.
+     */
+    private void speak() {
+        android.content.Intent i = new android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH)
+                .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Say a channel, film or series");
+        if (!Ui.hasMenuKey() && i.resolveActivity(getPackageManager()) != null) {
+            try {
+                startActivityForResult(i, LISTEN);
+                return;
+            } catch (Exception cannot) { /* the phone, then */ }
+        }
+        phoneUsed = true;
+        linkPhone(true);
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, android.content.Intent data) {
+        super.onActivityResult(request, result, data);
+        java.util.List<String> said = request != LISTEN || result != RESULT_OK || data == null ? null
+                : data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
+        if (said != null && !said.isEmpty()) box.setText(said.get(0));
+    }
+
+    private void linkPhone(final boolean show) {
+        if (phone != null) {
+            if (show && phone.url() != null) showCode(phone.url());
+            return;
+        }
+        final PhoneLink starting = phone = new PhoneLink(new PhoneLink.Words() {
+            public void onWords(String text) {
+                if (phoneCode != null) { phoneCode.dismiss(); phoneCode = null; }
+                box.setText(text);
+            }
+        });
+        Async.run(new Async.Work<String>() {
+            public String run() { return starting.start(); }
+        }, new Async.Done<String>() {
+            public void done(String url, Exception e) {
+                if (phone != starting) { starting.stop(); return; } // left Search meanwhile
+                if (url == null) phone = null;
+                if (!show) return;
+                if (url != null) showCode(url);
+                else new GlassDialog(SearchActivity.this).setTitle("Speak with your phone").setMessage("Connect this TV to your home network to use this.").setPositiveButton("OK", null).show();
+            }
+        });
+    }
+
+    private void showCode(String url) {
+        LinearLayout v = new LinearLayout(this);
+        v.setOrientation(LinearLayout.VERTICAL);
+        v.setGravity(Gravity.CENTER_HORIZONTAL);
+        TextView how = Ui.text(this, "Scan this with your phone, tap the box, then tap the microphone on your phone's keyboard and say what you're looking for.\n\n"
+                + "You only need to scan it once. Your phone has to be on the same Wi-Fi as this TV.", 16, Ui.TEXT2);
+        how.setGravity(Gravity.CENTER);
+        v.addView(how);
+        android.widget.ImageView qr = new android.widget.ImageView(this);
+        qr.setImageBitmap(PhoneLink.qr(url, 600));
+        int p = Ui.dp(this, 12), size = Ui.dp(this, 240);
+        qr.setPadding(p, p, p, p);
+        qr.setBackground(Ui.rounded(this, 0xFFFFFFFF, 0, 20));
+        LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(size, size);
+        q.topMargin = Ui.dp(this, 18);
+        q.bottomMargin = Ui.dp(this, 10);
+        v.addView(qr, q);
+        TextView or = Ui.text(this, "Or open  " + url, 14, Ui.TEXT3);
+        or.setGravity(Gravity.CENTER);
+        v.addView(or);
+        phoneCode = new GlassDialog(this).setTitle("Speak with your phone").setView(v).setPositiveButton("Done", null).show();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (phoneUsed) linkPhone(false);
+    }
+
+    @Override
+    protected void onPause() {
+        if (phone != null) phone.stop();
+        phone = null;
+        super.onPause();
     }
 
     /** OK on the Search tab: down onto the keyboard. */

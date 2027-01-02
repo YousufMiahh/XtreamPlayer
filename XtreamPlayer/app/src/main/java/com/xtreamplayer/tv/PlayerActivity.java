@@ -1032,6 +1032,11 @@ public class PlayerActivity extends Activity implements Engine.Listener, PlayerT
                 favTarget.icon = cur.parentIcon;
             }
         }
+        int[] px = engine.videoSize();
+        if (px != null) {
+            note("This " + (isLive() ? "channel" : "video") + " is playing in " + quality(px[0], px[1]) + "  ·  " + px[0] + " × " + px[1]);
+            ((TextView) trackList.getChildAt(0)).setTextColor(Ui.TEXT);
+        }
         if (favTarget != null) {
             final Item fav = favTarget;
             String what = Item.EPISODE.equals(cur.type) ? "series " : "";
@@ -1178,6 +1183,13 @@ public class PlayerActivity extends Activity implements Engine.Listener, PlayerT
         if (ms == 0) return "normal";
         String s = String.format(Locale.UK, "%.1fs", Math.abs(ms) / 1000f);
         return ms < 0 ? "sound " + s + " earlier" : "sound " + s + " later";
+    }
+
+    /** "4K", "1080p"… going by the width too, since films leave off the black bars (3840 × 1600 is 4K). */
+    static String quality(int w, int h) {
+        int lines = Math.max(h, Math.round(w * 9 / 16f));
+        return lines >= 4000 ? "8K" : lines >= 1800 ? "4K" : lines >= 1300 ? "1440p" : lines >= 1000 ? "1080p"
+                : lines >= 700 ? "720p" : lines >= 560 ? "576p" : lines >= 470 ? "480p" : h + "p";
     }
 
     private void header(String s) {
