@@ -1,0 +1,96 @@
+--------- beginning of system
+--------- beginning of main
+01-02 20:18:08.722 I/YMWATCH (12318): held 111ms ;; 1/17 Store.<init>:50 < App.onCreate (handleBindApplication) [Long.hashCode] ;; 1/17 Store.<init>:45 < App.onCreate (handleBindApplication) [HashMap$Node.getValue] ;; 2/17 Sync.start:59 < App.onCreate (handleBindApplication) [Sync.start] ;; 12/17 Store.<init>:45 < App.onCreate (handleBindApplication) [Object.wait] ;; 1/17 Async.behind:48 < App.onCreate (handleBindApplication) [Async.behind]
+01-02 20:18:08.933 I/YMWATCH (12318): held 205ms ;; 1/13  (handleResumeActivity) [BinderProxy.transactNative] ;; 1/13 Glow.setColor:55 < SplashActivity.onCreate (handleLaunchActivity) [Math.round] ;; 1/13 LogoIntro.letter:103 < SplashActivity.onCreate (handleLaunchActivity) [ComplexColor.setBaseChangingConfigurations] ;; 1/13 Ui.init:82 < SplashActivity.onCreate (handleLaunchActivity) [Object.getClass] ;; 1/13 SplashActivity.onCreate:75 (handleLaunchActivity) [AccessibilityManager.isEnabled] ;; 1/13 LogoIntro.<init>:46 < SplashActivity.onCreate (handleLaunchActivity) [Class.getNameNative] ;; 1/13  (handleLaunchActivity) [AssetManager.nativeGetSizeConfigurations] ;; 4/13  (handleResumeActivity) [DisplayEventReceiver.nativeInit] ;; 1/13  [Activity.getDlWarning] ;; 1/13 Ui.init:81 < SplashActivity.onCreate (handleLaunchActivity) [Typeface.nativeCreateFromArray]
+01-02 20:18:09.271 I/YMWATCH (12318): held 331ms ;; 1/57  (performDraw) [RecordingCanvas.enableZ] ;; 55/57 drawing ;; 1/57  (performLayout) [Gravity.getAbsoluteGravity]
+01-02 20:18:09.543 I/YMWATCH (12318): held 92ms ;; 6/6 drawing
+01-02 20:18:09.636 I/YMWATCH (12318): held 87ms ;; 13/13 drawing
+01-02 20:18:09.824 I/YMWATCH (12318): held 182ms ;; 32/32 drawing
+01-02 20:18:09.873 I/YMWATCH (12318): held 44ms ;; 7/7 drawing
+01-02 20:18:09.953 I/YMWATCH (12318): held 74ms ;; 9/9 drawing
+01-02 20:18:09.990 I/YMWATCH (12318): held 31ms ;; 5/5 drawing
+01-02 20:18:10.074 I/YMWATCH (12318): held 78ms ;; 12/12 drawing
+01-02 20:18:10.132 I/YMWATCH (12318): held 52ms ;; 7/7 drawing
+01-02 20:18:10.199 I/YMWATCH (12318): held 62ms ;; 10/10 drawing
+01-02 20:18:10.270 I/YMWATCH (12318): held 66ms ;; 11/11 drawing
+01-02 20:18:10.333 I/YMWATCH (12318): held 57ms ;; 8/8 drawing
+01-02 20:18:10.477 I/YMWATCH (12318): held 139ms ;; 25/25 drawing
+01-02 20:18:10.582 I/YMWATCH (12318): held 99ms ;; 17/17 drawing
+01-02 20:18:10.696 I/YMWATCH (12318): held 109ms ;; 19/19 drawing
+01-02 20:18:10.743 I/YMWATCH (12318): held 42ms ;; 3/3 drawing
+01-02 20:18:10.785 I/YMWATCH (12318): held 36ms ;; 5/5 drawing
+01-02 20:18:10.833 I/YMWATCH (12318): held 39ms ;; 5/5 drawing
+01-02 20:18:10.888 I/YMWATCH (12318): held 50ms ;; 7/7 drawing
+01-02 20:18:10.934 I/YMWATCH (12318): held 40ms ;; 5/5 drawing
+01-02 20:18:10.981 I/YMWATCH (12318): held 35ms ;; 4/4 drawing
+01-02 20:18:11.065 I/YMWATCH (12318): held 42ms ;; 6/6 drawing
+01-02 20:18:11.114 I/YMWATCH (12318): held 39ms ;; 3/3 drawing
+01-02 20:18:11.165 I/YMWATCH (12318): held 45ms ;; 7/7 drawing
+01-02 20:18:11.203 I/YMWATCH (12318): held 31ms ;; 4/4 drawing
+01-02 20:18:11.241 I/YMWATCH (12318): held 30ms ;; 4/4 drawing
+01-02 20:18:11.291 I/YMWATCH (12318): held 38ms ;; 1/1 drawing
+01-02 20:18:11.352 I/YMWATCH (12318): held 55ms ;; 8/8 drawing
+01-02 20:18:11.388 I/YMWATCH (12318): held 30ms ;; 2/2 drawing
+01-02 20:18:11.489 I/YMWATCH (12318): held 95ms ;; 16/16 drawing
+01-02 20:18:11.542 I/YMWATCH (12318): held 47ms ;; 7/7 drawing
+01-02 20:18:11.607 I/YMWATCH (12318): held 59ms ;; 9/9 drawing
+01-02 20:18:11.659 I/YMWATCH (12318): held 46ms ;; 8/8 drawing
+01-02 20:18:11.712 I/YMWATCH (12318): held 47ms ;; 7/7 drawing
+01-02 20:18:11.767 I/YMWATCH (12318): held 49ms ;; 7/7 drawing
+01-02 20:18:11.826 I/YMWATCH (12318): held 47ms ;; 7/7 drawing
+01-02 20:18:11.856 I/YMWATCH (12318): held 25ms ;; 3/3 drawing
+01-02 20:18:11.910 I/YMWATCH (12318): held 49ms ;; 7/7 drawing
+01-02 20:18:12.244 I/YMWATCH (12318): held 328ms ;; 61/61 drawing
+01-02 20:18:12.292 I/YMWATCH (12318): held 41ms ;; 2/2 drawing
+01-02 20:18:12.605 I/YMWATCH (12318): held 308ms ;; 56/56 drawing
+01-02 20:18:12.716 I/YMWATCH (12318): held 105ms ;; 11/11 drawing
+01-02 20:18:12.828 I/YMWATCH (12318): held 106ms ;; 1/18  [Reference.getReferent] ;; 17/18 drawing
+01-02 20:18:12.938 I/YMWATCH (12318): held 48ms ;; 7/7  [BinderProxy.transactNative]
+01-02 20:18:12.998 I/YMWATCH (12318): held 54ms ;; 1/8 LoginActivity.onCreate:56 (handleLaunchActivity) [BinderProxy.transactNative] ;; 7/8  (handleLaunchActivity) [BinderProxy.transactNative]
+01-02 20:18:13.045 I/YMWATCH (12318): held 40ms ;; 2/2 drawing
+01-02 20:18:13.153 I/YMWATCH (12318): held 103ms ;; 1/10 TopBar.build:243 < HomeActivity.onCreate (handleLaunchActivity) [Arrays.rangeCheck] ;; 1/10 HomeActivity.onCreate:43 (handleLaunchActivity) [GradientDrawable$GradientState.computeOpacity] ;; 1/10 Filters.<clinit>:123 < HomeActivity.onCreate (handleLaunchActivity) [Filters.<clinit>] ;; 1/10 Prefs.set:361 < HomeActivity.onCreate (handleLaunchActivity) [StringBuilder.<init>] ;; 1/10 Ui.text:190 < HomeActivity.onCreate (handleLaunchActivity) [Object.getClass] ;; 1/10 Cards.card:89 < HomeActivity.onCreate (handleLaunchActivity) [String.isEmpty] ;; 1/10 Ui.text:194 < HomeActivity.onCreate (handleLaunchActivity) [Paint.getTypeface] ;; 1/10 Cards$Picture.setImageDrawable:108 < HomeActivity.onCreate (handleLaunchActivity) [Reference.<init>] ;; 1/10 HomeActivity.loadRecs:571 < HomeActivity.onStart [HomeActivity.loadRecs] ;; 1/10 Ui.text:190 < HomeActivity.onCreate (handleLaunchActivity) [View.resetResolvedDrawablesInternal]
+01-02 20:18:13.206 I/YMWATCH (12318): home 4903 +54 17/17 of all 20/20
+01-02 20:18:13.658 I/YMWATCH (12318): held 499ms ;; 1/80  (performMeasure) [Paint.nGetFontMetricsInt] ;; 1/80  (performMeasure) [ViewGroup.getChildAt] ;; 1/80  (performDraw) [ViewGroup.getAndVerifyPreorderedView] ;; 75/80 drawing ;; 1/80  (performDraw) [Trace.traceBegin] ;; 1/80 Glass.layers:143 < Glass.draw (performDraw) [BaseCanvas.nDrawRoundRect]
+01-02 20:18:13.716 I/YMWATCH (12318): home 5413 +564 17/17 of all 22/22
+01-02 20:18:13.783 I/YMWATCH (12318): held 67ms ;; 4/4 drawing
+01-02 20:18:13.896 I/YMWATCH (12318): held 106ms ;; 16/16 drawing
+01-02 20:18:13.912 I/YMWATCH (12318): home 5610 +761 11/11 of all 24/24
+01-02 20:18:14.010 I/YMWATCH (12318): held 96ms ;; 14/14 drawing
+01-02 20:18:14.110 I/YMWATCH (12318): home 5808 +959 11/11 of all 26/26
+01-02 20:18:14.129 I/YMWATCH (12318): held 87ms ;; 1/4  (performMeasure) [MeasuredText$Builder.nBuildMeasuredText] ;; 2/4 drawing ;; 1/4 Glow.setColor:61 < Ambient$2.onAnimationUpdate [Rect.isEmpty]
+01-02 20:18:14.133 I/YMWATCH (12318): home 5831 +982 11/11 of all 28/28
+01-02 20:18:14.188 I/YMWATCH (12318): held 54ms ;; 8/8 drawing
+01-02 20:18:14.362 I/YMWATCH (12318): held 167ms ;; 25/25 drawing
+01-02 20:18:14.410 I/YMWATCH (12318): home 6108 +1259 11/11 of all 30/30
+01-02 20:18:14.499 I/YMWATCH (12318): held 64ms ;; 2/3 VlcEngine.<init>:33 < HomePeek$3.run [MediaPlayer.nativeNewFromLibVlc] ;; 1/3 VlcEngine.attach:114 < HomePeek$3.run [MediaPlayer.attachViews]
+01-02 20:18:14.506 I/YMWATCH (12318): home 6204 +1355 11/11 of all 32/32
+01-02 20:18:14.545 I/YMWATCH (12318): held 40ms ;; 6/6 drawing
+01-02 20:18:14.751 I/YMWATCH (12318): held 201ms ;; 30/32 drawing ;; 2/32  (performLayout) [BinderProxy.transactNative]
+01-02 20:18:14.756 I/YMWATCH (12318): home 6454 +1605 11/11 of all 34/34
+01-02 20:18:14.806 I/YMWATCH (12318): held 49ms ;; 7/7 drawing
+01-02 20:18:14.834 I/YMWATCH (12318): home 6533 +1684 11/11 of all 36/36
+01-02 20:18:14.889 I/YMWATCH (12318): home 6587 +1738 11/11 of all 38/38
+01-02 20:18:14.946 I/YMWATCH (12318): held 52ms ;; 1/1 drawing
+01-02 20:18:14.971 I/YMWATCH (12318): home 6669 +1820 11/11 of all 40/40
+01-02 20:18:15.002 I/YMWATCH (12318): home 6700 +1851 11/11 of all 42/42
+01-02 20:18:15.021 I/YMWATCH (12318): held 18ms ;; 1/1 drawing
+01-02 20:18:15.084 I/YMWATCH (12318): held 39ms ;; 4/4 drawing
+01-02 20:18:15.086 I/YMWATCH (12318): home 6784 +1935 11/11 of all 44/44
+01-02 20:18:15.114 I/YMWATCH (12318): held 25ms ;; 3/3 drawing
+01-02 20:18:15.134 I/YMWATCH (12318): home 6832 +1983 11/11 of all 46/46
+01-02 20:18:15.275 I/YMWATCH (12318): held 138ms ;; 13/13 drawing
+01-02 20:18:15.285 I/YMWATCH (12318): home 6983 +2134 11/11 of all 48/48
+01-02 20:18:15.390 I/YMWATCH (12318): held 104ms ;; 15/15 drawing
+01-02 20:18:15.442 I/YMWATCH (12318): held 42ms ;; 5/5 drawing
+01-02 20:18:15.444 I/YMWATCH (12318): home 7142 +2293 11/11 of all 50/50
+01-02 20:18:15.533 I/YMWATCH (12318): held 68ms ;; 4/4 drawing
+01-02 20:18:15.552 I/YMWATCH (12318): home 7250 +2401 11/11 of all 52/52
+01-02 20:18:15.686 I/YMWATCH (12318): held 113ms ;; 4/5 drawing ;; 1/5  [DisplayEventReceiver.nativeScheduleVsync]
+01-02 20:18:15.726 I/YMWATCH (12318): held 35ms ;; 4/4 drawing
+01-02 20:18:15.755 I/YMWATCH (12318): held 23ms ;; 1/1 drawing
+01-02 20:18:15.786 I/YMWATCH (12318): held 21ms ;; 1/1 drawing
+01-02 20:18:15.984 I/YMWATCH (12318): held 193ms ;; 26/26 drawing
+01-02 20:18:16.018 I/YMWATCH (12318): held 28ms ;; 4/4 drawing
+01-02 20:18:16.094 I/YMWATCH (12318): held 21ms ;; 3/3 drawing
+01-02 20:18:23.309 I/YMWATCH (12318): frames 96.1 4.9 0.3 0.2 0.3 0.4 0.5 0.5 0.5 0.4 0.6 0.4 0.4 0.7 0.4 0.4 0.2 0.3 0.3 0.4 0.3 0.3 0.7 0.6 0.4 0.3 0.4 0.3 0.4 2.4 0.3 0.3 0.2 0.3 0.3 0.3 0.3 0.3 0.3 0.3 0.3 3.5 1.1 0.4 0.4 16.3 0.4 0.3 0.3 0.2 72.9 488.9 5.8 26.6 0.9 7.0 1.0 82.3 1.9 0.8 9.5 6.8 38.6 5.4 2.1 4.5 5.1 2.6 3.9 3.0 1.6 2.2 0.5 5.1 0.7 0.7 2.1 30.2 3.5 0.5 0.5 0.5 0.7
+01-02 20:18:23.309 I/YMWATCH (12318): stats java=29283 native=130191 gc=3 gcms=956 blocked=209 allocated=65390144 scene=launch

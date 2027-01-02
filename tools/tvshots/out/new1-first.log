@@ -1,0 +1,71 @@
+--------- beginning of main
+--------- beginning of system
+01-02 20:06:49.775 I/YMWATCH ( 6894): held 134ms ;; 2/12 App.onCreate:51 (handleBindApplication) [App.onCreate] ;; 10/12 Store.<init>:45 < App.onCreate (handleBindApplication) [Object.wait]
+01-02 20:06:49.900 I/YMWATCH ( 6894): held 119ms ;; 1/17 Store.getString:0 < HomeActivity.onCreate (handleLaunchActivity) [Store.getString] ;; 1/17 ImageLoader.load:245 < HomeActivity.onCreate (handleLaunchActivity) [AtomicInteger.get] ;; 3/17 Ui.animateFocus:282 < HomeActivity.onCreate (handleLaunchActivity) [DisplayEventReceiver.nativeInit] ;; 1/17 HomeActivity.onCreate:43 (handleLaunchActivity) [ComplexColor.<init>] ;; 1/17 Prefs.read:60 < HomeActivity.onCreate (handleLaunchActivity) [Prefs.read] ;; 1/17 Ui.text:190 < HomeActivity.onCreate (handleLaunchActivity) [View.setFlags] ;; 1/17 Ui.text:190 < HomeActivity.onCreate (handleLaunchActivity) [NativeAllocationRegistry$CleanerRunner.<init>] ;; 1/17 TopBar.build:243 < HomeActivity.onCreate (handleLaunchActivity) [HashMap$Node.getValue] ;; 1/17 Ui.text:190 < HomeActivity.onCreate (handleLaunchActivity) [Resources$ThemeKey.hashCode] ;; 1/17 Ui.text:190 < HomeActivity.onCreate (handleLaunchActivity) [RenderNode.nCreate] ;; 1/17 Ui.text:192 < HomeActivity.onCreate (handleLaunchActivity) [ContextThemeWrapper.getResources] ;; 1/17 Preview.<init>:88 < HomeActivity.onCreate (handleLaunchActivity) [Preview.<init>] ;; 1/17 Prefs.isWatched:511 < HomeActivity.onCreate (handleLaunchActivity) [HashMap.hash] ;; 1/17 SeriesActivity.fmt:677 < HomeActivity.onCreate (handleLaunchActivity) [SeriesActivity.fmt] ;; 1/17  (handleResumeActivity) [-$$Lambda$InsetsController$6uoSHBPvxV1C0JOZKhH1AyuNXmo.<init>]
+01-02 20:06:49.985 I/YMWATCH ( 6894): home 664 +88 0/17 of all 0/21
+01-02 20:06:50.726 I/YMWATCH ( 6894): held 819ms ;; 2/147 Glass.getOutline:152 (performDraw) [Drawable.getBounds] ;; 1/147  (performMeasure) [LinearLayout.allViewsAreGoneBefore] ;; 1/147 Glass.picture:99 < Glass.draw (performDraw) [ThreadLocal.access$400] ;; 1/147  (performMeasure) [ViewGroup.getChildAt] ;; 1/147 Glass.layers:143 < Glass.draw (performDraw) [BaseCanvas.nDrawRoundRect] ;; 137/147 drawing ;; 1/147  (performLayout) [RenderNode.setLeftTopRightBottom] ;; 1/147  (performLayout) [Configuration.isScreenRound] ;; 2/147  [HardwareRenderer.nSetSurface]
+01-02 20:06:50.752 I/YMWATCH ( 6894): home 1431 +855 17/17 of all 23/23
+01-02 20:06:50.876 I/YMWATCH ( 6894): held 95ms ;; 14/14 drawing
+01-02 20:06:50.933 I/YMWATCH ( 6894): held 51ms ;; 1/2  [SparseIntArray.clear] ;; 1/2  [BinderProxy.transactNative]
+01-02 20:06:50.940 I/YMWATCH ( 6894): home 1619 +1043 17/17 of all 25/25
+01-02 20:06:51.182 I/YMWATCH ( 6894): held 244ms ;; 39/39 drawing
+01-02 20:06:51.183 I/YMWATCH ( 6894): home 1863 +1287 11/11 of all 25/25
+01-02 20:06:51.224 I/YMWATCH ( 6894): held 36ms ;; 2/2 drawing
+01-02 20:06:51.284 I/YMWATCH ( 6894): home 1963 +1387 11/11 of all 27/27
+01-02 20:06:51.294 I/YMWATCH ( 6894): held 64ms ;; 1/4  (performMeasure) [View.getVisibility] ;; 1/4  (performLayout) [ViewGroup.isLayoutModeOptical] ;; 2/4 drawing
+01-02 20:06:51.328 I/YMWATCH ( 6894): home 2008 +1432 11/11 of all 29/29
+01-02 20:06:51.333 I/YMWATCH ( 6894): held 34ms ;; 3/3 drawing
+01-02 20:06:51.639 I/YMWATCH ( 6894): held 300ms ;; 55/55 drawing
+01-02 20:06:51.692 I/YMWATCH ( 6894): held 46ms ;; 7/7 drawing
+01-02 20:06:51.796 I/YMWATCH ( 6894): held 42ms ;; 2/5 Store$Edit.change:135 < HomePeek$3.run [FileDescriptor.sync] ;; 3/5 VlcEngine.attach:114 < HomePeek$3.run [SurfaceSession.nativeCreate]
+01-02 20:06:51.813 I/YMWATCH ( 6894): home 2491 +1915 11/11 of all 31/31
+01-02 20:06:51.833 I/YMWATCH ( 6894): held 32ms ;; 2/4  [MediaPlayer$1.onSurfacesCreated] ;; 1/4 drawing ;; 1/4 Watch.count:177 < Watch$5.onPreDraw [ViewGroup.getChildVisibleRect]
+01-02 20:06:51.846 I/YMWATCH ( 6894): home 2526 +1950 11/11 of all 33/33
+01-02 20:06:52.044 I/YMWATCH ( 6894): held 205ms ;; 8/8 drawing
+01-02 20:06:52.099 I/YMWATCH ( 6894): home 2775 +2199 11/11 of all 35/35
+01-02 20:06:52.113 I/YMWATCH ( 6894): held 57ms ;; 1/3  (performMeasure) [TextView.hasPasswordTransformationMethod] ;; 1/3 drawing ;; 1/3 Watch.count:177 < Watch$5.onPreDraw [ViewGroup.getChildVisibleRect]
+01-02 20:06:52.802 I/YMWATCH ( 6894): home 3482 +2906 11/11 of all 35/37
+01-02 20:06:52.852 I/YMWATCH ( 6894): home 3532 +2956 11/11 of all 35/39
+01-02 20:06:52.884 I/YMWATCH ( 6894): home 3564 +2988 11/11 of all 35/41
+01-02 20:06:52.971 I/YMWATCH ( 6894): held 63ms ;; 1/7 Updater.sp:48 < HomeActivity$5.run [StringBuilder.append] ;; 1/7 Updater.check:65 < HomeActivity$5.run [Object.wait] ;; 5/7 WhatsNew.maybeShow:40 < HomeActivity$5.run [Object.wait]
+01-02 20:06:52.985 I/YMWATCH ( 6894): home 3665 +3089 11/11 of all 35/43
+01-02 20:06:53.000 I/YMWATCH ( 6894): home 3681 +3105 11/11 of all 36/43
+01-02 20:06:53.034 I/YMWATCH ( 6894): home 3714 +3138 11/11 of all 39/43
+01-02 20:06:53.064 I/YMWATCH ( 6894): held 28ms ;; 3/3 drawing
+01-02 20:06:53.127 I/YMWATCH ( 6894): home 3799 +3223 11/11 of all 41/43
+01-02 20:06:53.217 I/YMWATCH ( 6894): home 3897 +3321 11/11 of all 43/43
+01-02 20:06:53.267 I/YMWATCH ( 6894): held 16ms ;; 1/1 drawing
+01-02 20:06:53.451 I/YMWATCH ( 6894): home 4131 +3555 11/11 of all 45/45
+01-02 20:06:53.485 I/YMWATCH ( 6894): home 4165 +3589 11/11 of all 47/47
+01-02 20:06:53.551 I/YMWATCH ( 6894): held 31ms ;; 4/4 drawing
+01-02 20:06:53.578 I/YMWATCH ( 6894): held 22ms ;; 1/1 Ui.text:190 < HomeActivity$16.run [TextView.isTextSelectable]
+01-02 20:06:53.585 I/YMWATCH ( 6894): home 4265 +3689 11/11 of all 49/49
+01-02 20:06:53.640 I/YMWATCH ( 6894): home 4320 +3744 11/11 of all 51/51
+01-02 20:06:59.159 I/YMWATCH ( 6894): held 22ms ;; 1/2 HomePeek.focusMoved:176 < NewEpisodes$1$1.run [Handler.enqueueMessage] ;; 1/2 SeriesActivity.fmt:679 < NewEpisodes$1$1.run [ICU.getCurrencyCode]
+01-02 20:06:59.163 I/YMWATCH ( 6894): home 9843 +9267 16/17 of all 43/44
+01-02 20:06:59.212 I/YMWATCH ( 6894): home 9892 +9316 10/11 of all 45/46
+01-02 20:06:59.248 I/YMWATCH ( 6894): home 9928 +9352 11/12 of all 45/46
+01-02 20:06:59.292 I/YMWATCH ( 6894): held 71ms ;; 1/2  (performMeasure) [View.areDrawablesResolved] ;; 1/2  [LocaleList.get]
+01-02 20:06:59.303 I/YMWATCH ( 6894): home 9983 +9407 11/12 of all 47/48
+01-02 20:06:59.346 I/YMWATCH ( 6894): held 35ms ;; 4/4 drawing
+01-02 20:06:59.347 I/YMWATCH ( 6894): home 10027 +9451 12/12 of all 48/48
+01-02 20:06:59.405 I/YMWATCH ( 6894): held 52ms ;; 8/8 drawing
+01-02 20:06:59.409 I/YMWATCH ( 6894): home 10089 +9513 12/12 of all 50/50
+01-02 20:06:59.495 I/YMWATCH ( 6894): held 84ms ;; 1/1 drawing
+01-02 20:06:59.508 I/YMWATCH ( 6894): home 10187 +9611 12/12 of all 52/52
+01-02 20:06:59.555 I/YMWATCH ( 6894): held 43ms ;; 7/7 drawing
+01-02 20:06:59.609 I/YMWATCH ( 6894): held 48ms ;; 7/7 drawing
+01-02 20:06:59.660 I/YMWATCH ( 6894): held 46ms ;; 1/1 drawing
+01-02 20:06:59.755 I/YMWATCH ( 6894): held 84ms ;; 14/14 drawing
+01-02 20:06:59.806 I/YMWATCH ( 6894): held 45ms ;; 1/7 Store$Edit.change:135 < HomePeek$3.run [FileDescriptor.sync] ;; 6/7 VlcEngine.attach:114 < HomePeek$3.run [MediaPlayer.nativeGetVideoTrack]
+01-02 20:07:00.245 I/YMWATCH ( 6894): held 42ms ;; 6/6 drawing
+01-02 20:07:00.327 I/YMWATCH ( 6894): held 39ms ;; 1/1 drawing
+01-02 20:07:00.396 I/YMWATCH ( 6894): held 20ms ;; 2/2 drawing
+01-02 20:07:00.433 I/YMWATCH ( 6894): held 30ms ;; 3/3 drawing
+01-02 20:07:00.483 I/YMWATCH ( 6894): held 28ms ;; 3/3 drawing
+01-02 20:07:00.723 I/YMWATCH ( 6894): held 234ms ;; 37/37 drawing
+01-02 20:07:00.889 I/YMWATCH ( 6894): held 38ms ;; 6/6 drawing
+01-02 20:07:05.112 I/YMWATCH ( 6894): held 172ms ;; 15/15 drawing
+01-02 20:07:05.179 I/YMWATCH ( 6894): held 56ms ;; 7/7 drawing
+01-02 20:07:35.755 I/YMWATCH ( 6894): frames 106.1 3.4 9.4 4.0 4.3 57.3 0.9 8.5 1.7 35.4 10.9 50.0 2.2 2.3 2.6 1.9 4.2 0.8 1.2 62.7 0.8 1.1 1.8 1.9 2.9 7.7 4.9 3.6 32.0 0.7 2.3 3.9 2.0 0.9 2.5 1.8 0.5 0.5 5.2 2.0 0.6 0.5 0.6 0.5 0.6 0.5 0.5 0.5 0.5 7.3 0.5 0.4 0.7 1.2 6.5 0.9 0.8 0.8
+01-02 20:07:35.755 I/YMWATCH ( 6894): stats java=41024 native=122721 gc=7 gcms=587 blocked=0 allocated=197833264 scene=first

@@ -1,0 +1,53 @@
+Applications Memory Usage (in Kilobytes):
+Uptime: 973691 Realtime: 973691
+
+** MEMINFO in pid 11851 [com.xtreamplayer.tv] **
+                   Pss  Private  Private     Swap      Rss     Heap     Heap     Heap
+                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------   ------
+  Native Heap    33586    33536        0        0    35496    48504    34881     2783
+  Dalvik Heap    30831    30712        0        0    34944    45857    22929    22928
+ Dalvik Other     1962     1300        0        0     3024                           
+        Stack      732      732        0        0      740                           
+       Ashmem        2        0        0        0       12                           
+    Other dev       16        0       16        0      236                           
+     .so mmap    12919      980     8640        0    49996                           
+    .jar mmap     3346        0      960        0    30396                           
+    .apk mmap     1017        0       36        0    25104                           
+    .ttf mmap      110        0       64        0      156                           
+    .dex mmap    12145    12128        0        0    12240                           
+    .oat mmap       52        0        0        0     1988                           
+    .art mmap     5661     5392        0        0    14612                           
+   Other mmap      260       36       28        0     2740                           
+      Unknown      444      436        0        0      768                           
+        TOTAL   103083    85252     9744        0   103083    94361    57810    25711
+ 
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:    36104                          49556
+         Native Heap:    33536                          35496
+                Code:    22832                         121284
+               Stack:      732                            740
+            Graphics:        0                              0
+       Private Other:     1792
+              System:     8087
+             Unknown:                                    5376
+ 
+           TOTAL PSS:   103083            TOTAL RSS:   212452      TOTAL SWAP (KB):        0
+ 
+ Objects
+               Views:       85         ViewRootImpl:        1
+         AppContexts:        5           Activities:        1
+              Assets:        8        AssetManagers:        0
+       Local Binders:       12        Proxy Binders:       31
+       Parcel memory:        3         Parcel count:       14
+    Death Recipients:        0      OpenSSL Sockets:        0
+            WebViews:        0
+ 
+ SQL
+         MEMORY_USED:        0
+  PAGECACHE_OVERFLOW:        0          MALLOC_SIZE:        0
+ 
+VmHWM:	  227424 kB
+VmRSS:	  186568 kB

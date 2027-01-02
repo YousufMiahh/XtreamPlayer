@@ -1,0 +1,26 @@
+cache:
+total 16
+drwxrws--x 2 u0_a78 u0_a78_cache 4096 2027-01-02 20:12 .
+drwx------ 7 u0_a78 u0_a78       4096 2027-01-02 20:12 ..
+
+files:
+total 10676
+drwxrwx--x 2 u0_a78 u0_a78    4096 2027-01-02 20:12 .
+drwx------ 7 u0_a78 u0_a78    4096 2027-01-02 20:12 ..
+-rw------- 1 u0_a78 u0_a78 1976711 2027-01-02 20:12 lib_a61f5f31_live_all.json
+-rw------- 1 u0_a78 u0_a78    1043 2027-01-02 20:12 lib_a61f5f31_live_cats.json
+-rw------- 1 u0_a78 u0_a78 6830511 2027-01-02 20:12 lib_a61f5f31_movie_all.json
+-rw------- 1 u0_a78 u0_a78     795 2027-01-02 20:12 lib_a61f5f31_movie_cats.json
+-rw------- 1 u0_a78 u0_a78 2057010 2027-01-02 20:12 lib_a61f5f31_series_all.json
+-rw------- 1 u0_a78 u0_a78     799 2027-01-02 20:12 lib_a61f5f31_series_cats.json
+-rw------- 1 u0_a78 u0_a78     504 2027-01-02 20:12 netflix_top10_uk.json
+
+shared_prefs:
+total 460
+drwxrwxrwx 2 u0_a78 u0_a78   4096 2027-01-02 20:16 .
+drwx------ 7 u0_a78 u0_a78   4096 2027-01-02 20:12 ..
+-rw-rw-rw- 1 u0_a78 u0_a78     49 2027-01-02 20:12 coach.xml
+-rw-rw---- 1 u0_a78 u0_a78   2407 2027-01-02 20:13 tmdb.xml
+-rw-rw---- 1 u0_a78 u0_a78    120 2027-01-02 20:13 updater.xml
+-rw-rw---- 1 u0_a78 u0_a78    115 2027-01-02 20:12 whatsnew.xml
+-rw-rw---- 1 u0_a78 u0_a78 416112 2027-01-02 20:16 xtream.xml

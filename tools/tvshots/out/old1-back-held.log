@@ -1,0 +1,47 @@
+--------- beginning of main
+01-02 20:03:55.969 I/YMWATCH ( 4348): frames 0.6 0.2 1.1 0.2 0.9 0.2 0.8 4.7 0.2 0.3 0.9 0.2 0.4 4.1 3.8 2.8 0.2 0.2 0.8 1.6 0.3 0.3 1.5 0.4 0.5 0.3 1.2 19.4 1.1 1.0 1.0 51.5 1.3 2.7 5.8 4.2 11.0 0.3 5.0 0.3 1.2 0.3 0.3 0.8 0.3 0.3 0.3 0.2 0.3 0.2 0.2 0.2 0.2 0.2 2.0 0.2
+01-02 20:03:55.969 I/YMWATCH ( 4348): stats java=41397 native=53400 gc=48 gcms=4494 blocked=0 allocated=894867232 scene=along-held
+01-02 20:03:58.498 I/YMWATCH ( 4348): stats java=41397 native=53400 gc=48 gcms=4494 blocked=0 allocated=894867232 scene=before
+01-02 20:03:58.852 D/AndroidRuntime( 5331): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 20:03:58.853 I/AndroidRuntime( 5331): Using default boot image
+01-02 20:03:58.853 I/AndroidRuntime( 5331): Leaving lock profiling enabled
+01-02 20:03:58.901 D/AndroidRuntime( 5331): Calling main entry com.android.commands.input.Input
+01-02 20:03:58.998 I/YMWATCH ( 4348): held 43ms ;; 7/7 drawing
+01-02 20:03:59.038 I/YMWATCH ( 4348): held 33ms ;; 5/5 drawing
+01-02 20:03:59.080 I/YMWATCH ( 4348): held 36ms ;; 5/5 drawing
+01-02 20:03:59.126 I/YMWATCH ( 4348): held 41ms ;; 6/6 drawing
+01-02 20:03:59.168 I/YMWATCH ( 4348): held 36ms ;; 2/2 drawing
+01-02 20:03:59.201 I/YMWATCH ( 4348): held 22ms ;; 1/1 drawing
+01-02 20:03:59.261 I/YMWATCH ( 4348): held 52ms ;; 1/5 Ambient.tone:110 < HomeActivity.dispatchKeyEvent [Color.colorToHSV] ;; 4/5 drawing
+01-02 20:03:59.312 I/YMWATCH ( 4348): held 46ms ;; 5/5 drawing
+01-02 20:03:59.342 I/YMWATCH ( 4348): held 23ms ;; 2/2 drawing
+01-02 20:03:59.435 I/YMWATCH ( 4348): held 88ms ;; 1/2 drawing ;; 1/2 Screen.dispatchKeyEvent:11 < HomeActivity.dispatchKeyEvent [View.getParent]
+01-02 20:03:59.481 I/YMWATCH ( 4348): held 27ms ;; 4/4 drawing
+01-02 20:03:59.525 I/YMWATCH ( 4348): held 38ms ;; 1/6 Ui.animateFocus:281 < HomeActivity.dispatchKeyEvent [Object.clone] ;; 5/6 drawing
+01-02 20:03:59.572 I/YMWATCH ( 4348): held 42ms ;; 6/6 drawing
+01-02 20:03:59.663 I/YMWATCH ( 4348): held 39ms ;; 5/5 drawing
+01-02 20:03:59.710 I/YMWATCH ( 4348): held 41ms ;; 1/1 drawing
+01-02 20:03:59.802 I/YMWATCH ( 4348): held 87ms ;; 6/6 drawing
+01-02 20:03:59.884 I/YMWATCH ( 4348): held 45ms ;; 1/1 drawing
+01-02 20:03:59.934 I/YMWATCH ( 4348): held 28ms ;; 3/3 drawing
+01-02 20:03:59.986 I/YMWATCH ( 4348): held 45ms ;; 7/7 drawing
+01-02 20:04:00.040 I/YMWATCH ( 4348): held 49ms ;; 1/5  [RenderNode.getElevation] ;; 4/5 drawing
+01-02 20:04:00.079 D/AndroidRuntime( 5331): Shutting down VM
+01-02 20:04:00.082 I/YMWATCH ( 4348): held 36ms ;; 4/4 drawing
+01-02 20:04:00.126 I/YMWATCH ( 4348): held 38ms ;; 5/5 drawing
+01-02 20:04:00.172 I/YMWATCH ( 4348): held 40ms ;; 6/6 drawing
+01-02 20:04:00.217 I/YMWATCH ( 4348): held 40ms ;; 6/6 drawing
+01-02 20:04:00.269 I/YMWATCH ( 4348): held 44ms ;; 1/2 drawing ;; 1/2  [Object.internalClone]
+01-02 20:04:00.301 I/YMWATCH ( 4348): held 26ms ;; 3/3 drawing
+01-02 20:04:00.338 I/YMWATCH ( 4348): held 30ms ;; 4/4 drawing
+01-02 20:04:00.430 I/YMWATCH ( 4348): held 87ms ;; 3/3 drawing
+01-02 20:04:00.486 I/YMWATCH ( 4348): held 50ms ;; 5/5 drawing
+01-02 20:04:00.522 I/YMWATCH ( 4348): held 28ms ;; 3/3 drawing
+01-02 20:04:00.562 I/YMWATCH ( 4348): held 32ms ;; 3/3 drawing
+01-02 20:04:00.605 I/YMWATCH ( 4348): held 35ms ;; 4/4 drawing
+01-02 20:04:00.643 I/YMWATCH ( 4348): held 32ms ;; 4/4 drawing
+01-02 20:04:00.692 I/YMWATCH ( 4348): held 43ms ;; 2/2 drawing
+01-02 20:04:00.732 I/YMWATCH ( 4348): held 35ms ;; 5/5 drawing
+01-02 20:04:00.771 I/YMWATCH ( 4348): held 20ms ;; 2/2 drawing
+01-02 20:04:01.524 I/YMWATCH ( 4348): frames 1.0 0.8 0.3 0.3 0.3 0.6 0.3 0.3 0.3 1.2 0.3 0.3 1.9 0.3 0.3 1.5 0.8 0.3 0.3 1.6 0.2 0.9 0.3 0.4 0.3 32.7 0.3 0.3 0.3 0.3 42.7 0.2 0.3 0.3 0.2 0.3 0.3 0.2 0.3 0.2 0.2 0.2 0.9 0.2 0.5
+01-02 20:04:01.524 I/YMWATCH ( 4348): stats java=42117 native=53447 gc=48 gcms=4494 blocked=0 allocated=895604512 scene=back-held

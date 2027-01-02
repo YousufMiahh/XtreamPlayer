@@ -1,0 +1,37 @@
+--------- beginning of main
+01-02 20:17:00.839 D/AndroidRuntime(11986): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 20:17:00.842 I/AndroidRuntime(11986): Using default boot image
+01-02 20:17:00.842 I/AndroidRuntime(11986): Leaving lock profiling enabled
+01-02 20:17:00.882 D/AndroidRuntime(11986): Calling main entry com.android.commands.input.Input
+01-02 20:17:00.886 D/AndroidRuntime(11986): Shutting down VM
+01-02 20:17:03.514 I/YMWATCH (11851): frames 0.5 0.4 0.4 0.6 0.6 0.5 1.2 0.3 0.8
+01-02 20:17:03.514 I/YMWATCH (11851): stats java=21685 native=18778 gc=1 gcms=35 blocked=0 allocated=43863752 scene=before
+01-02 20:17:03.868 D/AndroidRuntime(12009): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 20:17:03.869 I/AndroidRuntime(12009): Using default boot image
+01-02 20:17:03.869 I/AndroidRuntime(12009): Leaving lock profiling enabled
+01-02 20:17:03.908 D/AndroidRuntime(12009): Calling main entry com.android.commands.input.Input
+01-02 20:17:03.912 D/AndroidRuntime(12009): Shutting down VM
+01-02 20:17:04.064 I/YMWATCH (11851): held 17ms ;; 1/1 Prefs.<init>:27 < Async$3.run [File.getPath]
+01-02 20:17:04.176 I/YMWATCH (11851): held 75ms ;; 12/12 drawing
+01-02 20:17:04.247 I/YMWATCH (11851): held 37ms ;; 5/5 drawing
+01-02 20:17:04.296 I/YMWATCH (11851): held 43ms ;; 1/1  (performMeasure) [View.access$3100]
+01-02 20:17:04.339 I/YMWATCH (11851): held 38ms ;; 6/6 drawing
+01-02 20:17:04.427 I/YMWATCH (11851): held 19ms ;; 2/2 drawing
+01-02 20:17:04.477 I/YMWATCH (11851): held 38ms ;; 5/5 drawing
+01-02 20:17:04.632 I/YMWATCH (11851): held 58ms ;; 1/2  (performMeasure) [TextUtils.recycle] ;; 1/2  (performMeasure) [View.getContext]
+01-02 20:17:04.750 I/YMWATCH (11851): held 96ms ;; 17/17 drawing
+01-02 20:17:04.794 I/YMWATCH (11851): held 19ms ;; 2/2 drawing
+01-02 20:17:04.846 I/YMWATCH (11851): held 21ms ;; 3/3 drawing
+01-02 20:17:04.898 I/YMWATCH (11851): held 46ms ;; 1/1 ImageLoader.load:190 < SearchActivity$14.run [Drawable.updateBlendModeFilter]
+01-02 20:17:04.996 I/YMWATCH (11851): held 29ms ;; 4/4 drawing
+01-02 20:17:05.040 I/YMWATCH (11851): held 35ms ;; 5/5 drawing
+01-02 20:17:05.079 I/YMWATCH (11851): held 18ms ;; 1/1 drawing
+01-02 20:17:05.126 I/YMWATCH (11851): held 41ms ;; 1/1 Ui.text:190 < SearchActivity$14.run [ConfigurationBoundResourceCache.getInstance]
+01-02 20:17:05.158 I/YMWATCH (11851): held 16ms ;; 1/1 drawing
+01-02 20:17:05.254 D/AndroidRuntime(12032): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 20:17:05.255 I/AndroidRuntime(12032): Using default boot image
+01-02 20:17:05.255 I/AndroidRuntime(12032): Leaving lock profiling enabled
+01-02 20:17:05.302 D/AndroidRuntime(12032): Calling main entry com.android.commands.input.Input
+01-02 20:17:05.305 D/AndroidRuntime(12032): Shutting down VM
+01-02 20:17:07.535 I/YMWATCH (11851): frames 0.7 0.3 8.8 6.9 6.5 4.5 43.7 1.5 1.7 1.1 4.5 5.4 9.0 59.8 8.3 5.6 27.3 7.4 1.6 3.4 5.7 2.6 1.4 1.6 0.6 0.2 0.5
+01-02 20:17:07.535 I/YMWATCH (11851): stats java=33131 native=34881 gc=1 gcms=35 blocked=0 allocated=55584456 scene=search2

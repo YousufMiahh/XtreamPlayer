@@ -1,0 +1,11 @@
+--------- beginning of main
+01-02 20:11:41.018 I/YMWATCH ( 8956): frames 452.2 0.5 0.4 0.3
+01-02 20:11:41.018 I/YMWATCH ( 8956): stats java=27513 native=38105 gc=3 gcms=278 blocked=0 allocated=56782048 scene=before
+01-02 20:11:41.371 D/AndroidRuntime( 9246): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 20:11:41.372 I/AndroidRuntime( 9246): Using default boot image
+01-02 20:11:41.372 I/AndroidRuntime( 9246): Leaving lock profiling enabled
+01-02 20:11:41.414 D/AndroidRuntime( 9246): Calling main entry com.android.commands.input.Input
+01-02 20:11:41.419 D/AndroidRuntime( 9246): Shutting down VM
+--------- beginning of system
+01-02 20:11:43.146 I/YMWATCH ( 8956): frames 0.8 1.0
+01-02 20:11:43.146 I/YMWATCH ( 8956): stats java=27529 native=38204 gc=3 gcms=278 blocked=0 allocated=56798432 scene=search

@@ -1,0 +1,7 @@
+Starting: Intent { cmp=com.xtreamplayer.tv/.SplashActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.xtreamplayer.tv/.SplashActivity
+TotalTime: 1104
+WaitTime: 1106
+Complete

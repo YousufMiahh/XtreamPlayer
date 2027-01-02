@@ -1,0 +1,237 @@
+scene         run    main thread per frame: frames  median    p90  worst  over16ms | held over 16 ms: times  worst  total ms
+first         old1                            92     1.4   24.3    185        12  |                    19    281      1287 
+first         old2                           120     1.1   15.2     90        11  |                    16    206       865 
+first         new1                            58     1.9   32.0    106         6  |                    13    134       719 
+first         new2                            58     2.1   13.9    117         5  |                    11    275       711 
+launch        old1                           101     1.2   20.2    339        12  |                    15    311      1049 
+launch        old2                            81     0.6   18.5    429         9  |                    11    137       592 
+launch        new1                            81     0.5    8.5    549         6  |                    16    186       825 
+launch        new2                            83     0.5    9.5    489         8  |                     9    205       682 
+start         old1                           162     1.6   22.2    339        23  |                    20    367      1507 
+start         old2                           117     1.4   18.5    429        12  |                    11    244       670 
+start         new1                           115     0.7   10.8    549         9  |                     9    364       707 
+start         new2                           111     0.7   24.3    489        13  |                    14    230       675 
+down          old1                           248     0.5    4.5     59        12  |                    10     80       418 
+down          old2                           250     0.5    6.0     57        15  |                     7     66       312 
+down          new1                           234     0.5    6.7     53        17  |                     9     75       322 
+down          new2                           259     0.5    4.8     61        13  |                     7     91       279 
+up            old1                           259     0.7    6.5     59        19  |                    14     78       571 
+up            old2                           281     0.5    5.0     57        16  |                     5    104       284 
+up            new1                           263     0.5    7.7     53        18  |                     4     46       141 
+up            new2                           271     0.5    3.9     50        12  |                     6     59       223 
+along         old1                           279     0.3    2.2     53        17  |                     6     48       226 
+along         old2                           295     0.3    1.8     48        11  |                     0      0         0 
+along         new1                           288     0.3    1.9     45        12  |                     2     31        59 
+along         new2                           279     0.3    1.6     50        10  |                     1     40        40 
+along-held    old1                           213     0.3    2.0     52        10  |                     4     48       144 
+along-held    old2                           225     0.3    1.2     37         4  |                     1     31        31 
+along-held    new1                           238     0.3    1.2     45         9  |                     2     87       103 
+along-held    new2                           230     0.3    1.5     43         9  |                     5     77       193 
+back-held     old1                           101     0.3    3.8     52         4  |                     2     44        66 
+back-held     old2                           136     0.3    2.0     39         2  |                     3     38        92 
+back-held     new1                           126     0.3    1.6     45         2  |                     1     17        17 
+back-held     new2                           133     0.3    3.2     45         8  |                     3     55        89 
+tabs          old1                           272     0.3   11.0    196        21  |                    23     90       922 
+tabs          old2                           281     0.2    8.6    122        21  |                    18     69       669 
+tabs          new1                           278     0.2    9.2    124        21  |                    26     64       807 
+tabs          new2                           278     0.2   10.0    103        23  |                    18     58       597 
+tabs-again    old1                           515     0.3   11.1    196        39  |                    20     64       634 
+tabs-again    old2                           527     0.2    9.7    122        37  |                    14     48       418 
+tabs-again    new1                           529     0.2    8.0    124        37  |                    16     51       525 
+tabs-again    new2                           518     0.2    9.4    103        37  |                    16     88       629 
+played        old1                           360     0.3   10.0    102        23  |                    14     95       649 
+played        old2                           373     0.3    7.3     81        20  |                     6    145       343 
+played        new1                           372     0.3    5.9    107        23  |                     4    154       365 
+played        new2                           369     0.3    8.9    169        19  |                     9    173       524 
+movies-held   old1                           244     0.3    3.2     81         6  |                     7     54       201 
+movies-held   old2                           272     0.2    1.9     46        11  |                     5     40       130 
+movies-held   new1                           268     0.2    3.4     72         9  |                     5     36       119 
+movies-held   new2                           241     0.2    1.7     88        10  |                     8     46       251 
+movies-step   old1                           242     0.3    1.9     44         5  |                     0      0         0 
+movies-step   old2                           257     0.2    1.2     41         8  |                     1     17        17 
+movies-step   new1                           245     0.2    3.4     61        13  |                     3     55       111 
+movies-step   new2                           216     0.2    1.5     48         7  |                     3     46        86 
+live-held     old1                           212     0.7    4.3    201        10  |                    11     46       317 
+live-held     old2                           234     0.5    3.1     67         8  |                     7     46       191 
+live-held     new1                           232     0.5    3.1     68         6  |                     4     35       103 
+live-held     new2                           211     0.7    6.2    177        12  |                     8     78       317 
+live-step     old1                           238     0.6    3.4     47         9  |                     7     43       237 
+live-step     old2                           261     0.4    1.8     87         6  |                     5     36       144 
+live-step     new1                           264     0.4    2.3     52         3  |                     3     39       108 
+live-step     new2                           238     0.5    3.9     38         5  |                     3     39       102 
+search        old1                             4     1.0   92.3     92         1  |                     0      0         0 
+search        old2                             4     1.0  106.0    106         1  |                     0      0         0 
+search        new1                             6     0.8  452.2    452         1  |                     0      0         0 
+search        new2                             4     1.0  701.2    701         1  |                     0      0         0 
+search2       old1                            34     2.9   13.0     28         3  |                     5     67       216 
+search2       old2                            36     1.6    9.0     60         3  |                     5     58       205 
+search2       new1                            32     2.0   17.8     47         4  |                     3     62       121 
+search2       new2                            35     1.6   16.9     23         4  |                     1     22        22 
+
+Home with its pictures (ms from the process starting / from Home itself):
+  first    old1 first drawn 791 / 108 with 0 of 17; all there 1788 / 1105; last change 12091 / 11408 (whole page 36 of 36) went blank again: 1
+  first    old2 first drawn 614 / 46 with 0 of 17; all there 1345 / 777; last change 11363 / 10795 (whole page 36 of 36) went blank again: 1
+  first    new1 first drawn 664 / 88 with 0 of 17; all there 1431 / 855; last change 10187 / 9611 (whole page 52 of 52) went blank again: 1
+  first    new2 first drawn 695 / 82 with 0 of 17; all there 1558 / 945; last change 10097 / 9484 (whole page 52 of 52) went blank again: 1
+  launch   old1 first drawn 4709 / 33 with 0 of 17; all there 5439 / 763; last change 14399 / 9723 (whole page 52 of 52) 
+  launch   old2 first drawn 4740 / 38 with 0 of 17; all there 5360 / 658; last change 7764 / 3062 (whole page 52 of 52) 
+  launch   new1 first drawn 4841 / 64 with 17 of 17; all there 4841 / 64; last change 7681 / 2904 (whole page 52 of 52) 
+  launch   new2 first drawn 4903 / 54 with 17 of 17; all there 4903 / 54; last change 7250 / 2401 (whole page 52 of 52) 
+  start    old1 first drawn 702 / 83 with 0 of 17; all there 1490 / 871; last change 9965 / 9346 (whole page 52 of 52) 
+  start    old2 first drawn 653 / 51 with 0 of 17; all there 1420 / 818; last change 4206 / 3604 (whole page 52 of 52) 
+  start    new1 first drawn 745 / 44 with 17 of 17; all there 745 / 44; last change 2780 / 2079 (whole page 52 of 52) 
+  start    new2 first drawn 808 / 65 with 10 of 17; all there 1526 / 783; last change 3786 / 3043 (whole page 52 of 52) 
+  tabs     old1 first drawn 97785 / 57 with 17 of 17; all there 97785 / 57; last change 98941 / 1213 (whole page 52 of 52) 
+  tabs     old2 first drawn 96690 / 24 with 17 of 17; all there 96690 / 24; last change 97718 / 1052 (whole page 56 of 56) 
+  tabs     new1 first drawn 95437 / 108 with 18 of 18; all there 95437 / 108; last change 95437 / 108 (whole page 81 of 81) 
+  tabs     new2 first drawn 96299 / 34 with 18 of 18; all there 96299 / 34; last change 96299 / 34 (whole page 79 of 79) 
+  played   old1 first drawn 122032 / 3334 with 11 of 11; all there 122032 / 3334; last change 125035 / 6337 (whole page 0 of 0) 
+  played   old1 first drawn 134052 / 51 with 17 of 17; all there 134052 / 51; last change 134252 / 251 (whole page 52 of 52) 
+  played   old2 first drawn 120972 / 3393 with 11 of 11; all there 120972 / 3393; last change 123974 / 6395 (whole page 0 of 0) 
+  played   old2 first drawn 132993 / 22 with 17 of 17; all there 132993 / 22; last change 133224 / 253 (whole page 56 of 56) 
+  played   new1 first drawn 119606 / 3401 with 12 of 12; all there 119606 / 3401; last change 122512 / 6307 (whole page 0 of 0) 
+  played   new1 first drawn 131582 / 50 with 18 of 18; all there 131582 / 50; last change 131772 / 240 (whole page 81 of 81) 
+  played   new2 first drawn 120376 / 3330 with 12 of 12; all there 120376 / 3330; last change 123350 / 6304 (whole page 0 of 0) 
+  played   new2 first drawn 132309 / 31 with 18 of 18; all there 132309 / 31; last change 132683 / 405 (whole page 79 of 79) 
+
+What held the main thread (new app), ms in all, by scene: the app's code < who called it (stage) [the very top]
+    2392  worst  275  (system)  [BinderProxy.transactNative, HardwareRenderer.nLoadSystemProperties, InputEventReceiver.nativeFinishInputEvent]  first played launch start along-held tabs tabs-again down along movies-held live-held back-held movies-step live-step search2
+     981  worst  364  Store.<init>:45 < App.onCreate (handleBindApplication)  [Object.wait, HashMap$Node.getKey, HashMap$HashIterator.<init>]  first launch start
+     337  worst  275   (handleResumeActivity)  [BinderProxy.transactNative, HardwareRenderer.nCreateProxy, DisplayEventReceiver.nativeInit]  first launch start tabs tabs-again
+     302  worst   75  HomePeek.collapse:190 < HomeActivity.dispatchKeyEvent  [MediaPlayer.nativeSetVideoTrack, SurfaceControl.nativeApplyTransaction]  down up
+     274  worst   71   (performMeasure)  [Paint.nGetRunAdvance, View.areDrawablesResolved, View.getVisibility]  first launch start search2 up
+     261  worst  205   (handleLaunchActivity)  [BinderProxy.transactNative, AssetManager.nativeGetSizeConfigurations, Resources.getDisplayMetrics]  launch tabs-again start tabs
+     259  worst   70   (performDraw)  [Rect.isEmpty, Paint.nGetRunAdvance, BaseRecordingCanvas.nDrawText]  launch start down played movies-held search2 first tabs-again live-held
+     239  worst   48  Glow.setColor:61 < Ambient$2.onAnimationUpdate  [DecorView.getBackground, View.verifyDrawable, Choreographer$CallbackQueue.addCallbackLocked]  down up movies-step launch along
+     206  worst   48  Store$Edit.change:135 < VlcEngine$1.onEvent  [FileDescriptor.sync, Linux.remove, Linux.open]  launch live-step start up played live-held
+     165  worst   50  Store$Edit.change:135 < HomePeek$3.run  [FileDescriptor.sync, String.startsWith]  first start down played
+     148  worst  173  Watch.count:177 < Watch$5.onPreDraw  [RectF.offset, ImageView.getDrawable, ViewGroup.getChildVisibleRect]  first played
+     143  worst   56   (performLayout)  [VMRuntime.newUnpaddedArray, Paint.<init>, ViewGroup.isLayoutModeOptical]  first start tabs tabs-again
+     136  worst   45  Screen.dispatchKeyEvent:11 < BrowseActivity.dispatchKeyEvent  [ViewGroup$MarginLayoutParams.isMarginRelative, ViewGroup.getChildAt, Linux.getuid]  movies-held live-held
+     135  worst   41  TopBar.go:488 < TopBar$3.run  [BinderProxy.transactNative]  tabs tabs-again
+     129  worst   46  Glow.setColor:60 < Ambient$2.onAnimationUpdate  [Bitmap.nativeSetPixels]  down along tabs-again movies-step
+     128  worst   58  Ui.input:248 < BrowseActivity.onCreate (handleLaunchActivity)  [BinderProxy.transactNative, AssetManager.nativeOpenXmlAsset, BaseInterpolator.<init>]  tabs tabs-again
+     118  worst  154  ExoEngine.<init>:36 < PlayerActivity.onStart  [PlayerControlView.<init>, Constructor.newInstance0, PathParser.nCreatePathDataFromString]  played
+     112  worst   82  Coach.offer:52 < HomeActivity$3.run  [Object.wait]  first start
+     108  worst  275  Ui.text:190 < HomeActivity.onCreate (handleLaunchActivity)  [View.resetResolvedDrawablesInternal, RenderNode.nCreate, Object.getClass]  first start launch
+     100  worst   75  Screen.dispatchKeyEvent:11 < HomeActivity.dispatchKeyEvent  [ContextWrapper.getApplicationInfo, Activity.onUserInteraction, View.getParent]  down along-held back-held
+     100  worst   64  VlcEngine.attach:114 < HomePeek$3.run  [MediaPlayer.nativeGetVideoTrack, SurfaceSession.nativeCreate, MediaPlayer.attachViews]  first launch start
+      99  worst   74  BrowseActivity.onCreate:234 (handleLaunchActivity)  [DecimalQuantity_AbstractBCD.isNegative, View.saveAttributeDataForStyleable, ICUResourceBundleReader.compareKeys]  tabs tabs-again
+      97  worst  154  PlayerFactory.create:44 < PlayerActivity.onStart  [ExoPlayerImpl.<init>, DefaultBandwidthMeter.getSingletonInstance, DefaultAudioSink$DefaultAudioProcessorChain.<init>]  played
+      94  worst   63  WhatsNew.maybeShow:40 < HomeActivity$5.run  [Object.wait]  first start
+      92  worst   39  Store$Edit.change:135 < BrowseActivity$2.run  [FileDescriptor.sync]  live-step
+      92  worst  275  HomeActivity.onCreate:38 (handleLaunchActivity)  [HomeActivity.onCreate]  first
+      91  worst  173  HomePeek.slideTo:463 < HomePeek$11.onPreDraw  [View.getScrollY]  played
+      87  worst   87  HomePeek.slideTo:472 < HomePeek$11.onPreDraw  [Keyframe$IntKeyframe.getIntValue]  along-held
+      87  worst   36  Ui.text:190 < Adapters$TextRows.getView (performLayout)  [AssetManager.nativeApplyStyle, ViewAnimationHostBridge.<init>, TextView.sendOnTextChanged]  tabs tabs-again
+      70  worst   52  Cards.card:48 < HomeActivity$16.run  [ResourcesImpl.getAttributeSetSourceResId, View.isShowingLayoutBounds]  launch
+      69  worst   45  Glow.setColor:53 < Ambient$2.onAnimationUpdate  [Glow.setColor]  tabs movies-step
+      67  worst   34  Ui.text:190 < Adapters$Posters.getView (performLayout)  [AssetManager.nativeApplyStyle, TextView.removeSuggestionSpans]  tabs tabs-again
+      65  worst   56  Glass.layers:143 < Glass.draw (performDraw)  [BaseCanvas.nDrawRoundRect]  first launch start down
+      62  worst   64  BrowseActivity.onCreate:264 (handleLaunchActivity)  [ApkAssets.nativeIsUpToDate, Rect.<init>, DecorView.getResources]  tabs tabs-again
+      61  worst   87  ExoEngine.release:207 < PlayerActivity.onStop (handleStopActivity)  [Object.wait]  played
+      60  worst   74  Ui.text:190 < BrowseActivity.onCreate (handleLaunchActivity)  [AssetManager.nativeApplyStyle, Paint.getTextSize, ConstantState.<init>]  tabs tabs-again
+      57  worst   64  Adapters$ItemAdapter.attach:243 < BrowseActivity.onCreate (handleLaunchActivity)  [BinderProxy.transactNative]  tabs tabs-again
+      57  worst  275  TopBar.build:243 < HomeActivity.onCreate (handleLaunchActivity)  [ICU.getBestDateTimePatternNative, Arrays.rangeCheck, Buffer.checkIndex]  first launch start
+      51  worst   48  Ui.input:248 < SearchActivity.onCreate (handleLaunchActivity)  [BinderProxy.transactNative, AssetManager.nativeAssetDestroy, AssetManager.nativeApplyStyle]  tabs-again tabs
+      47  worst  364  Store.<init>:50 < App.onCreate (handleBindApplication)  [Long.hashCode, String.hashCode, HashMap$HashIterator.hasNext]  launch start first
+      47  worst   29   (onInputEvent)  [InputEventSender.nativeSendKeyEvent, SystemServiceRegistry.getSystemServiceName]  along-held live-held
+      46  worst   46  Cards$Picture.<init>:106 < BrowseActivity.dispatchKeyEvent  [InputEventConsistencyVerifier.isInstrumentationEnabled]  movies-held
+      44  worst   26  TopBar.go:501 < TopBar$3.run  [BinderProxy.transactNative]  tabs
+      43  worst  364  App.onCreate:51 (handleBindApplication)  [App.onCreate]  first launch start
+      43  worst   64  VlcEngine.<init>:33 < HomePeek$3.run  [MediaPlayer.nativeNewFromLibVlc]  launch
+   10571  in all
+
+What held the main thread (old app), ms in all, by scene: the app's code < who called it (stage) [the very top]
+    2727  worst  244  (system)  [BinderProxy.transactNative, HardwareRenderer.nLoadSystemProperties, VLCObject.isReleased]  first played start launch along-held tabs tabs-again down back-held up along movies-held live-held live-step
+     977  worst  311  App.onCreate:38 (handleBindApplication)  [Object.wait]  first launch start
+     717  worst  281  VlcEngine.markStarting:120 < VlcEngine$1.onEvent  [FileDescriptor.sync, Unsafe.park, String.getChars]  first start down up live-held live-step played
+     591  worst   92   (performMeasure)  [TextUtils.recycle, Paint.nGetTextAdvances, Paint.nGetRunAdvance]  first start up along launch search2 tabs live-step down
+     532  worst   95  VlcEngine.markStarting:120 < HomePeek$3.run  [FileDescriptor.sync, FastXmlSerializer.append, Linux.close]  first down up played launch start
+     386  worst   92   (performDraw)  [RecordingCanvas.drawRenderNode, RenderNode.<init>, Canvas.insertReorderBarrier]  first start launch played movies-held search2
+     344  worst  367   (handleResumeActivity)  [HardwareRenderer.nCreateProxy, BinderProxy.transactNative, SurfaceSession.nativeCreate]  first launch tabs tabs-again start
+     342  worst  104  HomePeek.collapse:190 < HomeActivity.dispatchKeyEvent  [MediaPlayer.nativeSetVideoTrack, Surface.nativeForceScopedDisconnect, SurfaceControl.nativeApplyTransaction]  down up
+     323  worst   96  Ui.text:190 < HomeActivity$16.run  [AssetManager.nativeApplyStyle, RenderNode.nCreate, TextView.setCompoundDrawablesWithIntrinsicBounds]  launch start up
+     242  worst   78   (performLayout)  [LinearLayout.getNextLocationOffset, SurfaceControl.nativeApplyTransaction, View.getContext]  first start tabs played launch
+     219  worst   46  Screen.dispatchKeyEvent:11 < BrowseActivity.dispatchKeyEvent  [ListView.setupChild, ViewGroup.resolvePadding, ViewGroup.hasBooleanFlag]  movies-held live-held
+     213  worst   46  VlcEngine.markStarting:120 < BrowseActivity$2.run  [FileDescriptor.sync, FastXmlSerializer.endTag, Linux.chmod]  live-step live-held
+     172  worst  367   (handleLaunchActivity)  [BinderProxy.transactNative, Class.newInstance, AssetManager.nativeThemeCreate]  launch start tabs tabs-again played first
+     166  worst   67  Ui.text:190 < SearchActivity$14.run  [ConfigurationBoundResourceCache.getInstance, String.startsWith, ContextThemeWrapper.getTheme]  search2
+     165  worst   54   (onInputEvent)  [ThreadLocal.get, InputEventSender.nativeSendKeyEvent, InputMethodManager.forContext]  movies-held live-held back-held
+     156  worst   69  BrowseActivity.onCreate:264 (handleLaunchActivity)  [AssetManager.nativeOpenXmlAsset, XmlBlock.nativeDestroyParseState, AccessibilityManager.isEnabled]  tabs tabs-again
+     149  worst   41  Glow.setColor:61 < Ambient$2.onAnimationUpdate  [ViewRootImpl.invalidateChild, HardwareRenderer.nNotifyFramePending, Rect.isEmpty]  along movies-held movies-step live-step
+     140  worst  367  Ui.text:190 < HomeActivity.onCreate (handleLaunchActivity)  [AssetManager.nativeApplyStyle, TypedArray.getIndex, ResourcesImpl$ThemeImpl.getKey]  first launch start
+     135  worst   69  Ui.input:248 < BrowseActivity.onCreate (handleLaunchActivity)  [BinderProxy.transactNative, SpannableStringBuilder.invalidateIndex, Rect.width]  tabs tabs-again
+     135  worst   74  TopBar.go:488 < TopBar$3.run  [BinderProxy.transactNative]  tabs tabs-again
+     122  worst  367  TopBar.build:243 < HomeActivity.onCreate (handleLaunchActivity)  [ICU.initLocaleDataNative, ICU.getBestDateTimePatternNative, Buffer.remaining]  first launch start
+     115  worst  367  Prefs.loadFavs:326 < HomeActivity.onCreate (handleLaunchActivity)  [StringFactory.newStringFromString, JSONTokener.nextValue, JSONTokener.nextString]  first launch start
+     107  worst   92   (handleStopActivity)  [Object.wait, View.cleanupDraw]  tabs played
+     106  worst   52  Watch.count:177 < Watch$5.onPreDraw  [RectF.offset, Rect.intersect]  tabs-again played launch first
+     105  worst   49  VlcEngine.markStarting:120 < Async$3.run  [FileDescriptor.sync, FastXmlSerializer.escapeAndAppendString, Buffer.<init>]  down up
+      97  worst   95  VlcEngine.<init>:34 < HomePeek$3.run  [VLCVideoLayout.setupLayout, VlcEngine.<init>, Objects.requireNonNull]  launch start
+      95  worst  145  ExoEngine.<init>:36 < PlayerActivity.onStart  [PlayerControlView.<init>, ExoEngine.<init>, PlayerView.<init>]  played
+      90  worst   75  TopBar.go:503 < TopBar$3.run  [BinderProxy.transactNative]  tabs
+      89  worst   69  BrowseActivity.onCreate:234 (handleLaunchActivity)  [Drawable.getChangingConfigurations, VectorDrawable$VObject.setTree, XmlBlock.nativeDestroy]  tabs tabs-again
+      82  worst   44  Glow.setColor:60 < Ambient$2.onAnimationUpdate  [Bitmap.nativeSetPixels, Bitmap.isMutable]  along down
+      81  worst   46  Glow.setColor:53 < Ambient$2.onAnimationUpdate  [Glow.setColor]  tabs live-step
+      78  worst   30  TopBar.go:502 < TopBar$3.run  [BinderProxy.transactNative]  tabs tabs-again
+      66  worst   96  Glass.<init>:82 < HomeActivity$16.run  [Paint.<init>]  start
+      65  worst   65  Async.busy:25 < HomeActivity$16.run  [Async.busy]  start
+      61  worst   67  WhatsNew.maybeShow:38 < HomeActivity$5.run  [Thread.nativeCreate]  first
+      60  worst   67  VlcHolder.get:2 < HomePeek$3.run  [VlcHolder.get]  first
+      59  worst  244  HomeActivity.shownSig:419 < HomeActivity.onCreate (handleLaunchActivity)  [HashMap.putVal, String.hashCode, Objects.hashCode]  first launch start
+      58  worst   58  HomePeek$13.run:488  [ImageView.applyAlpha]  down
+      57  worst   31  Cards.shelf:280 < Async$3.run  [AssetManager.nativeApplyStyle, ContextThemeWrapper.getTheme]  start
+      57  worst   65  Prefs.set:272 < HomeActivity$16.run  [StringBuilder.<init>, StringFactory.newStringFromChars]  start first
+      55  worst   31  Ui.text:190 < Adapters$Posters.getView (performLayout)  [AssetManager.nativeApplyStyle]  tabs tabs-again
+      55  worst   63  Adapters$ItemAdapter.attach:243 < BrowseActivity.onCreate (handleLaunchActivity)  [BinderProxy.transactNative, Arrays.copyOf]  tabs tabs-again
+      55  worst  145  PlayerFactory.create:44 < PlayerActivity.onStart  [MessageQueue.enqueueMessage, ExoPlayer$Builder$$ExternalSyntheticLambda19.apply, Ints.toArray]  played
+      54  worst   40  HomePeek.collapse:190 < HomeActivity.onPause (handlePauseActivity)  [MediaPlayer.nativeSetVideoTrack]  played
+      51  worst   51  Glass.draw:135 (performDraw)  [Color.pack]  start
+   13405  in all
+
+Memory and garbage collection (KB; collections, their ms, ms everything stood still):
+  first        old1 java=44767 native=119938 gc=88 gcms=3369 blocked=0 allocated=1335209440 scene=first
+  first        old2 java=38640 native=120897 gc=83 gcms=2883 blocked=196 allocated=1559489192 scene=first
+  first        new1 java=41024 native=122721 gc=7 gcms=587 blocked=0 allocated=197833264 scene=first
+  first        new2 java=33551 native=121877 gc=6 gcms=732 blocked=0 allocated=198085440 scene=first
+  launch       old1 java=41116 native=129363 gc=8 gcms=2071 blocked=881 allocated=214839640 scene=launch
+  launch       old2 java=32584 native=129678 gc=3 gcms=743 blocked=0 allocated=72734816 scene=launch
+  launch       new1 java=24455 native=126858 gc=3 gcms=672 blocked=0 allocated=65265288 scene=launch
+  launch       new2 java=29283 native=130191 gc=3 gcms=956 blocked=209 allocated=65390144 scene=launch
+  start        old1 java=38529 native=119215 gc=19 gcms=1757 blocked=0 allocated=366938968 scene=start
+  start        old2 java=25947 native=118690 gc=2 gcms=806 blocked=0 allocated=68811048 scene=start
+  start        new1 java=25899 native=117947 gc=1 gcms=746 blocked=0 allocated=63393000 scene=start
+  start        new2 java=24871 native=118069 gc=2 gcms=1172 blocked=0 allocated=63620464 scene=start
+  tabs-again   old1 java=52427 native=83693 gc=49 gcms=4571 blocked=0 allocated=919777184 scene=tabs-again
+  tabs-again   old2 java=40411 native=82940 gc=6 gcms=1653 blocked=0 allocated=119198208 scene=tabs-again
+  tabs-again   new1 java=32341 native=79785 gc=3 gcms=919 blocked=0 allocated=101627264 scene=tabs-again
+  tabs-again   new2 java=33473 native=79542 gc=4 gcms=1723 blocked=0 allocated=102072936 scene=tabs-again
+  movies-step  old1 java=57159 native=164216 gc=55 gcms=5716 blocked=0 allocated=1009984672 scene=movies-step
+  movies-step  old2 java=39447 native=167898 gc=11 gcms=2624 blocked=0 allocated=220986272 scene=movies-step
+  movies-step  new1 java=55909 native=162015 gc=7 gcms=1716 blocked=352 allocated=194261128 scene=movies-step
+  movies-step  new2 java=44329 native=163176 gc=8 gcms=2427 blocked=500 allocated=184031112 scene=movies-step
+  live-step    old1 java=12830 native=101122 gc=3 gcms=390 blocked=0 allocated=34662736 scene=live-step
+  live-step    old2 java=11144 native=100942 gc=6 gcms=443 blocked=0 allocated=34953184 scene=live-step
+  live-step    new1 java=9961 native=118704 gc=4 gcms=425 blocked=0 allocated=35809288 scene=live-step
+  live-step    new2 java=11774 native=119845 gc=4 gcms=306 blocked=0 allocated=36957456 scene=live-step
+  search2      old1 java=33038 native=34835 gc=1 gcms=38 blocked=0 allocated=55380320 scene=search2
+  search2      old2 java=33131 native=34881 gc=1 gcms=35 blocked=0 allocated=55584456 scene=search2
+  search2      new1 java=26910 native=52894 gc=5 gcms=535 blocked=0 allocated=68261160 scene=search2
+  search2      new2 java=32537 native=53317 gc=1 gcms=84 blocked=0 allocated=67666456 scene=search2
+  old1 TOTAL 93343 72808 12952 0 93343 94204 57686 25632 | Java Heap: 35968 49420 | Native Heap: 33468 35424 | Graphics: 0 0 | TOTAL PSS: 93343 TOTAL RSS: 202868 TOTAL SWAP (KB): 0 | VmHWM: 217804 kB | VmRSS: 176984 kB
+  old2 TOTAL 103083 85252 9744 0 103083 94361 57810 25711 | Java Heap: 36104 49556 | Native Heap: 33536 35496 | Graphics: 0 0 | TOTAL PSS: 103083 TOTAL RSS: 212452 TOTAL SWAP (KB): 0 | VmHWM: 227424 kB | VmRSS: 186568 kB
+  new1 TOTAL 114704 96960 9908 0 114704 112608 75835 25586 | Java Heap: 30836 44276 | Native Heap: 50356 52304 | Graphics: 0 0 | TOTAL PSS: 114704 TOTAL RSS: 224584 TOTAL SWAP (KB): 0 | VmHWM: 239736 kB | VmRSS: 208476 kB
+  new2 TOTAL 119735 102112 9656 0 119735 113110 76253 25756 | Java Heap: 35652 49092 | Native Heap: 50564 52480 | Graphics: 0 0 | TOTAL PSS: 119735 TOTAL RSS: 229188 TOTAL SWAP (KB): 0 | VmHWM: 249308 kB | VmRSS: 204192 kB
+  first old1 TotalTime: 1853
+  first old2 TotalTime: 1577
+  first new1 TotalTime: 1552
+  first new2 TotalTime: 1547
+  launch old1 TotalTime: 1067
+  launch old2 TotalTime: 1055
+  launch new1 TotalTime: 1112
+  launch new2 TotalTime: 1104
+  start old1 TotalTime: 1554
+  start old2 TotalTime: 1534
+  start new1 TotalTime: 1561
+  start new2 TotalTime: 1596

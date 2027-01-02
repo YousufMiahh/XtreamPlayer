@@ -1,0 +1,71 @@
+--------- beginning of main
+01-02 20:19:28.602 I/YMWATCH (12416): frames 0.6 0.3 0.3 0.3 0.3 0.4 0.3 0.4 0.3 0.3 0.2 0.2 0.3 0.3 0.2 0.2 0.5 0.2 0.2 0.6 1.4 0.8 0.3 0.3 0.3 0.9 0.8 0.2 0.3 0.3 0.3 0.3 0.2 0.2 0.2 0.2 0.3 0.2 0.2 0.9 0.3 0.3 0.3 0.3 0.4 0.3 0.4 0.3 0.3 0.3 0.5 0.2 0.3 0.2 0.2 0.2 0.2 0.3 0.6 3.1 0.2 0.3 0.5 3.2 0.8 0.4 0.3 0.3 0.3 0.3 0.3 0.2 0.3 0.2 0.2 0.2 0.2 0.2 0.7 0.2 0.3 0.3 0.3 0.4 0.3 0.3 0.3 0.3 0.3 0.4 0.2 0.3 0.2 0.2 0.2 0.2 0.2 0.7 0.2 0.3 0.3 0.3 0.3 0.3 0.3 0.3 42.7 0.2 0.2 0.3 0.3 0.2 0.2 12.2 0.2 0.2 0.7 0.2 0.2 0.3 0.3 0.3 0.3 0.4 0.3 0.3 40.7 37.6 0.3 21.9 0.2 0.2 0.2 0.2 0.2 0.7 0.2 31.8 0.4 0.2 0.2 0.3 0.3 0.2 0.3 0.3 0.3 0.2 0.3 0.2 0.2 0.2 0.2 0.2 0.6
+01-02 20:19:28.602 I/YMWATCH (12416): stats java=29616 native=49897 gc=3 gcms=1688 blocked=0 allocated=79461680 scene=along
+01-02 20:19:31.131 I/YMWATCH (12416): stats java=29616 native=49897 gc=3 gcms=1688 blocked=0 allocated=79461680 scene=before
+01-02 20:19:31.484 D/AndroidRuntime(12967): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 20:19:31.486 I/AndroidRuntime(12967): Using default boot image
+01-02 20:19:31.486 I/AndroidRuntime(12967): Leaving lock profiling enabled
+01-02 20:19:31.528 D/AndroidRuntime(12967): Calling main entry com.android.commands.input.Input
+01-02 20:19:31.686 I/YMWATCH (12416): held 32ms ;; 5/5 drawing
+01-02 20:19:31.728 I/YMWATCH (12416): held 36ms ;; 2/2 drawing
+01-02 20:19:31.767 I/YMWATCH (12416): held 33ms ;; 4/4 drawing
+01-02 20:19:31.810 I/YMWATCH (12416): held 37ms ;; 5/5 drawing
+01-02 20:19:31.849 I/YMWATCH (12416): held 34ms ;; 5/5 drawing
+01-02 20:19:31.941 I/YMWATCH (12416): held 36ms ;; 5/5 drawing
+01-02 20:19:32.006 I/YMWATCH (12416): held 57ms ;; 1/2 drawing ;; 1/2  (onInputEvent) [InputEventSender.nativeSendKeyEvent]
+01-02 20:19:32.058 I/YMWATCH (12416): held 31ms ;; 4/4 drawing
+01-02 20:19:32.106 I/YMWATCH (12416): held 42ms ;; 3/3 drawing
+01-02 20:19:32.145 I/YMWATCH (12416): held 34ms ;; 1/5  (onInputEvent) [KeyEvent.getKeyCode] ;; 4/5 drawing
+01-02 20:19:32.191 I/YMWATCH (12416): held 40ms ;; 6/6 drawing
+01-02 20:19:32.329 I/YMWATCH (12416): held 85ms ;; 1/10 drawing ;; 9/10  [BinderProxy.transactNative]
+01-02 20:19:32.377 I/YMWATCH (12416): held 43ms ;; 7/7 drawing
+01-02 20:19:32.425 I/YMWATCH (12416): held 37ms ;; 6/6 drawing
+01-02 20:19:32.496 I/YMWATCH (12416): held 65ms ;; 11/11 drawing
+01-02 20:19:32.541 I/YMWATCH (12416): held 39ms ;; 5/5 drawing
+01-02 20:19:32.573 I/YMWATCH (12416): held 24ms ;; 3/3 drawing
+01-02 20:19:32.623 I/YMWATCH (12416): held 44ms ;; 5/5 drawing
+01-02 20:19:32.663 I/YMWATCH (12416): held 30ms ;; 3/3 drawing
+01-02 20:19:32.745 I/YMWATCH (12416): held 28ms ;; 1/1 drawing
+01-02 20:19:32.797 I/YMWATCH (12416): held 46ms ;; 7/7 drawing
+01-02 20:19:32.845 I/YMWATCH (12416): held 42ms ;; 5/5 drawing
+01-02 20:19:32.888 I/YMWATCH (12416): held 37ms ;; 5/5 drawing
+01-02 20:19:32.931 I/YMWATCH (12416): held 38ms ;; 5/5 drawing
+01-02 20:19:33.017 I/YMWATCH (12416): held 79ms ;; 1/13  (onInputEvent) [ViewRootImpl.handleWindowFocusChanged] ;; 12/13 drawing
+01-02 20:19:33.109 I/YMWATCH (12416): held 61ms ;; 2/2 drawing
+01-02 20:19:33.180 I/YMWATCH (12416): held 27ms ;; 1/1  [InputEventSender.nativeDispose]
+01-02 20:19:33.333 I/YMWATCH (12416): held 71ms ;; 5/5 drawing
+01-02 20:19:33.400 I/YMWATCH (12416): held 42ms ;; 3/3 drawing
+01-02 20:19:33.440 I/YMWATCH (12416): held 35ms ;; 3/3 drawing
+01-02 20:19:33.499 I/YMWATCH (12416): held 53ms ;; 1/1 drawing
+01-02 20:19:33.534 I/YMWATCH (12416): held 29ms ;; 4/4 drawing
+01-02 20:19:33.579 I/YMWATCH (12416): held 39ms ;; 5/5 drawing
+01-02 20:19:33.623 I/YMWATCH (12416): held 38ms ;; 4/4 drawing
+01-02 20:19:33.662 I/YMWATCH (12416): held 33ms ;; 4/4 drawing
+01-02 20:19:33.699 I/YMWATCH (12416): held 30ms ;; 1/1 Cards$Picture.<init>:106 < Cards$SlotRow$1.run [NativeAllocationRegistry.registerNativeAllocation]
+01-02 20:19:33.757 I/YMWATCH (12416): held 18ms ;; 2/2 drawing
+01-02 20:19:33.797 I/YMWATCH (12416): held 32ms ;; 1/1 drawing
+01-02 20:19:33.855 I/YMWATCH (12416): held 52ms ;; 8/8 drawing
+01-02 20:19:33.891 I/YMWATCH (12416): held 28ms ;; 1/1 drawing
+01-02 20:19:33.958 I/YMWATCH (12416): held 61ms ;; 1/2 Screen.dispatchKeyEvent:11 < HomeActivity.dispatchKeyEvent [Activity.onUserInteraction] ;; 1/2 drawing
+01-02 20:19:33.998 I/YMWATCH (12416): held 35ms ;; 5/5 drawing
+01-02 20:19:34.046 I/YMWATCH (12416): held 40ms ;; 6/6 drawing
+01-02 20:19:34.072 I/YMWATCH (12416): held 21ms ;; 2/2 drawing
+01-02 20:19:34.075 D/AndroidRuntime(12967): Shutting down VM
+01-02 20:19:34.126 I/YMWATCH (12416): held 47ms ;; 2/2 drawing
+01-02 20:19:34.168 I/YMWATCH (12416): held 34ms ;; 5/5 drawing
+01-02 20:19:34.223 I/YMWATCH (12416): held 50ms ;; 3/4 drawing ;; 1/4  [DisplayEventReceiver.nativeScheduleVsync]
+01-02 20:19:34.255 I/YMWATCH (12416): held 25ms ;; 1/1 drawing
+01-02 20:19:34.308 I/YMWATCH (12416): held 45ms ;; 2/2 drawing
+01-02 20:19:34.348 I/YMWATCH (12416): held 30ms ;; 4/4 drawing
+01-02 20:19:34.410 I/YMWATCH (12416): held 57ms ;; 9/9 drawing
+01-02 20:19:34.447 I/YMWATCH (12416): held 29ms ;; 4/4 drawing
+01-02 20:19:34.485 I/YMWATCH (12416): held 32ms ;; 4/4 drawing
+01-02 20:19:34.529 I/YMWATCH (12416): held 38ms ;; 5/5 drawing
+01-02 20:19:34.577 I/YMWATCH (12416): held 41ms ;; 5/5 drawing
+01-02 20:19:34.613 I/YMWATCH (12416): held 27ms ;; 1/1 drawing
+01-02 20:19:34.694 I/YMWATCH (12416): held 23ms ;; 3/3 drawing
+01-02 20:19:34.746 I/YMWATCH (12416): held 46ms ;; 1/1 drawing
+01-02 20:19:34.793 I/YMWATCH (12416): held 41ms ;; 6/6 drawing
+01-02 20:19:34.842 I/YMWATCH (12416): held 43ms ;; 1/1 drawing
+01-02 20:19:35.531 I/YMWATCH (12416): frames 0.7 0.7 24.4 0.2 0.4 0.3 0.3 0.3 0.3 38.7 1.1 0.2 0.2 0.2 0.2 0.4 0.2 0.2 0.2 2.2 0.3 0.2 0.3 1.0 0.3 0.3 0.3 0.9 1.5 0.2 0.3 1.0 0.2 0.3 0.3 0.9 3.0 1.1 1.5 40.6 0.9 0.4 1.5 10.6 1.7 0.3 7.6 0.3 1.0 2.4 0.2 0.2 3.2 0.3 0.3 1.3 0.2 1.0 7.3 0.3 35.3 0.2 0.8 0.3 0.2 0.3 0.2 0.3 0.3 0.3 0.2 0.2 0.3 0.2 0.2
+01-02 20:19:35.531 I/YMWATCH (12416): stats java=30904 native=51248 gc=3 gcms=1688 blocked=0 allocated=80780656 scene=along-held

@@ -1,0 +1,7 @@
+Starting: Intent { cmp=com.xtreamplayer.tv/.HomeActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.xtreamplayer.tv/.HomeActivity
+TotalTime: 1596
+WaitTime: 1603
+Complete

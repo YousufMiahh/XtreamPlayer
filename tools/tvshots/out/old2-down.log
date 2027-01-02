@@ -1,0 +1,161 @@
+--------- beginning of main
+01-02 20:13:32.506 I/YMWATCH ( 9860): held 49ms ;; 8/8 drawing
+01-02 20:13:32.545 I/YMWATCH ( 9860): held 33ms ;; 4/4 drawing
+01-02 20:13:32.584 I/YMWATCH ( 9860): held 32ms ;; 3/3 drawing
+01-02 20:13:32.626 I/YMWATCH ( 9860): held 36ms ;; 2/2 drawing
+01-02 20:13:32.721 I/YMWATCH ( 9860): held 89ms ;; 2/2 drawing
+01-02 20:13:32.772 I/YMWATCH ( 9860): held 38ms ;; 1/1 Glow.setColor:60 < Ambient$2.onAnimationUpdate [Bitmap.isMutable]
+01-02 20:13:32.819 I/YMWATCH ( 9860): held 35ms ;; 4/4 drawing
+01-02 20:13:32.859 I/YMWATCH ( 9860): held 34ms ;; 4/4 drawing
+01-02 20:13:32.913 I/YMWATCH ( 9860): held 49ms ;; 1/7  [Reference.get] ;; 6/7 drawing
+01-02 20:13:32.956 I/YMWATCH ( 9860): held 37ms ;; 6/6 drawing
+01-02 20:13:35.475 I/YMWATCH ( 9860): frames 2.0 24.7 0.7 0.9 1.0 8.5 0.7 1.2 1.0 0.7 0.7 0.8 0.7 0.9 0.6 0.6 0.6 0.6 0.7 1.3 4.4 3.5 22.0 0.8 1.0 0.6 1.2 0.6 0.5 0.7 0.5 0.6 6.9 19.1 0.4 0.4 0.5 0.5 0.3 0.3 0.3 0.3 0.3 0.3 0.2 0.4 0.4 0.2 1.9 0.4 0.3 0.4 0.3 0.4 1.1 2.1 2.6 0.5 0.4 0.5 0.4 0.4 0.4 0.3 0.2 0.2 0.3 47.0 1.9 0.3 8.0 19.4 0.3 0.3 0.2 0.2 0.4 0.3 0.3 0.3 0.6 0.2 0.3 0.3 0.4 15.1 0.3 1.5 12.3 0.5 0.5 0.5 0.6 0.6 0.8 0.5 0.4 0.6 0.4 0.4 34.7 8.4 0.4 0.3 0.4
+01-02 20:13:35.475 I/YMWATCH ( 9860): stats java=22698 native=41831 gc=3 gcms=1057 blocked=0 allocated=71674208 scene=before
+01-02 20:13:35.830 D/AndroidRuntime(10221): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 20:13:35.831 I/AndroidRuntime(10221): Using default boot image
+01-02 20:13:35.831 I/AndroidRuntime(10221): Leaving lock profiling enabled
+01-02 20:13:35.871 D/AndroidRuntime(10221): Calling main entry com.android.commands.input.Input
+01-02 20:13:35.875 D/AndroidRuntime(10221): Shutting down VM
+01-02 20:13:35.953 I/YMWATCH ( 9860): held 30ms ;; 4/4 drawing
+01-02 20:13:35.995 I/YMWATCH ( 9860): held 34ms ;; 5/5 drawing
+01-02 20:13:36.060 I/YMWATCH ( 9860): held 25ms ;; 3/3 drawing
+01-02 20:13:36.102 I/YMWATCH ( 9860): held 37ms ;; 1/1 drawing
+01-02 20:13:36.147 I/YMWATCH ( 9860): held 38ms ;; 5/5 drawing
+01-02 20:13:36.190 I/YMWATCH ( 9860): held 38ms ;; 5/5 drawing
+01-02 20:13:36.225 I/YMWATCH ( 9860): held 28ms ;; 3/3 drawing
+01-02 20:13:36.270 I/YMWATCH ( 9860): held 39ms ;; 2/2 drawing
+01-02 20:13:36.311 I/YMWATCH ( 9860): held 34ms ;; 5/5 drawing
+01-02 20:13:36.357 I/YMWATCH ( 9860): held 38ms ;; 1/1 drawing
+01-02 20:13:36.408 I/YMWATCH ( 9860): held 45ms ;; 6/6 drawing
+01-02 20:13:36.447 I/YMWATCH ( 9860): held 32ms ;; 4/4 drawing
+01-02 20:13:36.490 I/YMWATCH ( 9860): held 38ms ;; 6/6 drawing
+01-02 20:13:36.546 I/YMWATCH ( 9860): held 47ms ;; 7/7 drawing
+01-02 20:13:36.591 I/YMWATCH ( 9860): held 40ms ;; 4/4 drawing
+01-02 20:13:36.681 I/YMWATCH ( 9860): held 38ms ;; 5/5 drawing
+01-02 20:13:36.719 I/YMWATCH ( 9860): held 31ms ;; 4/4 drawing
+01-02 20:13:37.251 D/AndroidRuntime(10234): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 20:13:37.252 I/AndroidRuntime(10234): Using default boot image
+01-02 20:13:37.252 I/AndroidRuntime(10234): Leaving lock profiling enabled
+01-02 20:13:37.292 D/AndroidRuntime(10234): Calling main entry com.android.commands.input.Input
+01-02 20:13:37.299 D/AndroidRuntime(10234): Shutting down VM
+01-02 20:13:37.372 I/YMWATCH ( 9860): held 16ms ;; 2/2 drawing
+01-02 20:13:37.423 I/YMWATCH ( 9860): held 45ms ;; 6/6 drawing
+01-02 20:13:37.467 I/YMWATCH ( 9860): held 38ms ;; 6/6 drawing
+01-02 20:13:37.573 I/YMWATCH ( 9860): held 100ms ;; 3/3 drawing
+01-02 20:13:37.630 I/YMWATCH ( 9860): held 50ms ;; 2/2 drawing
+01-02 20:13:37.678 I/YMWATCH ( 9860): held 42ms ;; 4/4 drawing
+01-02 20:13:37.731 I/YMWATCH ( 9860): held 47ms ;; 1/1  [RenderNode.getElevation]
+01-02 20:13:37.769 I/YMWATCH ( 9860): held 33ms ;; 5/5 drawing
+01-02 20:13:37.832 I/YMWATCH ( 9860): held 57ms ;; 1/1 drawing
+01-02 20:13:37.912 I/YMWATCH ( 9860): held 75ms ;; 1/8 Glass.layers:143 < Glass.draw (performDraw) [BaseCanvas.nDrawRoundRect] ;; 1/8  [SurfaceControl.nativeCreate] ;; 1/8 drawing ;; 5/8  [BinderProxy.transactNative]
+01-02 20:13:37.955 I/YMWATCH ( 9860): held 34ms ;; 2/2 drawing
+01-02 20:13:38.018 I/YMWATCH ( 9860): held 58ms ;; 1/1 HomePeek$13.run:488 [ImageView.applyAlpha]
+01-02 20:13:38.046 I/YMWATCH ( 9860): held 22ms ;; 1/1 VlcEngine.markStarting:120 < VlcEngine$1.onEvent [FastXmlSerializer.escapeAndAppendString]
+01-02 20:13:38.075 I/YMWATCH ( 9860): held 23ms ;; 3/3 drawing
+01-02 20:13:38.117 I/YMWATCH ( 9860): held 36ms ;; 5/5 drawing
+01-02 20:13:38.245 I/YMWATCH ( 9860): held 122ms ;; 15/15 drawing
+01-02 20:13:38.514 I/YMWATCH ( 9860): held 264ms ;; 48/48 drawing
+01-02 20:13:38.637 I/YMWATCH ( 9860): held 23ms ;; 3/3 drawing
+01-02 20:13:38.713 I/YMWATCH ( 9860): held 70ms ;; 8/8 drawing
+01-02 20:13:38.851 I/YMWATCH ( 9860): held 126ms ;; 23/23 drawing
+01-02 20:13:38.878 D/AndroidRuntime(10259): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 20:13:38.881 I/AndroidRuntime(10259): Using default boot image
+01-02 20:13:38.881 I/AndroidRuntime(10259): Leaving lock profiling enabled
+01-02 20:13:38.922 I/YMWATCH ( 9860): held 65ms ;; 7/7 drawing
+01-02 20:13:39.026 I/YMWATCH ( 9860): held 98ms ;; 15/15 drawing
+01-02 20:13:39.064 D/AndroidRuntime(10259): Calling main entry com.android.commands.input.Input
+01-02 20:13:39.105 D/AndroidRuntime(10259): Shutting down VM
+01-02 20:13:39.141 I/YMWATCH ( 9860): held 31ms ;; 1/3 Glass.onBoundsChange:73 (performDraw) [Paint.setShader] ;; 2/3 drawing
+01-02 20:13:39.216 I/YMWATCH ( 9860): held 69ms ;; 10/10 drawing
+01-02 20:13:39.324 I/YMWATCH ( 9860): held 102ms ;; 17/17 drawing
+01-02 20:13:39.373 I/YMWATCH ( 9860): held 37ms ;; 5/5 drawing
+01-02 20:13:39.419 I/YMWATCH ( 9860): held 38ms ;; 5/5 drawing
+01-02 20:13:39.475 I/YMWATCH ( 9860): held 50ms ;; 8/8 drawing
+01-02 20:13:39.510 I/YMWATCH ( 9860): held 27ms ;; 4/4 drawing
+01-02 20:13:39.551 I/YMWATCH ( 9860): held 32ms ;; 3/3 drawing
+01-02 20:13:39.598 I/YMWATCH ( 9860): held 39ms ;; 6/6 drawing
+01-02 20:13:39.637 I/YMWATCH ( 9860): held 33ms ;; 4/4 drawing
+01-02 20:13:39.740 I/YMWATCH ( 9860): held 42ms ;; 6/6 drawing
+01-02 20:13:39.778 I/YMWATCH ( 9860): held 17ms ;; 1/2 drawing ;; 1/2  [BinderProxy.transactNative]
+01-02 20:13:39.839 I/YMWATCH ( 9860): held 48ms ;; 5/5 drawing
+01-02 20:13:39.941 I/YMWATCH ( 9860): held 96ms ;; 6/6 drawing
+01-02 20:13:40.317 I/YMWATCH ( 9860): held 49ms ;; 5/5 drawing
+01-02 20:13:40.434 I/YMWATCH ( 9860): held 34ms ;; 5/5 drawing
+01-02 20:13:40.487 I/YMWATCH ( 9860): held 46ms ;; 4/4 drawing
+01-02 20:13:40.567 I/YMWATCH ( 9860): held 45ms ;; 6/6 drawing
+01-02 20:13:40.623 I/YMWATCH ( 9860): held 34ms ;; 4/4 drawing
+01-02 20:13:40.677 I/YMWATCH ( 9860): held 48ms ;; 1/8  [MessageQueue.next] ;; 7/8 drawing
+01-02 20:13:40.702 I/YMWATCH ( 9860): held 19ms ;; 2/2 drawing
+01-02 20:13:40.704 D/AndroidRuntime(10285): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 20:13:40.713 I/AndroidRuntime(10285): Using default boot image
+01-02 20:13:40.713 I/AndroidRuntime(10285): Leaving lock profiling enabled
+01-02 20:13:40.747 I/YMWATCH ( 9860): held 26ms ;; 1/1 drawing
+01-02 20:13:40.788 I/YMWATCH ( 9860): held 26ms ;; 1/1 drawing
+01-02 20:13:40.845 I/YMWATCH ( 9860): held 31ms ;; 3/3 drawing
+01-02 20:13:40.892 I/YMWATCH ( 9860): held 38ms ;; 3/3 drawing
+01-02 20:13:40.893 D/AndroidRuntime(10285): Calling main entry com.android.commands.input.Input
+01-02 20:13:40.956 I/YMWATCH ( 9860): held 58ms ;; 7/7 HomePeek.collapse:190 < HomeActivity.dispatchKeyEvent [MediaPlayer.nativeSetVideoTrack]
+01-02 20:13:40.960 D/AndroidRuntime(10285): Shutting down VM
+01-02 20:13:41.000 I/YMWATCH ( 9860): held 32ms ;; 1/1 drawing
+01-02 20:13:41.061 I/YMWATCH ( 9860): held 33ms ;; 4/4 drawing
+01-02 20:13:41.113 I/YMWATCH ( 9860): held 46ms ;; 6/6 drawing
+01-02 20:13:41.163 I/YMWATCH ( 9860): held 44ms ;; 7/7 drawing
+01-02 20:13:41.221 I/YMWATCH ( 9860): held 53ms ;; 8/8 drawing
+01-02 20:13:41.266 I/YMWATCH ( 9860): held 37ms ;; 5/5 drawing
+01-02 20:13:41.306 I/YMWATCH ( 9860): held 35ms ;; 4/4 drawing
+01-02 20:13:41.354 I/YMWATCH ( 9860): held 42ms ;; 5/5 drawing
+01-02 20:13:41.405 I/YMWATCH ( 9860): held 46ms ;; 7/7 drawing
+01-02 20:13:41.456 I/YMWATCH ( 9860): held 45ms ;; 7/7 drawing
+01-02 20:13:41.499 I/YMWATCH ( 9860): held 37ms ;; 2/2 drawing
+01-02 20:13:41.591 I/YMWATCH ( 9860): held 46ms ;; 6/6 drawing
+01-02 20:13:41.650 I/YMWATCH ( 9860): held 54ms ;; 2/2 drawing
+01-02 20:13:41.710 I/YMWATCH ( 9860): held 53ms ;; 8/8 drawing
+01-02 20:13:41.809 I/YMWATCH ( 9860): held 93ms ;; 7/7 drawing
+01-02 20:13:42.191 I/YMWATCH ( 9860): held 20ms ;; 2/2 drawing
+01-02 20:13:42.214 I/YMWATCH ( 9860): held 17ms ;; 1/1 drawing
+01-02 20:13:42.260 I/YMWATCH ( 9860): held 39ms ;; 5/5 drawing
+01-02 20:13:42.323 I/YMWATCH ( 9860): held 41ms ;; 4/4 drawing
+01-02 20:13:42.359 I/YMWATCH ( 9860): held 28ms ;; 3/3 drawing
+01-02 20:13:42.413 I/YMWATCH ( 9860): held 31ms ;; 3/3 drawing
+01-02 20:13:42.442 I/YMWATCH ( 9860): held 23ms ;; 3/3 drawing
+01-02 20:13:42.503 I/YMWATCH ( 9860): held 54ms ;; 6/6 drawing
+01-02 20:13:42.578 I/YMWATCH ( 9860): held 49ms ;; 6/6 drawing
+01-02 20:13:42.638 I/YMWATCH ( 9860): held 54ms ;; 4/4 drawing
+01-02 20:13:42.734 I/YMWATCH ( 9860): held 33ms ;; 1/1 drawing
+01-02 20:13:42.773 D/AndroidRuntime(10305): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 20:13:42.793 I/AndroidRuntime(10305): Using default boot image
+01-02 20:13:42.793 I/AndroidRuntime(10305): Leaving lock profiling enabled
+01-02 20:13:42.929 D/AndroidRuntime(10305): Calling main entry com.android.commands.input.Input
+01-02 20:13:42.941 D/AndroidRuntime(10305): Shutting down VM
+01-02 20:13:43.023 I/YMWATCH ( 9860): held 47ms ;; 1/2  (performMeasure) [Paint.nGetFontMetricsInt] ;; 1/2 drawing
+01-02 20:13:43.068 I/YMWATCH ( 9860): held 36ms ;; 3/3 drawing
+01-02 20:13:43.159 I/YMWATCH ( 9860): held 40ms ;; 6/6 drawing
+01-02 20:13:43.221 I/YMWATCH ( 9860): held 57ms ;; 2/2 drawing
+01-02 20:13:43.268 I/YMWATCH ( 9860): held 41ms ;; 6/6 drawing
+01-02 20:13:43.328 I/YMWATCH ( 9860): held 54ms ;; 7/7 drawing
+01-02 20:13:43.372 I/YMWATCH ( 9860): held 27ms ;; 3/3 drawing
+01-02 20:13:43.413 I/YMWATCH ( 9860): held 34ms ;; 2/2 drawing
+01-02 20:13:43.518 I/YMWATCH ( 9860): held 23ms ;; 2/2 drawing
+01-02 20:13:43.563 I/YMWATCH ( 9860): held 26ms ;; 3/3 drawing
+01-02 20:13:43.651 I/YMWATCH ( 9860): held 82ms ;; 13/13 drawing
+01-02 20:13:43.704 I/YMWATCH ( 9860): held 26ms ;; 3/3 drawing
+01-02 20:13:44.108 I/YMWATCH ( 9860): held 53ms ;; 5/5 drawing
+01-02 20:13:44.133 I/YMWATCH ( 9860): held 17ms ;; 1/1 drawing
+01-02 20:13:44.170 I/YMWATCH ( 9860): held 30ms ;; 4/4 drawing
+01-02 20:13:44.204 I/YMWATCH ( 9860): held 28ms ;; 3/3 drawing
+01-02 20:13:44.242 I/YMWATCH ( 9860): held 33ms ;; 3/4 drawing ;; 1/4  [ViewRootImpl.doTraversal]
+01-02 20:13:44.282 I/YMWATCH ( 9860): held 34ms ;; 5/5 drawing
+01-02 20:13:44.357 I/YMWATCH ( 9860): held 64ms ;; 9/9 drawing
+01-02 20:13:44.425 I/YMWATCH ( 9860): held 46ms ;; 2/2 drawing
+01-02 20:13:44.450 I/YMWATCH ( 9860): held 19ms ;; 2/2 drawing
+01-02 20:13:44.528 I/YMWATCH ( 9860): held 73ms ;; 1/7  (performDraw) [FrameInfo.markDrawStart] ;; 6/7 drawing
+01-02 20:13:44.561 D/AndroidRuntime(10325): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 20:13:44.584 I/AndroidRuntime(10325): Using default boot image
+01-02 20:13:44.584 I/AndroidRuntime(10325): Leaving lock profiling enabled
+01-02 20:13:44.599 I/YMWATCH ( 9860): held 30ms ;; 3/3 drawing
+01-02 20:13:44.623 I/YMWATCH ( 9860): held 18ms ;; 2/2 drawing
+01-02 20:13:44.660 I/YMWATCH ( 9860): held 31ms ;; 2/2 drawing
+01-02 20:13:44.714 D/AndroidRuntime(10325): Calling main entry com.android.commands.input.Input
+01-02 20:13:44.720 D/AndroidRuntime(10325): Shutting down VM
+01-02 20:13:47.048 I/YMWATCH ( 9860): frames 0.9 1.7 0.6 1.0 0.5 0.7 0.5 0.5 0.4 0.5 0.4 0.6 0.4 0.4 0.3 0.4 0.4 0.3 0.4 0.8 1.9 22.7 1.3 1.5 4.8 1.6 1.7 1.8 51.2 1.3 0.6 57.1 2.1 1.4 0.2 3.0 0.2 0.3 0.9 0.3 0.2 0.3 0.3 1.4 17.4 4.3 2.6 2.6 4.7 5.0 2.0 1.6 0.6 0.5 0.3 0.5 18.4 0.9 0.4 1.3 0.3 0.3 0.3 0.2 0.2 3.0 0.4 0.4 0.4 0.3 0.3 0.2 0.3 0.2 0.3 0.4 1.5 4.5 31.0 2.7 1.8 2.6 6.0 2.9 4.3 4.0 1.5 0.6 10.3 5.9 0.3 0.5 0.4 1.7 0.2 0.4 0.2 0.2 0.2 0.2 0.2 0.2 0.2 0.3 0.4 6.5 0.5 0.5 0.2 0.3 0.3 1.0 0.9 44.7 5.9 46.8 1.4 1.5 5.1 1.4 1.9 1.5 0.7 0.5 2.1 0.7 8.2 0.3 1.4 0.3 0.2 0.5 0.5 0.2 0.4 3.5 0.2 0.2 0.2 22.6 4.0 0.2 0.2 0.2 0.2
+01-02 20:13:47.048 I/YMWATCH ( 9860): stats java=24175 native=124894 gc=5 gcms=1625 blocked=0 allocated=82867456 scene=down

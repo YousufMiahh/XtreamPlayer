@@ -1,0 +1,71 @@
+--------- beginning of main
+01-02 20:14:14.585 I/YMWATCH ( 9860): frames 0.7 0.3 0.3 0.2 0.3 0.3 0.3 0.3 0.3 0.2 0.2 0.2 0.3 0.2 0.2 0.2 0.2 0.2 0.2 0.2 0.5 0.9 0.3 0.3 0.3 0.3 2.4 0.8 0.3 0.6 0.4 0.2 0.3 0.2 0.2 0.2 0.3 0.2 0.2 0.2 0.6 0.3 0.2 0.4 1.5 0.4 0.2 0.3 0.2 0.2 3.6 0.3 0.2 0.4 0.2 0.2 0.2 0.2 0.2 0.2 0.6 0.7 25.0 0.2 0.4 4.2 0.3 0.5 0.3 0.3 0.3 0.2 0.2 0.5 0.2 0.4 0.2 0.3 0.2 0.7 0.3 0.4 0.3 0.3 0.3 0.3 0.6 0.3 0.2 0.2 0.3 0.3 0.3 0.2 0.3 0.2 0.2 0.2 0.2 0.6 0.2 0.2 0.3 0.2 0.4 0.3 0.4 0.2 0.2 0.3 0.2 0.2 0.2 0.2 0.2 0.2 0.2 0.6 0.2 0.6 0.2 26.6 0.2 0.2 0.3 0.2 0.4 0.5 0.3 0.3 0.2 0.2 0.2 0.2 0.2 0.2 0.3 0.2 0.6 0.2 24.7 0.2 0.2 0.4 0.2 0.3 0.2 0.2 0.2 0.2 37.4 0.2 0.2 0.2 0.9 0.2 0.2 0.2 1.4
+01-02 20:14:14.585 I/YMWATCH ( 9860): stats java=30088 native=49877 gc=5 gcms=1625 blocked=0 allocated=88922784 scene=along
+01-02 20:14:17.114 I/YMWATCH ( 9860): stats java=30088 native=49877 gc=5 gcms=1625 blocked=0 allocated=88922784 scene=before
+01-02 20:14:17.465 D/AndroidRuntime(10579): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 20:14:17.466 I/AndroidRuntime(10579): Using default boot image
+01-02 20:14:17.466 I/AndroidRuntime(10579): Leaving lock profiling enabled
+01-02 20:14:17.505 D/AndroidRuntime(10579): Calling main entry com.android.commands.input.Input
+01-02 20:14:17.586 I/YMWATCH ( 9860): held 31ms ;; 1/1 Ui.text:190 < Cards$SlotRow$1.run [TypedArray.obtain]
+01-02 20:14:17.633 I/YMWATCH ( 9860): held 30ms ;; 3/3 drawing
+01-02 20:14:17.673 I/YMWATCH ( 9860): held 24ms ;; 2/2 drawing
+01-02 20:14:17.710 I/YMWATCH ( 9860): held 29ms ;; 2/2 drawing
+01-02 20:14:17.757 I/YMWATCH ( 9860): held 42ms ;; 5/5 drawing
+01-02 20:14:17.822 I/YMWATCH ( 9860): held 57ms ;; 5/5 drawing
+01-02 20:14:17.844 I/YMWATCH ( 9860): held 17ms ;; 2/2 drawing
+01-02 20:14:17.889 I/YMWATCH ( 9860): held 39ms ;; 5/5 drawing
+01-02 20:14:17.925 I/YMWATCH ( 9860): held 30ms ;; 3/3 drawing
+01-02 20:14:17.967 I/YMWATCH ( 9860): held 31ms ;; 1/1 drawing
+01-02 20:14:18.003 I/YMWATCH ( 9860): held 31ms ;; 4/4 drawing
+01-02 20:14:18.051 I/YMWATCH ( 9860): held 42ms ;; 7/7 drawing
+01-02 20:14:18.091 I/YMWATCH ( 9860): held 35ms ;; 1/1 drawing
+01-02 20:14:18.135 I/YMWATCH ( 9860): held 38ms ;; 6/6 drawing
+01-02 20:14:18.176 I/YMWATCH ( 9860): held 35ms ;; 5/5 drawing
+01-02 20:14:18.228 I/YMWATCH ( 9860): held 44ms ;; 2/2 drawing
+01-02 20:14:18.268 I/YMWATCH ( 9860): held 23ms ;; 3/3 drawing
+01-02 20:14:18.298 I/YMWATCH ( 9860): held 24ms ;; 3/3 drawing
+01-02 20:14:18.352 I/YMWATCH ( 9860): held 48ms ;; 1/5 Screen.dispatchKeyEvent:11 < HomeActivity.dispatchKeyEvent [HorizontalScrollView.canScroll] ;; 4/5 drawing
+01-02 20:14:18.397 I/YMWATCH ( 9860): held 39ms ;; 5/5 drawing
+01-02 20:14:18.449 I/YMWATCH ( 9860): held 44ms ;; 6/6 drawing
+01-02 20:14:18.494 I/YMWATCH ( 9860): held 39ms ;; 6/6 drawing
+01-02 20:14:18.547 I/YMWATCH ( 9860): held 47ms ;; 6/6 drawing
+01-02 20:14:18.583 I/YMWATCH ( 9860): held 30ms ;; 4/4 drawing
+01-02 20:14:18.641 I/YMWATCH ( 9860): held 50ms ;; 7/7 drawing
+01-02 20:14:18.665 I/YMWATCH ( 9860): held 18ms ;; 1/1 drawing
+01-02 20:14:18.712 I/YMWATCH ( 9860): held 25ms ;; 3/3 drawing
+01-02 20:14:18.810 I/YMWATCH ( 9860): held 45ms ;; 1/6 Ambient.animateTo:95 < HomeActivity.dispatchKeyEvent [Keyframe.<init>] ;; 5/6 drawing
+01-02 20:14:18.861 I/YMWATCH ( 9860): held 46ms ;; 6/6 drawing
+01-02 20:14:18.905 I/YMWATCH ( 9860): held 38ms ;; 5/5 drawing
+01-02 20:14:18.938 I/YMWATCH ( 9860): held 27ms ;; 3/3 drawing
+01-02 20:14:18.978 I/YMWATCH ( 9860): held 35ms ;; 4/4 drawing
+01-02 20:14:19.032 I/YMWATCH ( 9860): held 46ms ;; 1/1 drawing
+01-02 20:14:19.127 I/YMWATCH ( 9860): held 31ms ;; 4/4 drawing
+01-02 20:14:19.179 I/YMWATCH ( 9860): held 46ms ;; 7/7 drawing
+01-02 20:14:19.222 I/YMWATCH ( 9860): held 37ms ;; 6/6 drawing
+01-02 20:14:19.280 I/YMWATCH ( 9860): held 50ms ;; 7/7 drawing
+01-02 20:14:19.320 I/YMWATCH ( 9860): held 33ms ;; 4/4 drawing
+01-02 20:14:19.360 I/YMWATCH ( 9860): held 31ms ;; 4/4 drawing
+01-02 20:14:19.400 I/YMWATCH ( 9860): held 33ms ;; 4/4 drawing
+01-02 20:14:19.446 I/YMWATCH ( 9860): held 39ms ;; 3/3 drawing
+01-02 20:14:19.492 I/YMWATCH ( 9860): held 23ms ;; 2/2 drawing
+01-02 20:14:19.541 I/YMWATCH ( 9860): held 43ms ;; 7/7 drawing
+01-02 20:14:19.610 I/YMWATCH ( 9860): held 63ms ;; 3/3 drawing
+01-02 20:14:19.644 I/YMWATCH ( 9860): held 26ms ;; 3/3 drawing
+01-02 20:14:19.683 I/YMWATCH ( 9860): held 33ms ;; 4/4 drawing
+01-02 20:14:19.684 D/AndroidRuntime(10579): Shutting down VM
+01-02 20:14:19.728 I/YMWATCH ( 9860): held 27ms ;; 4/4 drawing
+01-02 20:14:19.779 I/YMWATCH ( 9860): held 46ms ;; 6/6 drawing
+01-02 20:14:19.819 I/YMWATCH ( 9860): held 34ms ;; 3/3 drawing
+01-02 20:14:19.854 I/YMWATCH ( 9860): held 29ms ;; 4/4 drawing
+01-02 20:14:19.901 I/YMWATCH ( 9860): held 39ms ;; 1/1 drawing
+01-02 20:14:19.948 I/YMWATCH ( 9860): held 40ms ;; 6/6 drawing
+01-02 20:14:19.980 I/YMWATCH ( 9860): held 26ms ;; 4/4 drawing
+01-02 20:14:20.032 I/YMWATCH ( 9860): held 45ms ;; 2/2 drawing
+01-02 20:14:20.081 I/YMWATCH ( 9860): held 42ms ;; 2/2 drawing
+01-02 20:14:20.166 I/YMWATCH ( 9860): held 44ms ;; 2/2 drawing
+01-02 20:14:20.216 I/YMWATCH ( 9860): held 43ms ;; 2/2 drawing
+01-02 20:14:20.264 I/YMWATCH ( 9860): held 23ms ;; 2/2 drawing
+01-02 20:14:20.308 I/YMWATCH ( 9860): held 38ms ;; 3/3 drawing
+01-02 20:14:20.405 I/YMWATCH ( 9860): held 91ms ;; 9/9 drawing
+01-02 20:14:21.124 I/YMWATCH ( 9860): frames 0.8 0.8 4.2 0.9 0.2 1.0 0.8 10.0 0.4 0.9 2.8 0.5 0.3 0.8 0.2 1.2 0.2 3.4 1.7 0.2 0.2 1.2 0.3 0.8 1.3 0.3 0.2 0.8 0.8 0.2 0.3 1.3 2.6 0.8 0.2 0.3 0.2 1.2 1.1 0.2 0.2 4.1 1.4 0.2 0.2 4.5 7.9 5.0 0.2 0.9 0.3 0.2 0.3 0.2 0.2 0.2 0.2 0.2 0.2 0.2 0.2 0.4 0.2 0.2 0.2 0.2
+01-02 20:14:21.124 I/YMWATCH ( 9860): stats java=35176 native=53137 gc=5 gcms=1625 blocked=0 allocated=94133120 scene=along-held

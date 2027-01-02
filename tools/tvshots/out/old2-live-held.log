@@ -1,0 +1,112 @@
+--------- beginning of main
+01-02 20:16:23.938 I/YMWATCH (11461): held 67ms ;; 8/8 drawing
+01-02 20:16:24.044 I/YMWATCH (11461): held 100ms ;; 17/17 drawing
+01-02 20:16:24.082 I/YMWATCH (11461): held 18ms ;; 1/1 drawing
+01-02 20:16:24.115 I/YMWATCH (11461): held 26ms ;; 3/3 drawing
+01-02 20:16:26.727 I/YMWATCH (11461): frames 66.9 0.6 44.7 1.1 1.3 12.2 0.5 2.2 26.3 0.5 0.6 25.8 0.5 0.6 0.4 0.4 0.5 0.4 0.4 0.5 0.4 0.4 2.5 0.3 11.3 0.3 0.3 0.5 0.7 0.3 0.2 0.3 0.3 0.3 0.3 0.3 3.1 0.3 0.4 1.0 0.2 0.3 0.3 0.3 0.2 0.3 0.3 15.8 0.3 0.3 0.4 0.6 0.4 6.2 2.1 0.3 0.3 0.4 1.6 1.3 0.3 24.5 0.2 0.3 0.3 0.2 0.3 6.0 0.3 0.3 9.5 28.4 0.3 1.8 0.7 0.6 0.6 0.4 0.5 0.6 0.6 0.5 3.1 0.8 0.5 3.2 0.4 0.4 0.4 0.4 0.4 0.7 0.6 0.5 2.5 0.5 0.4 0.3 0.3 0.2 0.2 0.4 6.2 18.8 0.5 0.2 0.4 0.2 0.3 0.4 0.3
+01-02 20:16:26.727 I/YMWATCH (11461): stats java=12226 native=97974 gc=1 gcms=10 blocked=0 allocated=18512376 scene=before
+01-02 20:16:27.093 D/AndroidRuntime(11626): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 20:16:27.094 I/AndroidRuntime(11626): Using default boot image
+01-02 20:16:27.094 I/AndroidRuntime(11626): Leaving lock profiling enabled
+01-02 20:16:27.145 D/AndroidRuntime(11626): Calling main entry com.android.commands.input.Input
+01-02 20:16:27.246 I/YMWATCH (11461): held 63ms ;; 8/8 drawing
+01-02 20:16:27.287 I/YMWATCH (11461): held 32ms ;; 4/4 drawing
+01-02 20:16:27.329 I/YMWATCH (11461): held 35ms ;; 4/4 drawing
+01-02 20:16:27.374 I/YMWATCH (11461): held 29ms ;; 4/4 drawing
+01-02 20:16:27.418 I/YMWATCH (11461): held 38ms ;; 5/5 drawing
+01-02 20:16:27.467 I/YMWATCH (11461): held 42ms ;; 3/4 drawing ;; 1/4 Screen.dispatchKeyEvent:11 < BrowseActivity.dispatchKeyEvent [View.getSuggestedMinimumHeight]
+01-02 20:16:27.512 I/YMWATCH (11461): held 37ms ;; 4/4 drawing
+01-02 20:16:27.553 I/YMWATCH (11461): held 34ms ;; 3/3 drawing
+01-02 20:16:27.595 I/YMWATCH (11461): held 36ms ;; 1/2  [Unsafe.getAndAddInt] ;; 1/2 drawing
+01-02 20:16:27.636 I/YMWATCH (11461): held 35ms ;; 5/5 drawing
+01-02 20:16:27.684 I/YMWATCH (11461): held 42ms ;; 5/5 drawing
+01-02 20:16:27.719 I/YMWATCH (11461): held 27ms ;; 3/3 drawing
+01-02 20:16:27.769 I/YMWATCH (11461): held 44ms ;; 6/6 drawing
+01-02 20:16:27.825 I/YMWATCH (11461): held 50ms ;; 3/3 drawing
+01-02 20:16:27.882 I/YMWATCH (11461): held 51ms ;; 4/7 drawing ;; 3/7 Adapters$RowCell.paint:159 < BrowseActivity.dispatchKeyEvent [View.computeOpaqueFlags]
+01-02 20:16:27.943 I/YMWATCH (11461): held 34ms ;; 4/4 drawing
+01-02 20:16:27.978 I/YMWATCH (11461): held 29ms ;; 4/4 drawing
+01-02 20:16:28.025 I/YMWATCH (11461): held 42ms ;; 1/2  [InputEventReceiver.nativeFinishInputEvent] ;; 1/2 drawing
+01-02 20:16:28.064 I/YMWATCH (11461): held 30ms ;; 3/3 drawing
+01-02 20:16:28.146 I/YMWATCH (11461): held 76ms ;; 3/3 drawing
+01-02 20:16:28.193 I/YMWATCH (11461): held 27ms ;; 3/3 drawing
+01-02 20:16:28.234 I/YMWATCH (11461): held 34ms ;; 2/2 drawing
+01-02 20:16:28.290 I/YMWATCH (11461): held 47ms ;; 1/6 Screen.dispatchKeyEvent:11 < BrowseActivity.dispatchKeyEvent [AudioManager.getContext] ;; 5/6 drawing
+01-02 20:16:28.323 I/YMWATCH (11461): held 26ms ;; 3/3 drawing
+01-02 20:16:28.363 I/YMWATCH (11461): held 34ms ;; 4/4 drawing
+01-02 20:16:28.486 I/YMWATCH (11461): held 78ms ;; 5/5 drawing
+01-02 20:16:28.546 I/YMWATCH (11461): held 29ms ;; 3/3 drawing
+01-02 20:16:28.583 I/YMWATCH (11461): held 31ms ;; 4/4 drawing
+01-02 20:16:28.633 I/YMWATCH (11461): held 44ms ;; 7/7 drawing
+01-02 20:16:28.680 I/YMWATCH (11461): held 39ms ;; 5/5 drawing
+01-02 20:16:28.766 I/YMWATCH (11461): held 81ms ;; 5/5 drawing
+01-02 20:16:28.823 I/YMWATCH (11461): held 31ms ;; 2/3 drawing ;; 1/3  [Choreographer.recycleCallbackLocked]
+01-02 20:16:28.849 I/YMWATCH (11461): held 20ms ;; 2/2 drawing
+01-02 20:16:28.891 I/YMWATCH (11461): held 32ms ;; 1/1 drawing
+01-02 20:16:28.948 I/YMWATCH (11461): held 49ms ;; 4/4 drawing
+01-02 20:16:28.983 I/YMWATCH (11461): held 29ms ;; 3/3 drawing
+01-02 20:16:29.028 I/YMWATCH (11461): held 39ms ;; 1/6  [KeyEvent.getDeviceId] ;; 5/6 drawing
+01-02 20:16:29.076 I/YMWATCH (11461): held 42ms ;; 5/5 drawing
+01-02 20:16:29.158 I/YMWATCH (11461): held 76ms ;; 8/8 drawing
+01-02 20:16:29.221 I/YMWATCH (11461): held 53ms ;; 8/8 drawing
+01-02 20:16:29.250 I/YMWATCH (11461): held 23ms ;; 3/3 drawing
+01-02 20:16:29.349 I/YMWATCH (11461): held 32ms ;; 4/4 drawing
+01-02 20:16:29.389 I/YMWATCH (11461): held 35ms ;; 4/4 drawing
+01-02 20:16:29.425 I/YMWATCH (11461): held 29ms ;; 3/3 drawing
+01-02 20:16:29.463 I/YMWATCH (11461): held 32ms ;; 3/3 drawing
+01-02 20:16:29.556 I/YMWATCH (11461): held 85ms ;; 2/3 drawing ;; 1/3 Screen.dispatchKeyEvent:11 < BrowseActivity.dispatchKeyEvent [Choreographer.postCallbackDelayedInternal]
+01-02 20:16:29.602 I/YMWATCH (11461): held 30ms ;; 4/4 drawing
+01-02 20:16:29.648 I/YMWATCH (11461): held 40ms ;; 1/6  [InputEventReceiver.nativeFinishInputEvent] ;; 5/6 drawing
+01-02 20:16:29.692 I/YMWATCH (11461): held 38ms ;; 5/5 drawing
+01-02 20:16:29.738 I/YMWATCH (11461): held 40ms ;; 1/6 Glider.update:91 < BrowseActivity.dispatchKeyEvent [Math.min] ;; 5/6 drawing
+01-02 20:16:29.777 I/YMWATCH (11461): held 33ms ;; 1/1 drawing
+01-02 20:16:29.817 I/YMWATCH (11461): held 35ms ;; 5/5 drawing
+01-02 20:16:29.861 I/YMWATCH (11461): held 38ms ;; 5/5 drawing
+01-02 20:16:29.904 I/YMWATCH (11461): held 37ms ;; 4/4 drawing
+01-02 20:16:29.949 I/YMWATCH (11461): held 39ms ;; 6/6 drawing
+01-02 20:16:30.025 I/YMWATCH (11461): held 30ms ;; 4/4 drawing
+01-02 20:16:30.071 I/YMWATCH (11461): held 41ms ;; 6/6 drawing
+01-02 20:16:30.155 I/YMWATCH (11461): held 47ms ;; 3/3 drawing
+01-02 20:16:30.193 I/YMWATCH (11461): held 29ms ;; 3/3 drawing
+01-02 20:16:30.232 I/YMWATCH (11461): held 33ms ;; 4/4 drawing
+01-02 20:16:30.314 I/YMWATCH (11461): held 33ms ;; 5/5 drawing
+01-02 20:16:30.410 I/YMWATCH (11461): held 25ms ;; 3/3 drawing
+01-02 20:16:30.450 I/YMWATCH (11461): held 33ms ;; 4/4 drawing
+01-02 20:16:30.489 I/YMWATCH (11461): held 32ms ;; 4/4 drawing
+01-02 20:16:30.530 I/YMWATCH (11461): held 35ms ;; 4/4 drawing
+01-02 20:16:30.570 I/YMWATCH (11461): held 31ms ;; 4/4 drawing
+01-02 20:16:30.616 I/YMWATCH (11461): held 40ms ;; 1/1 drawing
+01-02 20:16:30.650 I/YMWATCH (11461): held 27ms ;; 3/3 drawing
+01-02 20:16:30.694 I/YMWATCH (11461): held 39ms ;; 4/4 drawing
+01-02 20:16:30.780 I/YMWATCH (11461): held 31ms ;; 1/1 drawing
+01-02 20:16:30.827 I/YMWATCH (11461): held 40ms ;; 1/2  [InputEventReceiver.nativeFinishInputEvent] ;; 1/2 drawing
+01-02 20:16:30.887 I/YMWATCH (11461): held 32ms ;; 3/3 drawing
+01-02 20:16:30.956 I/YMWATCH (11461): held 42ms ;; 5/5 drawing
+01-02 20:16:31.004 I/YMWATCH (11461): held 43ms ;; 5/5 drawing
+01-02 20:16:31.042 I/YMWATCH (11461): held 32ms ;; 3/3 drawing
+01-02 20:16:31.079 I/YMWATCH (11461): held 32ms ;; 1/1 drawing
+01-02 20:16:31.123 I/YMWATCH (11461): held 38ms ;; 4/4 drawing
+01-02 20:16:31.160 I/YMWATCH (11461): held 31ms ;; 4/4 drawing
+01-02 20:16:31.209 I/YMWATCH (11461): held 40ms ;; 2/2 drawing
+01-02 20:16:31.244 I/YMWATCH (11461): held 30ms ;; 4/4 drawing
+01-02 20:16:31.279 I/YMWATCH (11461): held 29ms ;; 4/4 drawing
+01-02 20:16:31.279 D/AndroidRuntime(11626): Shutting down VM
+01-02 20:16:31.329 I/YMWATCH (11461): held 42ms ;; 6/6 drawing
+01-02 20:16:31.375 I/YMWATCH (11461): held 40ms ;; 3/3 drawing
+01-02 20:16:31.405 I/YMWATCH (11461): held 25ms ;; 3/3 drawing
+01-02 20:16:31.448 I/YMWATCH (11461): held 36ms ;; 5/5 drawing
+01-02 20:16:31.525 I/YMWATCH (11461): held 27ms ;; 3/3 drawing
+01-02 20:16:31.563 I/YMWATCH (11461): held 32ms ;; 2/2 drawing
+01-02 20:16:31.604 I/YMWATCH (11461): held 34ms ;; 4/4 drawing
+01-02 20:16:31.651 I/YMWATCH (11461): held 39ms ;; 1/1 drawing
+01-02 20:16:31.698 I/YMWATCH (11461): held 40ms ;; 5/5 drawing
+01-02 20:16:31.745 I/YMWATCH (11461): held 42ms ;; 6/6 drawing
+01-02 20:16:31.783 I/YMWATCH (11461): held 32ms ;; 1/1 drawing
+01-02 20:16:31.834 I/YMWATCH (11461): held 46ms ;; 3/3 VlcEngine.markStarting:120 < BrowseActivity$2.run [FileDescriptor.sync]
+01-02 20:16:31.877 I/YMWATCH (11461): held 21ms ;; 2/2 drawing
+01-02 20:16:31.918 I/YMWATCH (11461): held 36ms ;; 3/3 VlcEngine.markStarting:120 < VlcEngine$1.onEvent [FileDescriptor.sync]
+01-02 20:16:32.213 I/YMWATCH (11461): held 26ms ;; 3/3 drawing
+01-02 20:16:32.290 I/YMWATCH (11461): held 22ms ;; 2/2 drawing
+01-02 20:16:32.342 I/YMWATCH (11461): held 26ms ;; 3/3 drawing
+01-02 20:16:32.724 I/YMWATCH (11461): frames 0.9 1.8 5.2 2.6 1.3 0.9 0.7 1.4 1.3 1.0 0.8 0.5 1.1 1.0 0.4 1.0 1.1 0.9 0.4 0.4 1.0 1.0 0.4 0.8 0.8 0.7 1.0 1.1 0.3 6.1 39.5 0.5 1.0 1.0 0.3 0.8 1.0 1.1 1.0 3.7 0.8 15.7 0.9 1.8 0.9 0.3 0.7 0.8 5.6 1.0 1.0 0.2 0.4 0.7 1.8 0.8 0.4 0.4 0.4 1.1 0.8 0.4 0.4 2.4 0.8 0.4 0.4 0.8 1.3 0.4 0.5 0.5 1.4 0.3 0.5 2.6 0.8 0.3 0.4 0.6 0.8 0.4 0.4 0.7 1.0 0.9 1.3 0.4 0.9 1.2 0.3 8.5 0.8 0.3 0.3 2.1 0.6 0.3 0.3 1.8 0.6 0.4 0.4 0.5 0.3 0.3 0.3 0.3 1.6 0.3 0.9 0.1 0.2 0.2 0.2 0.2 0.2 0.2 0.2 0.2 0.2 0.5 0.2
+01-02 20:16:32.724 I/YMWATCH (11461): stats java=8840 native=100547 gc=3 gcms=182 blocked=0 allocated=26808040 scene=live-held

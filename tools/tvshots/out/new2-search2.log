@@ -1,0 +1,33 @@
+--------- beginning of main
+01-02 20:22:14.694 D/AndroidRuntime(14484): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 20:22:14.704 I/AndroidRuntime(14484): Using default boot image
+01-02 20:22:14.704 I/AndroidRuntime(14484): Leaving lock profiling enabled
+01-02 20:22:14.744 D/AndroidRuntime(14484): Calling main entry com.android.commands.input.Input
+01-02 20:22:14.750 D/AndroidRuntime(14484): Shutting down VM
+01-02 20:22:17.388 I/YMWATCH (14250): frames 0.5 0.5 0.5 0.4 0.7 1.1 0.7 0.7 0.5
+01-02 20:22:17.388 I/YMWATCH (14250): stats java=21727 native=38357 gc=1 gcms=84 blocked=0 allocated=56596968 scene=before
+01-02 20:22:17.744 D/AndroidRuntime(14507): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 20:22:17.746 I/AndroidRuntime(14507): Using default boot image
+01-02 20:22:17.746 I/AndroidRuntime(14507): Leaving lock profiling enabled
+01-02 20:22:17.787 D/AndroidRuntime(14507): Calling main entry com.android.commands.input.Input
+01-02 20:22:17.790 D/AndroidRuntime(14507): Shutting down VM
+01-02 20:22:17.979 I/YMWATCH (14250): held 18ms ;; 2/2 drawing
+01-02 20:22:18.065 I/YMWATCH (14250): held 61ms ;; 10/10 drawing
+01-02 20:22:18.160 I/YMWATCH (14250): held 20ms ;; 3/3 drawing
+01-02 20:22:18.195 I/YMWATCH (14250): held 24ms ;; 3/3 drawing
+01-02 20:22:18.329 I/YMWATCH (14250): held 41ms ;; 4/4 drawing
+01-02 20:22:18.393 I/YMWATCH (14250): held 30ms ;; 4/4 drawing
+01-02 20:22:18.465 I/YMWATCH (14250): held 56ms ;; 1/8  (performDraw) [BaseRecordingCanvas.nDrawText] ;; 7/8 drawing
+01-02 20:22:18.600 I/YMWATCH (14250): held 56ms ;; 9/9 drawing
+01-02 20:22:18.653 I/YMWATCH (14250): held 18ms ;; 1/2  (performLayout) [Rect.set] ;; 1/2 drawing
+01-02 20:22:18.826 I/YMWATCH (14250): held 33ms ;; 2/2 drawing
+01-02 20:22:18.902 I/YMWATCH (14250): held 22ms ;; 1/1  [ViewTreeObserver.checkIsAlive]
+01-02 20:22:18.983 I/YMWATCH (14250): held 47ms ;; 6/6 drawing
+01-02 20:22:19.025 I/YMWATCH (14250): held 35ms ;; 5/5 drawing
+01-02 20:22:19.112 D/AndroidRuntime(14528): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 20:22:19.113 I/AndroidRuntime(14528): Using default boot image
+01-02 20:22:19.113 I/AndroidRuntime(14528): Leaving lock profiling enabled
+01-02 20:22:19.153 D/AndroidRuntime(14528): Calling main entry com.android.commands.input.Input
+01-02 20:22:19.158 D/AndroidRuntime(14528): Shutting down VM
+01-02 20:22:21.386 I/YMWATCH (14250): frames 0.8 0.3 9.1 10.3 4.1 2.0 1.3 1.3 1.4 1.6 8.8 18.6 8.4 4.4 22.2 10.1 7.9 16.9 9.4 23.1 2.7 2.2 2.1 0.6 0.3 0.7
+01-02 20:22:21.386 I/YMWATCH (14250): stats java=32537 native=53317 gc=1 gcms=84 blocked=0 allocated=67666456 scene=search2
