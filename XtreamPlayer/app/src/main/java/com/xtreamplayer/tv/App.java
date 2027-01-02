@@ -34,7 +34,7 @@ public class App extends Application {
         });
         // Did VLC take the app down last time? Only give up on it after two crashes in a row
         // (one can happen while VLC sets itself up); a successful playback resets the count.
-        SharedPreferences sp = getSharedPreferences("xtream", MODE_PRIVATE);
+        SharedPreferences sp = Store.of(this);
         if (!sp.getBoolean("vlc_fix_v2", false)) {
             // This version fixes VLC's start-up, so give it a clean slate once.
             sp.edit().putBoolean("vlc_fix_v2", true).putBoolean("vlc_broken", false)
@@ -46,6 +46,7 @@ public class App extends Application {
             if (crashes >= 2) e.putBoolean("vlc_broken", true).putBoolean("vlc_broken_notice", true).putInt("vlc_crashes", 0);
             e.commit();
         }
+        HomeStart.warm(this); // Home's rows and pictures, while the logo shows
         // Get VLC ready in the background so the first channel opens first time.
         if (new Prefs(this).engineMode() != 1) VlcHolder.warmUp(this);
         // Watch data shared with your other devices: after changes, on coming back, on leaving.
@@ -97,7 +98,7 @@ public class App extends Application {
     static boolean crashIsNew(Context c) {
         File f = new File(c.getFilesDir(), CRASH_FILE);
         if (!f.exists()) return false;
-        SharedPreferences sp = c.getSharedPreferences("xtream", MODE_PRIVATE);
+        SharedPreferences sp = Store.of(c);
         long seen = sp.getLong("crash_seen", 0);
         if (f.lastModified() <= seen) return false;
         sp.edit().putLong("crash_seen", f.lastModified()).apply();

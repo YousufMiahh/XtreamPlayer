@@ -128,11 +128,13 @@ public final class Watch extends ContentProvider {
 
     /** "Prefs.history < HomeActivity.onResume [JSONTokener.nextValue]": the app's code it's in, who called for it, and the very top. */
     private static String where(StackTraceElement[] s) {
+        if (s.length > 0 && s[0].getMethodName().equals("nativePollOnce")) return "drawing"; // has nothing to do: only waiting its turn on a busy processor
         String top = s.length == 0 ? "?" : name(s[0]), inner = null, outer = null, phase = null;
         for (StackTraceElement e : s) {
             String c = e.getClassName(), m = e.getMethodName();
             if (c.startsWith("com.xtreamplayer.tv.")) { if (inner == null) inner = name(e) + ":" + e.getLineNumber(); outer = name(e); }
-            if (m.contains("syncAndDrawFrame") || m.equals("nSyncAndDrawFrame")) return "drawing"; // waits for the drawing, which is done in software here
+            // waits for the thread that draws, which does it in software here
+            if (m.contains("syncAndDrawFrame") || m.equals("nSyncAndDrawFrame") || m.equals("nSetStopped") || m.equals("nDestroyHardwareResources") || m.equals("nDestroy") || m.equals("nBuildLayer")) return "drawing";
             if (phase == null && (m.equals("performMeasure") || m.equals("performLayout") || m.equals("performDraw") || m.equals("handleBindApplication")
                     || m.equals("handleLaunchActivity") || m.equals("handleResumeActivity") || m.equals("handleStopActivity") || m.equals("handlePauseActivity")
                     || m.equals("onInputEvent") || m.equals("waitToFinish"))) phase = m;

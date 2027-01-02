@@ -11,7 +11,7 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Minimal async image loader with a memory cache, sized for TV posters and logos. */
+/** Minimal async image loader: memory first, then the copies on the device (see Pictures), then the network. Sized for TV posters and logos. */
 public final class ImageLoader {
     private ImageLoader() {}
 
@@ -21,7 +21,34 @@ public final class ImageLoader {
         protected int sizeOf(String key, Bitmap value) {
             return Math.max(1, value.getByteCount() / 1024);
         }
+        @Override
+        protected void entryRemoved(boolean evicted, String key, Bitmap old, Bitmap now) {
+            if (evicted) synchronized (SHOWN) {
+                if (SHOWN.size() > 300) for (java.util.Iterator<java.lang.ref.WeakReference<Bitmap>> i = SHOWN.values().iterator(); i.hasNext(); ) if (i.next().get() == null) i.remove();
+                SHOWN.put(key, new java.lang.ref.WeakReference<>(old));
+            }
+        }
     };
+    /** Pushed out of the cache but perhaps still on a card somewhere: there at once when that card is made again. */
+    private static final java.util.Map<String, java.lang.ref.WeakReference<Bitmap>> SHOWN = new java.util.HashMap<>();
+
+    private static Bitmap have(String url) {
+        Bitmap b = CACHE.get(url);
+        if (b != null) return b;
+        synchronized (SHOWN) {
+            java.lang.ref.WeakReference<Bitmap> w = SHOWN.remove(url);
+            b = w == null ? null : w.get();
+        }
+        if (b != null) CACHE.put(url, b);
+        return b;
+    }
+
+    /** The TV is short of memory: what's on the screen stays there, and the rest is read from the device again. */
+    static void trim(int level) {
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND || level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) CACHE.evictAll();
+        else if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) CACHE.trimToSize(MAX_KB / 2);
+    }
+
     /**
      * Images that just failed, and when. A failure is only remembered for a short while (servers
      * have blips, or are briefly too busy), so the picture is tried again later instead of
@@ -31,11 +58,11 @@ public final class ImageLoader {
     private static final long RETRY_MS = 45_000;
     private static final ExecutorService POOL = Executors.newFixedThreadPool(6, Async.behind("pictures"));
     /** For the title you're on (its wide picture and logo): never queued behind a screenful of posters. */
-    private static final ExecutorService NOW = Executors.newFixedThreadPool(2);
+    private static final ExecutorService NOW = Executors.newFixedThreadPool(2, Async.behind("pictures-now", 2));
 
     /** Search's results: not queued behind the pictures of Home's many rows. */
     private static final java.util.concurrent.ThreadPoolExecutor SEARCH = new java.util.concurrent.ThreadPoolExecutor(6, 6, 20,
-            java.util.concurrent.TimeUnit.SECONDS, new java.util.concurrent.LinkedBlockingQueue<Runnable>());
+            java.util.concurrent.TimeUnit.SECONDS, new java.util.concurrent.LinkedBlockingQueue<Runnable>(), Async.behind("search-pictures", 4));
     static { SEARCH.allowCoreThreadTimeOut(true); }
 
     /** These cards are gone (you typed another letter): their pictures give up their place in the queue. */
@@ -70,11 +97,12 @@ public final class ImageLoader {
             cb.color(known);
             return;
         }
-        final Bitmap cached = CACHE.get(url);
+        final Bitmap cached = have(url);
         POOL.execute(new Runnable() {
             public void run() {
-                Bitmap bm = cached != null ? cached : fetch(url, 64, 64);
+                Bitmap bm = cached != null ? cached : fetch(null, url, null, 64, 64);
                 if (bm == null) return;
+                keep();
                 final int c = average(bm);
                 COLORS.put(url, c);
                 Async.deliver(new Runnable() {
@@ -117,7 +145,7 @@ public final class ImageLoader {
 
     /** Already-loaded image, or null (the TV guide draws channel logos from here). */
     public static Bitmap cached(String url) {
-        return url == null ? null : CACHE.get(url);
+        return url == null ? null : have(url);
     }
 
     /** Loads an image into the cache without a view, then runs done on the main thread. */
@@ -126,10 +154,10 @@ public final class ImageLoader {
     /** @param what the channel, film or series it's for: a backup is found if the picture won't load */
     public static void prefetch(android.content.Context ctx, final String url, final Item what, final int reqW, final int reqH, final Runnable done) {
         final android.content.Context app = ctx == null ? null : ctx.getApplicationContext();
-        if (url == null || url.isEmpty() || failedRecently(url) || CACHE.get(url) != null) return;
+        if (url == null || url.isEmpty() || failedRecently(url) || have(url) != null) return;
         (what == null ? NOW : POOL).execute(new Runnable() {
             public void run() {
-                if (CACHE.get(url) != null) return;
+                if (have(url) != null) return;
                 Bitmap bm = fetch(app, url, what, reqW, reqH);
                 if (bm == null) {
                     FAILED.put(url, System.currentTimeMillis());
@@ -137,8 +165,29 @@ public final class ImageLoader {
                 }
                 CACHE.put(url, bm);
                 if (done != null) Async.MAIN.post(done);
+                keep();
             }
         });
+    }
+
+    /** Home is about to be shown: this card's picture is got ready. Not past half the cache, or the first ones would be pushed out again. */
+    static void ahead(final android.content.Context app, String address, final Item what, final int reqW, final int reqH) {
+        final String url = address(address, what, reqW > reqH);
+        if (url == null) return;
+        Pictures.home(url);
+        POOL.execute(new Runnable() {
+            public void run() {
+                if (have(url) != null || failedRecently(url) || CACHE.size() > MAX_KB / 2) return;
+                Bitmap bm = fetch(app, url, what, reqW, reqH);
+                if (bm == null) return; // the card itself will try again
+                CACHE.put(url, bm);
+                keep();
+            }
+        });
+    }
+
+    private static String address(String given, Item what, boolean wide) {
+        return given != null && !given.isEmpty() ? given : what == null ? null : NO_ADDRESS + what.key() + (wide ? ":wide" : "");
     }
 
     private static final java.util.Map<String, Integer> TRIES = Collections.synchronizedMap(new java.util.HashMap<String, Integer>());
@@ -175,9 +224,10 @@ public final class ImageLoader {
      *                 title in place of a missing poster). Hidden once the picture is in.
      */
     public static void load(final ImageView view, String address, final Item what, final int reqW, final int reqH, final android.view.View fallback) {
-        final String url = address != null && !address.isEmpty() ? address : what == null ? null : NO_ADDRESS + what.key() + (reqW > reqH ? ":wide" : "");
+        final String url = address(address, what, reqW > reqH);
         final android.content.Context app = view.getContext().getApplicationContext();
         view.setTag(url);
+        if (view.getContext() instanceof HomeActivity) Pictures.home(url);
         if (fallback != null) fallback.setVisibility(android.view.View.VISIBLE);
         if (url == null || failedRecently(url)) {
             view.setImageDrawable(null);
@@ -185,7 +235,7 @@ public final class ImageLoader {
             if (n != null && n < 4) again(view, url, what, reqW, reqH, fallback); // failed for another card: this one is tried again too
             return;
         }
-        Bitmap cached = CACHE.get(url);
+        Bitmap cached = have(url);
         if (cached != null) {
             view.setImageBitmap(cached);
             if (fallback != null) fallback.setVisibility(android.view.View.GONE);
@@ -195,7 +245,7 @@ public final class ImageLoader {
         (view.getContext() instanceof SearchActivity ? SEARCH : POOL).execute(new Runnable() {
             public void run() {
                 if (!url.equals(view.getTag())) return; // view was recycled for another row
-                Bitmap got = CACHE.get(url); // another card may have fetched it meanwhile
+                Bitmap got = have(url); // another card may have fetched it meanwhile
                 if (got == null) got = fetch(app, url, what, reqW, reqH);
                 if (got == null) {
                     try { Thread.sleep(1200); } catch (InterruptedException ignored) { }
@@ -216,6 +266,7 @@ public final class ImageLoader {
                         if (fallback != null) fallback.setVisibility(android.view.View.GONE);
                     }
                 });
+                keep();
             }
         });
     }
@@ -223,20 +274,53 @@ public final class ImageLoader {
     /** Stands in for the address of a picture the provider didn't give: straight to the backup. */
     private static final String NO_ADDRESS = "backup:";
 
+    /** From the device, or if it isn't there, from where it comes from. */
+    private static Bitmap fetch(final android.content.Context app, final String url, final Item what, final int reqW, final int reqH) {
+        Pictures.Copy c = Pictures.read(url);
+        Bitmap b = null;
+        if (c != null) {
+            try { b = decode(c.data, Pictures.Copy.FROM, reqW, reqH); } catch (OutOfMemoryError full) { return null; } catch (Exception damaged) { /* asked for again */ }
+            if (b == null) Pictures.drop(url);
+        }
+        if (b == null) return ask(app, url, what, reqW, reqH);
+        loaded++;
+        if (c.old && refreshed.incrementAndGet() <= 60) AGAIN.execute(new Runnable() { // the next time it's shown
+            public void run() {
+                Async.giveWay();
+                if (ask(app, url, what, reqW, reqH) != null) keep();
+            }
+        });
+        return b;
+    }
+
+    private static final ExecutorService AGAIN = Executors.newSingleThreadExecutor(Async.behind("pictures-again", android.os.Process.THREAD_PRIORITY_BACKGROUND));
+    private static final java.util.concurrent.atomic.AtomicInteger refreshed = new java.util.concurrent.atomic.AtomicInteger();
+
+    /** What this thread has just downloaded: {address, the file, whether it's a stand-in}. Put on the device once the picture's been handed over. */
+    private static final ThreadLocal<Object[]> NEW = new ThreadLocal<>();
+
+    private static void keep() {
+        Object[] n = NEW.get();
+        if (n == null) return;
+        NEW.remove();
+        Pictures.keep((String) n[0], (byte[]) n[1], (Boolean) n[2]);
+    }
+
     /** The provider's picture, or the backup for `what` if it won't load. */
-    private static Bitmap fetch(android.content.Context app, String url, Item what, int reqW, int reqH) {
+    private static Bitmap ask(android.content.Context app, String url, Item what, int reqW, int reqH) {
+        NEW.remove();
         boolean none = url.startsWith(NO_ADDRESS);
         boolean down = !none && what != null && app != null && down(url);
-        Bitmap b = none || down ? null : fetch(url, reqW, reqH);
+        Bitmap b = none || down ? null : get(url, url, false, reqW, reqH);
         if (!none && !down) answered(url, b != null);
         if (b == null && what != null && app != null) {
             String other = null;
             try { other = Backup.url(app, what, reqW > reqH); } catch (Exception ignored) {}
-            if (other != null) b = fetch(other, reqW, reqH);
+            if (other != null) b = get(other, url, !none, reqW, reqH);
             if (b != null) backups++;
         }
         if (b == null && down) { // no backup for this one: ask the provider after all
-            b = fetch(url, reqW, reqH);
+            b = get(url, url, false, reqW, reqH);
             answered(url, b != null);
         }
         return b;
@@ -269,23 +353,30 @@ public final class ImageLoader {
         }
     }
 
-    private static Bitmap fetch(String url, int reqW, int reqH) {
+    private static Bitmap decode(byte[] data, int from, int reqW, int reqH) {
+        int n = data.length - from;
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inJustDecodeBounds = true;
+        BitmapFactory.decodeByteArray(data, from, n, o);
+        int sample = 1;
+        while (o.outWidth / (sample * 2) >= reqW && o.outHeight / (sample * 2) >= reqH) sample *= 2;
+        BitmapFactory.Options d = new BitmapFactory.Options();
+        d.inSampleSize = sample;
+        d.inPreferredConfig = Bitmap.Config.RGB_565;
+        Bitmap b = BitmapFactory.decodeByteArray(data, from, n, d);
+        return b != null ? b : BitmapFactory.decodeByteArray(data, from, n); // some images only decode with the default settings
+    }
+
+    /** @param as the address it will be looked for under */
+    private static Bitmap get(String url, String as, boolean standIn, int reqW, int reqH) {
         try {
             byte[] data = download(url);
-            BitmapFactory.Options o = new BitmapFactory.Options();
-            o.inJustDecodeBounds = true;
-            BitmapFactory.decodeByteArray(data, 0, data.length, o);
-            int sample = 1;
-            while (o.outWidth / (sample * 2) >= reqW && o.outHeight / (sample * 2) >= reqH) sample *= 2;
-            BitmapFactory.Options d = new BitmapFactory.Options();
-            d.inSampleSize = sample;
-            d.inPreferredConfig = Bitmap.Config.RGB_565;
-            Bitmap b = BitmapFactory.decodeByteArray(data, 0, data.length, d);
-            if (b == null) { // some images only decode with the default settings
-                b = BitmapFactory.decodeByteArray(data, 0, data.length);
-            }
+            Bitmap b = decode(data, 0, reqW, reqH);
             if (b == null) problem(url, "not a picture this device can show (" + data.length + " bytes" + kind(data) + ")");
-            else loaded++;
+            else {
+                loaded++;
+                NEW.set(new Object[]{as, data, standIn});
+            }
             return b;
         } catch (Throwable t) {
             problem(url, t instanceof java.net.SocketTimeoutException ? "timed out"

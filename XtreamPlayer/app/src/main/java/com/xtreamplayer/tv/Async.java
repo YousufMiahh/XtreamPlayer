@@ -13,7 +13,7 @@ public final class Async {
     public interface Work<T> { T run() throws Exception; }
     public interface Done<T> { void done(T result, Exception error); }
 
-    private static final ExecutorService POOL = Executors.newFixedThreadPool(6);
+    private static final ExecutorService POOL = Executors.newFixedThreadPool(6, behind("work", 2));
     public static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     /** When a key was last pressed. */
@@ -37,12 +37,18 @@ public final class Async {
         });
     }
 
+    /** For things nobody is waiting for (keeping copies on the device, tidying up): one at a time, last in line. */
+    static final ExecutorService QUIET = Executors.newSingleThreadExecutor(behind("quiet", android.os.Process.THREAD_PRIORITY_BACKGROUND));
+
     /** Threads that come after the screen's own when the processor is full. */
-    static java.util.concurrent.ThreadFactory behind(final String name) {
+    static java.util.concurrent.ThreadFactory behind(String name) { return behind(name, 6); }
+
+    /** @param nice how far behind: 0 is level with the screen, 10 and over only gets a sliver of the processor */
+    static java.util.concurrent.ThreadFactory behind(final String name, final int nice) {
         return new java.util.concurrent.ThreadFactory() {
             public Thread newThread(final Runnable r) {
                 return new Thread(new Runnable() {
-                    public void run() { android.os.Process.setThreadPriority(6); r.run(); }
+                    public void run() { android.os.Process.setThreadPriority(nice); r.run(); }
                 }, name);
             }
         };

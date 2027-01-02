@@ -104,12 +104,46 @@ public class XtreamApi {
     }
 
     /** @param categoryId null for every item of that type. */
-    public List<Item> streams(final String type, String categoryId) throws IOException {
+    public List<Item> streams(String type, String categoryId) throws IOException { return streams(type, categoryId, null); }
+
+    /**
+     * What's in a freshly downloaded list is mostly what was in the last one: those entries stay the very same ones,
+     * so there are never two whole libraries in memory, and what's been worked out about them (for search) is kept.
+     */
+    static final class Again {
+        final List<Item> old;
+        private int at, kept, seen;
+
+        Again(List<Item> old) { this.old = old; }
+
+        Item of(Item it) {
+            seen++;
+            for (int i = at, end = Math.min(old.size(), at + 50); i < end; i++) { // some may have gone; new ones aren't there
+                Item o = old.get(i);
+                if (!it.id.equals(o.id)) continue;
+                boolean same = same(o.name, it.name) && same(o.icon, it.icon) && same(o.ext, it.ext) && same(o.num, it.num)
+                        && same(o.plot, it.plot) && same(o.info, it.info) && same(o.categoryId, it.categoryId) && o.added == it.added;
+                at = i + 1;
+                if (!same) return it;
+                kept++;
+                return o;
+            }
+            return it;
+        }
+
+        /** Nothing new, gone, changed or moved. */
+        boolean all() { return kept == seen && kept == old.size(); }
+
+        private static boolean same(String a, String b) { return a == null ? b == null : a.equals(b); }
+    }
+
+    List<Item> streams(final String type, String categoryId, final Again again) throws IOException {
         String action = Item.LIVE.equals(type) ? "get_live_streams"
                 : Item.MOVIE.equals(type) ? "get_vod_streams" : "get_series";
         String extra = categoryId == null ? null : "&category_id=" + Uri.encode(categoryId);
         final List<Item> out = new ArrayList<>();
         final int[] counter = new int[1];
+        final Map<String, String> ratings = new HashMap<>(), same = new HashMap<>(); // the same few over and over
         if (categoryId == null) PROGRESS.put(type, counter);
         readArray(api(action, extra), STREAM_FIELDS, new ObjectHandler() {
             public void handle(Map<String, String> m) {
@@ -119,22 +153,35 @@ public class XtreamApi {
                     it = new Item(type, m.get("series_id"), clean(m.get("name")));
                     it.icon = m.get("cover");
                     it.plot = m.get("plot");
-                    it.info = joinNonEmpty(m.get("genre"), rating(m.get("rating")));
+                    it.info = one(same, joinNonEmpty(m.get("genre"), rating(ratings, m.get("rating"))));
                 } else {
                     it = new Item(type, m.get("stream_id"), clean(m.get("name")));
                     it.icon = m.get("stream_icon");
                     it.num = m.get("num");
-                    it.ext = m.get("container_extension");
-                    if (Item.MOVIE.equals(type)) it.info = rating(m.get("rating"));
+                    it.ext = one(same, m.get("container_extension"));
+                    if (Item.MOVIE.equals(type)) it.info = rating(ratings, m.get("rating"));
                 }
                 if (it.id == null || it.id.isEmpty()) return;
-                it.categoryId = m.get("category_id");
+                it.categoryId = one(same, m.get("category_id"));
                 it.added = parseLong(Item.SERIES.equals(type) ? m.get("last_modified") : m.get("added"));
                 if (it.icon != null && it.icon.isEmpty()) it.icon = null;
-                out.add(it);
+                out.add(again == null ? it : again.of(it));
             }
         });
         return out;
+    }
+
+    private static String one(Map<String, String> m, String s) {
+        if (s == null) return null;
+        String o = m.get(s);
+        if (o == null) m.put(s, o = s);
+        return o;
+    }
+
+    private static String rating(Map<String, String> m, String s) {
+        if (s == null) return null;
+        if (!m.containsKey(s)) m.put(s, rating(s)); // formatting a number is slow, tens of thousands of times over
+        return m.get(s);
     }
 
     public JSONObject seriesInfo(String seriesId) throws Exception {

@@ -78,6 +78,12 @@ public class HomeActivity extends Screen {
         });
 
         buildLocalRows();
+        HomeStart.Rows was = HomeStart.rows(api, prefs); // the other rows as they last were: there at once, brought up to date as it all comes in
+        if (was != null) {
+            newMovies = was.newMovies; newSeries = was.newSeries;
+            topMovies = was.topMovies; topSeries = was.topSeries; recRows = was.recs;
+            buildRemoteRows();
+        }
         startLibrary();
         showCrashNotice();
         focusFirstCard();
@@ -344,6 +350,7 @@ public class HomeActivity extends Screen {
         if (f != null && isInside(f, remoteRows)) { remoteWaiting = true; return; }
         remoteWaiting = false;
         buildRemoteRows();
+        HomeStart.keep(api, prefs, newMovies, newSeries, topMovies, topSeries, recRows); // for next time
         if (getCurrentFocus() == null) focusFirstCard();
     }
 
@@ -416,53 +423,55 @@ public class HomeActivity extends Screen {
     private String localSig, remoteSig;
 
     /** Everything the rows depend on besides the lists themselves: history, favourites, settings, what's hidden. */
-    private String shownSig() { return prefs.raw().getAll().hashCode() + ":" + Filters.version(); }
+    private String shownSig() { return prefs.contents() + ":" + Filters.version(); }
 
     private void buildLocalRows() {
         localSig = shownSig();
-        localRows.removeAllViews();
+        HomeStart.Keep rows = new HomeStart.Keep(localRows, prefs); // ones that would look the same stay
         List<Item> cw = prefs.homeShows("continue") ? prefs.continueWatching() : new java.util.ArrayList<Item>();
         if (!cw.isEmpty()) {
-            LinearLayout shelf = Cards.shelf(this, "Continue Watching", cw, Cards.Shape.LANDSCAPE, prefs, pick, removeMenu);
+            LinearLayout shelf = rows.shelf(this, "Continue Watching", cw, Cards.Shape.LANDSCAPE, prefs, pick, removeMenu);
             ((TextView) shelf.getChildAt(0)).setText(Cards.titleWithMenuHint(this, "Continue Watching", "for options"));
-            localRows.addView(shelf);
+            rows.add(shelf);
         }
         List<Item> q = prefs.queue();
         if (!q.isEmpty()) {
-            LinearLayout shelf = Cards.shelf(this, "Your Queue", q, Cards.Shape.LANDSCAPE, prefs, pick, removeMenu);
+            LinearLayout shelf = rows.shelf(this, "Your Queue", q, Cards.Shape.LANDSCAPE, prefs, pick, removeMenu);
             ((TextView) shelf.getChildAt(0)).setText(Cards.titleWithMenuHint(this, "Your Queue", "for options"));
-            localRows.addView(shelf);
+            rows.add(shelf);
         }
         List<Item> recent = prefs.homeShows("recent") ? limit(prefs.history(true), 20) : null;
         if (recent != null && !recent.isEmpty()) { // ☰ / hold OK: favourite, or take it off the list
-            LinearLayout shelf = Cards.shelf(this, "Recent Channels", recent, Cards.Shape.CHANNEL, prefs, pick, removeMenu);
+            LinearLayout shelf = rows.shelf(this, "Recent Channels", recent, Cards.Shape.CHANNEL, prefs, pick, removeMenu);
             ((TextView) shelf.getChildAt(0)).setText(Cards.titleWithMenuHint(this, "Recent Channels", "for options"));
-            localRows.addView(shelf);
+            rows.add(shelf);
         }
-        if (prefs.homeShows("fav_live")) add(localRows, "Favourite Channels", prefs.favs(Item.LIVE), Cards.Shape.CHANNEL);
-        if (prefs.homeShows("fav_movie")) add(localRows, "Favourite Movies", prefs.favs(Item.MOVIE), Cards.Shape.POSTER);
-        if (prefs.homeShows("fav_series")) add(localRows, "Favourite Series", prefs.favs(Item.SERIES), Cards.Shape.POSTER);
+        if (prefs.homeShows("fav_live")) add(rows, "Favourite Channels", prefs.favs(Item.LIVE), Cards.Shape.CHANNEL);
+        if (prefs.homeShows("fav_movie")) add(rows, "Favourite Movies", prefs.favs(Item.MOVIE), Cards.Shape.POSTER);
+        if (prefs.homeShows("fav_series")) add(rows, "Favourite Series", prefs.favs(Item.SERIES), Cards.Shape.POSTER);
+        rows.done();
         startRows();
         updateEmpty();
     }
 
     private void buildRemoteRows() {
         remoteSig = shownSig();
-        remoteRows.removeAllViews();
-        if (prefs.homeShows("top_movies")) add(remoteRows, "Top 10 Movies on Netflix UK", topMovies, Cards.Shape.POSTER);
-        if (prefs.homeShows("top_series")) add(remoteRows, "Top 10 Series on Netflix UK", topSeries, Cards.Shape.POSTER);
+        HomeStart.Keep rows = new HomeStart.Keep(remoteRows, prefs);
+        if (prefs.homeShows("top_movies")) add(rows, "Top 10 Movies on Netflix UK", topMovies, Cards.Shape.POSTER);
+        if (prefs.homeShows("top_series")) add(rows, "Top 10 Series on Netflix UK", topSeries, Cards.Shape.POSTER);
         if (recRows != null && prefs.homeShows("recommended")) for (final Recs.Row r : recRows) {
             if (r.items == null || r.items.isEmpty()) continue;
             if (r.sourceKey != null && prefs.recBlocked(r.sourceKey)) continue;
             Cards.OnMenu m = r.sourceKey == null ? favMenu : new Cards.OnMenu() {
                 public void menu(Item it, View card) { recMenu(r, it, card); }
             };
-            LinearLayout shelf = Cards.shelf(this, r.title, r.items, Cards.Shape.HOME_POSTER, prefs, pick, m);
+            LinearLayout shelf = rows.shelf(this, r.title, r.items, Cards.Shape.HOME_POSTER, prefs, pick, m);
             if (r.sourceKey != null) ((TextView) shelf.getChildAt(0)).setText(Cards.titleWithMenuHint(this, r.title, "for options"));
-            remoteRows.addView(shelf);
+            rows.add(shelf);
         }
-        if (newMovies != null && prefs.homeShows("new_movies")) add(remoteRows, "Recently Added Movies", newMovies, Cards.Shape.POSTER);
-        if (newSeries != null && prefs.homeShows("new_series")) add(remoteRows, "Recently Added Series", newSeries, Cards.Shape.POSTER);
+        if (newMovies != null && prefs.homeShows("new_movies")) add(rows, "Recently Added Movies", newMovies, Cards.Shape.POSTER);
+        if (newSeries != null && prefs.homeShows("new_series")) add(rows, "Recently Added Series", newSeries, Cards.Shape.POSTER);
+        rows.done();
         startRows();
         updateEmpty();
     }
@@ -487,10 +496,10 @@ public class HomeActivity extends Screen {
                 .show();
     }
 
-    private void add(LinearLayout parent, String title, List<Item> items, Cards.Shape shape) {
+    private void add(HomeStart.Keep rows, String title, List<Item> items, Cards.Shape shape) {
         if (items == null || items.isEmpty()) return;
         if (shape == Cards.Shape.POSTER) shape = Cards.Shape.HOME_POSTER; // Home's posters are big, like Netflix
-        parent.addView(Cards.shelf(this, title, items, shape, prefs, pick, favMenu));
+        rows.add(rows.shelf(this, title, items, shape, prefs, pick, favMenu));
     }
 
     private void updateEmpty() {

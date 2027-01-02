@@ -3,7 +3,6 @@ package com.xtreamplayer.tv;
 import android.content.Context;
 import android.util.JsonReader;
 import android.util.JsonToken;
-import android.util.JsonWriter;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
@@ -12,10 +11,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
-import java.io.OutputStreamWriter;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -51,6 +47,7 @@ public final class Repo {
 
     /** Forget the in-memory copy (the disk copy stays until the next refresh). */
     public static synchronized void clear() {
+        HomeStart.forget();
         LISTS.clear();
         CATS.clear();
     }
@@ -135,11 +132,29 @@ public final class Repo {
     }
 
     public static List<Item> recentlyAdded(XtreamApi api, String type, int n) throws IOException {
-        List<Item> all = new ArrayList<>(streams(api, type, null));
-        Collections.sort(all, new Comparator<Item>() {
-            public int compare(Item a, Item b) { return Long.compare(b.added, a.added); }
-        });
-        return new ArrayList<>(all.subList(0, Math.min(n, all.size())));
+        return newest(streams(api, type, null), n);
+    }
+
+    /** The n added last, newest first (ones added at the same moment in the list's order). One look through, without sorting tens of thousands. */
+    static List<Item> newest(List<Item> all, int n) {
+        Item[] top = new Item[n];
+        long[] when = new long[n];
+        int size = 0;
+        for (Item it : all) {
+            if (n == 0 || size == n && it.added <= when[n - 1]) continue;
+            int lo = 0, hi = size;
+            while (lo < hi) {
+                int mid = (lo + hi) >>> 1;
+                if (when[mid] >= it.added) lo = mid + 1; else hi = mid;
+            }
+            int move = Math.min(size, n - 1) - lo;
+            System.arraycopy(top, lo, top, lo + 1, move);
+            System.arraycopy(when, lo, when, lo + 1, move);
+            top[lo] = it;
+            when[lo] = it.added;
+            if (size < n) size++;
+        }
+        return new ArrayList<>(java.util.Arrays.asList(top).subList(0, size));
     }
 
     public static boolean isRefreshing() { return refreshing || setupRunning; }
@@ -273,16 +288,21 @@ public final class Repo {
      */
     public static int downloadType(XtreamApi api, String t) throws IOException {
         check(api);
-        List<Item> cats = api.categories(t);
-        List<Item> all = api.streams(t, null);
+        List<Item> cats = api.categories(t), had = get(LISTS, t + "|*");
+        XtreamApi.Again again = had == null ? null : new XtreamApi.Again(had);
+        List<Item> all = api.streams(t, null, again);
         writeFile(file(api, t, "cats"), cats);
-        writeFile(file(api, t, "all"), all);
+        boolean same = again != null && again.all() && file(api, t, "all").exists(); // nothing new: everything stays as it is
+        if (!same) writeFile(file(api, t, "all"), all);
         synchronized (Repo.class) {
-            Iterator<String> it = LISTS.keySet().iterator();
-            while (it.hasNext()) if (it.next().startsWith(t + "|")) it.remove();
-            LISTS.put(t + "|*", all);
+            if (!same) {
+                Iterator<String> it = LISTS.keySet().iterator();
+                while (it.hasNext()) if (it.next().startsWith(t + "|")) it.remove();
+                LISTS.put(t + "|*", all);
+            }
             CATS.put(t, cats);
         }
+        if (!same && had != null) Filters.forget(had);
         Async.MAIN.post(new Runnable() {
             public void run() {
                 Runnable r = onUpdated;
@@ -335,6 +355,7 @@ public final class Repo {
 
     public static void deleteFiles(String server, String user) {
         if (dir == null) return;
+        HomeStart.forget();
         String prefix = "lib_" + Integer.toHexString((XtreamApi.normalize(server) + "|" + user).hashCode()) + "_";
         File[] fs = dir.listFiles();
         if (fs == null) return;
@@ -342,6 +363,9 @@ public final class Repo {
     }
 
     // ------------------------------------------------------------ disk
+
+    /** What Home last showed (see HomeStart): with the library's own files, so signing out takes it away too. */
+    static File homeFile(XtreamApi api) { return dir == null ? null : file(api, "home", "rows"); }
 
     private static File file(XtreamApi api, String type, String kind) {
         String h = Integer.toHexString((api.base + "|" + api.user).hashCode());
@@ -351,23 +375,8 @@ public final class Repo {
     private static void writeFile(File f, List<Item> list) {
         if (dir == null) return;
         File tmp = new File(f.getPath() + ".tmp");
-        try (JsonWriter w = new JsonWriter(new OutputStreamWriter(new BufferedOutputStream(new FileOutputStream(tmp), 65536), "UTF-8"))) {
-            w.beginArray();
-            for (Item it : list) {
-                w.beginObject();
-                w.name("t").value(it.type);
-                w.name("i").value(it.id);
-                w.name("n").value(it.name);
-                if (it.icon != null) w.name("c").value(it.icon);
-                if (it.ext != null) w.name("e").value(it.ext);
-                if (it.num != null) w.name("u").value(it.num);
-                if (it.plot != null) w.name("p").value(it.plot);
-                if (it.info != null) w.name("f").value(it.info);
-                if (it.categoryId != null) w.name("g").value(it.categoryId);
-                if (it.added != 0) w.name("a").value(it.added);
-                w.endObject();
-            }
-            w.endArray();
+        try (BufferedOutputStream out = new BufferedOutputStream(new FileOutputStream(tmp), 65536)) {
+            Shelf.write(out, list);
         } catch (Exception e) {
             tmp.delete();
             return;
@@ -377,6 +386,26 @@ public final class Repo {
 
     private static List<Item> readFile(File f) {
         if (dir == null || !f.exists()) return null;
+        boolean text;
+        try (FileInputStream in = new FileInputStream(f)) {
+            text = in.read() == '['; // as earlier versions saved it
+        } catch (Exception e) {
+            return null;
+        }
+        if (text) {
+            List<Item> l = readText(f);
+            if (l != null) writeFile(f, l); // quicker next time
+            return l;
+        }
+        try (FileInputStream in = new FileInputStream(f)) {
+            return Shelf.read(in);
+        } catch (Exception e) {
+            f.delete();
+            return null;
+        }
+    }
+
+    private static List<Item> readText(File f) {
         List<Item> out = new ArrayList<>();
         try (JsonReader r = new JsonReader(new InputStreamReader(new BufferedInputStream(new FileInputStream(f), 65536), "UTF-8"))) {
             r.beginArray();

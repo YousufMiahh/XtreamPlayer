@@ -31,6 +31,11 @@ final class Tmdb {
 
     private static SharedPreferences cache(Context c) { return c.getSharedPreferences("tmdb", Context.MODE_PRIVATE); }
 
+    /** Kept on the quiet thread: whoever asked has the answer already, and a screen being left doesn't wait for the file. */
+    private static void remember(final SharedPreferences sp, final String k, final String v) {
+        Async.QUIET.execute(new Runnable() { public void run() { sp.edit().putString(k, v).commit(); } });
+    }
+
     private static JSONObject get(String path) throws Exception {
         String url = BASE + path + (path.contains("?") ? "&" : "?") + "api_key=" + KEY + "&language=en-GB";
         return new JSONObject(Http.string(url, UA));
@@ -113,7 +118,7 @@ final class Tmdb {
             FAILED.set(true);
             return null; // offline: try again next time
         }
-        sp.edit().putString(ck, id == null ? "-" + System.currentTimeMillis() : id).apply();
+        remember(sp, ck, id == null ? "-" + System.currentTimeMillis() : id);
         return id;
     }
 
@@ -155,7 +160,7 @@ final class Tmdb {
             } catch (Exception e) {
                 return null; // try again next time
             }
-            sp.edit().putString(ck, v).apply();
+            remember(sp, ck, v);
         }
         return pictureUrl(v, wide);
     }
@@ -248,14 +253,18 @@ final class Tmdb {
         if (id == null || id.isEmpty()) return null;
         String ck = "details:" + kind + ":" + id;
         synchronized (DETAILS) { if (DETAILS.containsKey(ck)) return DETAILS.get(ck); }
-        SharedPreferences sp = cache(c);
-        String saved = sp.getString(ck, null);
-        JSONObject o = null;
+        final java.io.File f = new java.io.File(aboutDir(c), kind + "-" + id + ".json");
+        JSONObject o = null, before = null;
         try {
+            String saved = text(f);
+            if (saved == null) saved = cache(c).getString(ck, null); // where earlier versions kept them
             if (saved != null) {
                 JSONObject w = new JSONObject(saved);
-                if (System.currentTimeMillis() - w.optLong("at") < 7L * 86400000L) o = w.getJSONObject("d");
+                before = w.getJSONObject("d");
+                if (System.currentTimeMillis() - w.optLong("at") < 7L * 86400000L) o = before;
             }
+        } catch (Exception damaged) { /* asked for again */ }
+        try {
             if (o == null) {
                 boolean tv = TV.equals(kind);
                 o = get("/" + kind + "/" + id + "?append_to_response=images," + (tv ? "content_ratings" : "release_dates")
@@ -269,10 +278,17 @@ final class Tmdb {
                 slim.put("backdrop", img == null ? "" : String.valueOf(pickBackdrop(img.optJSONArray("backdrops"))));
                 slim.put("cert", ukRating(o, tv));
                 o = slim;
-                sp.edit().putString(ck, new JSONObject().put("at", System.currentTimeMillis()).put("d", o).toString()).apply();
+                final String keep = new JSONObject().put("at", System.currentTimeMillis()).put("d", o).toString();
+                Async.QUIET.execute(new Runnable() {
+                    public void run() {
+                        f.getParentFile().mkdirs();
+                        try (java.io.FileOutputStream w = new java.io.FileOutputStream(f)) { w.write(keep.getBytes("UTF-8")); } catch (Exception full) { /* asked again next time */ }
+                    }
+                });
             }
         } catch (Exception e) {
-            return null; // offline: try again next time
+            if (before == null) return null; // offline: try again next time
+            o = before; // last week's are better than none
         }
         Details d = new Details();
         d.logo = nn(o.optString("logo", ""));
@@ -291,6 +307,35 @@ final class Tmdb {
         }
         synchronized (DETAILS) { DETAILS.put(ck, d); }
         return d;
+    }
+
+    private static java.io.File aboutDir(Context c) { return new java.io.File(c.getCacheDir(), "about"); }
+
+    /** A small file's text, or null. */
+    private static String text(java.io.File f) {
+        try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+            byte[] b = new byte[(int) f.length()];
+            int n = 0, r;
+            while (n < b.length && (r = in.read(b, n, b.length - n)) > 0) n += r;
+            return new String(b, 0, n, "UTF-8");
+        } catch (Exception none) {
+            return null;
+        }
+    }
+
+    /**
+     * Quiet thread. Earlier versions kept every title's details in one settings file, all of it in memory and written
+     * again for each new title: they come out of it (each has its own file now). Files not fetched for a month go too.
+     */
+    static void tidy(Context c) {
+        SharedPreferences sp = cache(c);
+        SharedPreferences.Editor e = sp.edit();
+        boolean any = false;
+        for (String k : sp.getAll().keySet()) if (k.startsWith("details:")) { e.remove(k); any = true; }
+        if (any) e.commit();
+        java.io.File[] fs = aboutDir(c).listFiles();
+        long old = System.currentTimeMillis() - 30L * 86400000L;
+        if (fs != null) for (java.io.File f : fs) if (f.lastModified() < old) f.delete();
     }
 
     /** What TMDB knows about one episode. Any of them may be null. */

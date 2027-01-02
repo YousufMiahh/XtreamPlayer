@@ -21,11 +21,86 @@ import java.util.Set;
 public class Prefs {
     public static final String DEFAULT_UA = "XtreamPlayer/1.0 (Linux; Android; Fire TV)";
 
-    private final SharedPreferences sp;
+    private final Store sp;
 
     public Prefs(Context c) {
-        sp = c.getApplicationContext().getSharedPreferences("xtream", Context.MODE_PRIVATE);
+        sp = Store.of(c);
     }
+
+    // ================================================================ lists, read once
+
+    /**
+     * A saved list as it was last read. Good for as long as the saved text is the very same one, so anything
+     * that writes it (this app, sync, another account's key) makes it be read again. Never handed out itself.
+     */
+    private static final class Read {
+        final String text;
+        final List<Item> items = new ArrayList<>();
+        private Set<String> keys;
+
+        Read(String text) { this.text = text; }
+
+        synchronized Set<String> keys() {
+            if (keys == null) { keys = new HashSet<>(); for (Item it : items) keys.add(it.key()); }
+            return keys;
+        }
+    }
+
+    private static final Map<String, Read> READ = new HashMap<>();
+
+    private Read read(String key) {
+        String text = sp.getString(key, null);
+        synchronized (READ) {
+            Read r = READ.get(key);
+            if (r != null && r.text == text) return r;
+        }
+        Read r = new Read(text);
+        try {
+            JSONArray a = new JSONArray(text == null ? "[]" : text);
+            for (int i = 0; i < a.length(); i++) r.items.add(Item.fromJson(a.getJSONObject(i)));
+        } catch (Exception ignored) {
+        }
+        synchronized (READ) { READ.put(key, r); }
+        return r;
+    }
+
+    private static List<Item> copies(List<Item> l) {
+        List<Item> out = new ArrayList<>(l.size());
+        for (Item it : l) out.add(new Item(it));
+        return out;
+    }
+
+    /** The same for lists of plain names: {the text, what's in it}. */
+    private static final Map<String, Object[]> NAMES = new HashMap<>();
+
+    /** A saved JSON list of strings (a copy). */
+    @SuppressWarnings("unchecked")
+    List<String> names(String key) {
+        String text = sp.getString(key, null);
+        synchronized (NAMES) {
+            Object[] r = NAMES.get(key);
+            if (r != null && r[0] == text) return new ArrayList<>((List<String>) r[1]);
+        }
+        List<String> out = new ArrayList<>();
+        try {
+            JSONArray a = new JSONArray(text == null ? "[]" : text);
+            for (int i = 0; i < a.length(); i++) out.add(a.getString(i));
+        } catch (Exception ignored) {
+        }
+        synchronized (NAMES) { NAMES.put(key, new Object[]{text, new ArrayList<>(out)}); }
+        return out;
+    }
+
+    /** "a1234_…": an account's own data, other than the first one's (the same as the pattern ^a\\d+_.*). */
+    static boolean prefixed(String k) {
+        int i = 1, n = k.length();
+        if (n < 3 || k.charAt(0) != 'a') return false;
+        while (i < n && k.charAt(i) >= '0' && k.charAt(i) <= '9') i++;
+        return i > 1 && i < n && k.charAt(i) == '_';
+    }
+
+    /** The same number while everything saved is the same (cheap: kept up to date as things change). */
+    int contents() { return sp.contents(); }
 
     // ================================================================ accounts
 
@@ -62,12 +137,24 @@ public class Prefs {
         }
     }
 
+    private static String accountsText; // what accountsRead came from
+    private static JSONObject[] accountsRead;
+
     public List<Account> accounts() {
         List<Account> out = new ArrayList<>();
-        try {
-            JSONArray a = new JSONArray(sp.getString("accounts", "[]"));
-            for (int i = 0; i < a.length(); i++) out.add(Account.fromJson(a.getJSONObject(i)));
-        } catch (Exception ignored) {
+        String text = sp.getString("accounts", "[]");
+        synchronized (Prefs.class) {
+            if (accountsRead == null || accountsText != text) {
+                List<JSONObject> l = new ArrayList<>();
+                try {
+                    JSONArray a = new JSONArray(text);
+                    for (int i = 0; i < a.length(); i++) l.add(a.getJSONObject(i));
+                } catch (Exception ignored) {
+                }
+                accountsText = text;
+                accountsRead = l.toArray(new JSONObject[0]);
+            }
+            for (JSONObject o : accountsRead) out.add(Account.fromJson(o)); // new ones: callers change them
         }
         if (out.isEmpty() && !sp.getString("server", "").isEmpty()) {
             // First run after the multi-account update: adopt the old single login.
@@ -136,8 +223,6 @@ public class Prefs {
             if (prefix == null && isAccountData(k)) e.remove(k);
         }
         e.putString("current", l.isEmpty() ? "" : l.get(0).id).apply();
-        FAV_CACHE.clear();
-        FAV_KEYS.clear();
     }
 
     private static boolean isAccountData(String k) {
@@ -273,9 +358,9 @@ public class Prefs {
     public int recBlockedCount() { return set("rec_block").size(); }
     public void clearRecBlocks() { sp.edit().remove(ns() + "rec_block").apply(); }
 
-    private Set<String> set(String k) { return sp.getStringSet(ns() + k, new HashSet<String>()); }
+    private Set<String> set(String k) { return sp.getStringSet(ns() + k, java.util.Collections.<String>emptySet()); }
 
-    SharedPreferences raw() { return sp; }
+    Store raw() { return sp; }
 
     /** True if VLC crashed the app on this device; we then use the Android player. */
     public boolean vlcBroken() { return sp.getBoolean("vlc_broken", false); }
@@ -312,42 +397,19 @@ public class Prefs {
 
     // ================================================================ favourites (per account)
 
-    private static final Map<String, List<Item>> FAV_CACHE = new HashMap<>();
-    private static final Set<String> FAV_KEYS = new HashSet<>();
-
-    /** Favourites changed from outside (sync with another device): forget the cached copies. */
-    static void favsChanged() {
-        FAV_CACHE.clear();
-        FAV_KEYS.clear();
-    }
-
-    private List<Item> loadFavs(String type) {
-        String ck = ns() + type;
-        List<Item> cached = FAV_CACHE.get(ck);
-        if (cached != null) return cached;
-        List<Item> out = new ArrayList<>();
-        try {
-            JSONArray a = new JSONArray(sp.getString(ns() + "fav_" + type, "[]"));
-            for (int i = 0; i < a.length(); i++) out.add(Item.fromJson(a.getJSONObject(i)));
-        } catch (Exception ignored) {
-        }
-        FAV_CACHE.put(ck, out);
-        for (Item f : out) FAV_KEYS.add(ns() + f.key());
-        return out;
-    }
-
+    /** In your order. (The list is a copy; what's in it is the same each time, so a screen can tell nothing has changed.) */
     public List<Item> favs(String type) {
-        return new ArrayList<>(loadFavs(type));
+        return new ArrayList<>(read(ns() + "fav_" + type).items);
     }
 
     public boolean isFav(Item it) {
-        loadFavs(it.type);
-        return FAV_KEYS.contains(ns() + it.key());
+        return read(ns() + "fav_" + it.type).keys().contains(it.key());
     }
 
     /** @return true if the item is now a favourite. */
     public boolean toggleFav(Item it) {
-        List<Item> list = loadFavs(it.type);
+        String key = ns() + "fav_" + it.type;
+        List<Item> list = favs(it.type);
         boolean removed = false;
         for (int i = list.size() - 1; i >= 0; i--) {
             if (list.get(i).id.equals(it.id)) {
@@ -355,27 +417,20 @@ public class Prefs {
                 removed = true;
             }
         }
-        if (removed) FAV_KEYS.remove(ns() + it.key());
-        else {
-            list.add(it);
-            FAV_KEYS.add(ns() + it.key());
-        }
+        if (!removed) list.add(it);
         JSONArray a = new JSONArray();
         for (Item f : list) a.put(f.toJson());
-        sp.edit().putString(ns() + "fav_" + it.type, a.toString()).apply();
+        Read now = new Read(a.toString());
+        now.items.addAll(list);
+        synchronized (READ) { READ.put(key, now); }
+        sp.edit().putString(key, now.text).apply();
         return !removed;
     }
 
     // ================================================================ favourite categories (per account and section)
 
     public List<String> favCategories(String type) {
-        List<String> out = new ArrayList<>();
-        try {
-            JSONArray a = new JSONArray(sp.getString(ns() + "favcat_" + type, "[]"));
-            for (int i = 0; i < a.length(); i++) out.add(a.getString(i));
-        } catch (Exception ignored) {
-        }
-        return out;
+        return names(ns() + "favcat_" + type);
     }
 
     public boolean isFavCategory(String type, String id) { return favCategories(type).contains(id); }
@@ -468,12 +523,14 @@ public class Prefs {
     }
 
     public void setWatched(List<Item> items, boolean watched) {
-        Set<String> s = new HashSet<>(set("watched"));
+        Set<String> s = new HashSet<>(set("watched")), up = new HashSet<>(set("upnext"));
+        SharedPreferences.Editor e = sp.edit(); // all in one go: a season can be thirty episodes
         for (Item it : items) {
             if (watched) s.add(it.key()); else s.remove(it.key());
-            if (watched) setPosition(it, 0);
+            if (watched && up.remove(it.key())) e.putStringSet(ns() + "upnext", up);
+            if (watched) e.remove(ns() + "pos_" + it.key());
         }
-        sp.edit().putStringSet(ns() + "watched", s).apply();
+        e.putStringSet(ns() + "watched", s).apply();
         if (watched) {
             List<Item> q = queue();
             Set<String> keys = new HashSet<>();
@@ -493,15 +550,7 @@ public class Prefs {
 
     // ================================================================ playback queue (per account, in order)
 
-    public List<Item> queue() {
-        List<Item> out = new ArrayList<>();
-        try {
-            JSONArray a = new JSONArray(sp.getString(ns() + "queue", "[]"));
-            for (int i = 0; i < a.length(); i++) out.add(Item.fromJson(a.getJSONObject(i)));
-        } catch (Exception ignored) {
-        }
-        return out;
-    }
+    public List<Item> queue() { return copies(read(ns() + "queue").items); }
 
     private void saveQueue(List<Item> l) {
         JSONArray a = new JSONArray();
@@ -511,8 +560,7 @@ public class Prefs {
 
     public boolean inQueue(Item it) {
         if (it == null) return false;
-        for (Item q : queue()) if (q.key().equals(it.key())) return true;
-        return false;
+        return read(ns() + "queue").keys().contains(it.key());
     }
 
     public void queueAdd(Item it) {
@@ -560,8 +608,7 @@ public class Prefs {
     /** True if it's in Recent Channels (or recently played films / episodes). */
     public boolean inHistory(Item it) {
         if (it == null) return false;
-        for (Item h : history(Item.LIVE.equals(it.type))) if (h.key().equals(it.key())) return true;
-        return false;
+        return past(Item.LIVE.equals(it.type)).keys().contains(it.key());
     }
 
     /** Takes one channel (or film / episode) off the recently watched list (synced to your other devices). */
@@ -573,21 +620,15 @@ public class Prefs {
         sp.edit().putString(ns() + "hist_" + (live ? "live" : "vod"), a.toString()).apply();
     }
 
-    public List<Item> history(boolean live) {
-        List<Item> out = new ArrayList<>();
-        try {
-            JSONArray a = new JSONArray(sp.getString(ns() + "hist_" + (live ? "live" : "vod"), "[]"));
-            for (int i = 0; i < a.length(); i++) out.add(Item.fromJson(a.getJSONObject(i)));
-        } catch (Exception ignored) {
-        }
-        return out;
-    }
+    private Read past(boolean live) { return read(ns() + "hist_" + (live ? "live" : "vod")); }
+
+    public List<Item> history(boolean live) { return copies(past(live).items); }
 
     /** Movies and episodes started but not finished. */
     public List<Item> continueWatching() {
         List<Item> out = new ArrayList<>();
         Set<String> up = set("upnext");
-        for (Item it : history(false)) if (position(it) > 0 || up.contains(it.key())) out.add(it);
+        for (Item it : past(false).items) if (position(it) > 0 || up.contains(it.key())) out.add(new Item(it));
         return out;
     }
 
@@ -600,7 +641,7 @@ public class Prefs {
     /** Series you've been watching, most recent first (one entry per series). */
     public List<Item> continueSeries() {
         Map<String, Item> m = new LinkedHashMap<>();
-        for (Item ep : history(false)) {
+        for (Item ep : past(false).items) {
             if (!Item.EPISODE.equals(ep.type) || ep.parentId == null || m.containsKey(ep.parentId)) continue;
             Item s = new Item(Item.SERIES, ep.parentId, ep.parentName == null ? "" : ep.parentName);
             s.icon = ep.parentIcon;
@@ -615,7 +656,7 @@ public class Prefs {
         for (String k : sp.getAll().keySet()) {
             String rest = ns.isEmpty() ? k : (k.startsWith(ns) ? k.substring(ns.length()) : null);
             if (rest == null) continue;
-            if (ns.isEmpty() && rest.matches("^a\\d+_.*")) continue; // another account's data
+            if (ns.isEmpty() && prefixed(rest)) continue; // another account's data
             if (rest.startsWith("pos_") || rest.startsWith("dur_") || rest.startsWith("hist_") || rest.equals("upnext")) e.remove(k);
         }
         e.apply();

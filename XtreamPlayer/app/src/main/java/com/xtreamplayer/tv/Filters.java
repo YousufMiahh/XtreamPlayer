@@ -166,13 +166,7 @@ public final class Filters {
     }
 
     private static Set<String> readSet(Prefs p, String key) {
-        Set<String> out = new HashSet<>();
-        try {
-            JSONArray a = new JSONArray(p.raw().getString(p.ns() + key, "[]"));
-            for (int i = 0; i < a.length(); i++) out.add(a.getString(i));
-        } catch (Exception ignored) {
-        }
-        return out;
+        return new HashSet<>(p.names(p.ns() + key));
     }
 
     private static void writeSet(Prefs p, String key, Set<String> s) {
@@ -230,21 +224,42 @@ public final class Filters {
                 return l;
             }
         }
-        Set<String> hidden = new HashSet<>();
-        try {
-            Set<String> shows = alwaysShown(p, type);
-            for (Item cat : Repo.categories(api, type)) if (isHidden(cat, tags, catIds, shows)) hidden.add(cat.id);
-        } catch (Exception ignored) {
-        }
+        Set<String> hidden = hiddenIds(api, p, type, tags, catIds, v, forSearch);
         if (hidden.isEmpty()) return all;
         List<Item> out = new ArrayList<>();
         for (Item it : all) if (it.categoryId == null || !hidden.contains(it.categoryId)) out.add(it);
+        if (all != Repo.cached(type, null)) return out; // a short list of its own: nobody will ask for it again
         synchronized (CACHE) {
             if (CACHE.size() > 8) CACHE.clear();
             CACHE.put(all, new Object[]{v, out, p.ns(), forSearch});
         }
         return out;
     }
+
+    private static final Map<String, Object[]> HIDDEN = new HashMap<>(); // {the categories, version, which are hidden}
+
+    private static Set<String> hiddenIds(XtreamApi api, Prefs p, String type, Set<String> tags, Set<String> catIds, int v, boolean forSearch) {
+        Set<String> hidden = new HashSet<>();
+        try {
+            List<Item> cats = Repo.categories(api, type);
+            String k = p.ns() + type + forSearch;
+            synchronized (HIDDEN) {
+                Object[] h = HIDDEN.get(k);
+                if (h != null && h[0] == cats && (Integer) h[1] == v) {
+                    @SuppressWarnings("unchecked") Set<String> was = (Set<String>) h[2];
+                    return was;
+                }
+            }
+            Set<String> shows = alwaysShown(p, type);
+            for (Item cat : cats) if (isHidden(cat, tags, catIds, shows)) hidden.add(cat.id);
+            synchronized (HIDDEN) { HIDDEN.put(k, new Object[]{cats, v, hidden}); }
+        } catch (Exception ignored) {
+        }
+        return hidden;
+    }
+
+    /** A library that's been replaced: not kept in memory any longer. */
+    static void forget(List<Item> all) { synchronized (CACHE) { CACHE.remove(all); } }
 
     /** Tags found in the provider's category names, most categories first, with counts. */
     public static LinkedHashMap<String, Integer> detectTags(XtreamApi api) {

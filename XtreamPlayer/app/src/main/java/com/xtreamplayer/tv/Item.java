@@ -30,6 +30,13 @@ public class Item {
     /** The Movie Database id (of the film, or of the series for episodes), when the provider gives one. */
     public String tmdb;
 
+    /** A copy to hand out, so the one that's kept can't be changed. */
+    Item(Item o) {
+        type = o.type; id = o.id; name = o.name; icon = o.icon; ext = o.ext; num = o.num; plot = o.plot; info = o.info;
+        categoryId = o.categoryId; added = o.added; parentId = o.parentId; parentName = o.parentName; parentIcon = o.parentIcon;
+        duration = o.duration; season = o.season; tmdb = o.tmdb;
+    }
+
     private String lower, compact;
     private String[] words;
 

@@ -217,12 +217,11 @@ public final class Top10 {
             if (!k.isEmpty() && !wanted.containsKey(k)) wanted.put(k, i);
         }
         Item[] found = new Item[titles.size()];
+        AnyOf any = new AnyOf(wanted.keySet());
         for (Item it : library) {
             String c = it.compact();
             // quick pre-check before the more careful comparison
-            boolean maybe = false;
-            for (String k : wanted.keySet()) if (c.contains(k)) { maybe = true; break; }
-            if (!maybe) continue;
+            if (!any.in(c)) continue;
             Integer idx = wanted.get(key(it.name));
             if (idx == null) continue;
             if (found[idx] == null || it.added > found[idx].added) found[idx] = it; // newest copy wins
@@ -234,11 +233,42 @@ public final class Top10 {
         return out;
     }
 
+    /** Is any of these words in a name? One look along the name, by pairs of letters, however many words there are. */
+    static final class AnyOf {
+        private final String[][] by = new String[1024][];
+        private final List<String> single = new ArrayList<>();
+
+        AnyOf(java.util.Collection<String> words) {
+            for (String w : words) {
+                if (w.length() < 2) { single.add(w); continue; }
+                int h = pair(w.charAt(0), w.charAt(1));
+                String[] was = by[h], now = was == null ? new String[1] : java.util.Arrays.copyOf(was, was.length + 1);
+                now[now.length - 1] = w;
+                by[h] = now;
+            }
+        }
+
+        private static int pair(char a, char b) { return (a * 31 + b) & 1023; }
+
+        boolean in(String s) {
+            for (int i = 0; i < single.size(); i++) if (s.contains(single.get(i))) return true;
+            for (int i = 0, n = s.length() - 1; i < n; i++) {
+                String[] ws = by[pair(s.charAt(i), s.charAt(i + 1))];
+                if (ws != null) for (String w : ws) if (s.startsWith(w, i)) return true;
+            }
+            return false;
+        }
+    }
+
+    private static final java.util.regex.Pattern TAG = java.util.regex.Pattern.compile("^\\s*(?:[A-Za-z0-9]{2,4})\\s*[|:\\-]\\s+"), // "EN - ", "UK: ", "4K | "
+            ASIDE = java.util.regex.Pattern.compile("\\(.*?\\)|\\[.*?\\]"),                                                   // "(2022)", "[Multi-Sub]"
+            SEASON = java.util.regex.Pattern.compile("[:\\-]\\s*(?:season|series|limited series)\\b.*$");                        // "Show: Season 2"
+
     static String key(String name) {
         String n = name == null ? "" : name;
-        n = n.replaceFirst("^\\s*(?:[A-Za-z0-9]{2,4})\\s*[|:\\-]\\s+", ""); // "EN - ", "UK: ", "4K | "
-        n = n.replaceAll("\\(.*?\\)|\\[.*?\\]", " ");                       // "(2022)", "[Multi-Sub]"
-        n = n.replaceFirst("[:\\-]\\s*(?:season|series|limited series)\\b.*$", ""); // "Show: Season 2"
+        n = TAG.matcher(n).replaceFirst("");
+        n = ASIDE.matcher(n).replaceAll(" ");
+        n = SEASON.matcher(n).replaceFirst("");
         return Item.squash(n);
     }
 }

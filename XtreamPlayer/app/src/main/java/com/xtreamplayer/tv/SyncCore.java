@@ -374,6 +374,22 @@ final class SyncCore {
         return new Object[]{out, dirty};
     }
 
+    /** Until when merging this document again would tidy nothing away (its oldest removal's time is up then). */
+    static long keepsUntil(JSONObject doc) {
+        long first = Long.MAX_VALUE - TOMBSTONE_MS;
+        List<String> all = new ArrayList<>(Arrays.asList(MAPS));
+        all.add("hist");
+        for (String m : all) {
+            JSONObject mm = doc.optJSONObject(m);
+            if (mm == null) continue;
+            for (Iterator<String> i = mm.keys(); i.hasNext(); ) {
+                JSONObject e = mm.optJSONObject(i.next());
+                if (e != null && e.has("x")) first = Math.min(first, e.optLong("t"));
+            }
+        }
+        return first + TOMBSTONE_MS;
+    }
+
     /** What the device should hold: maps without times (fav / queue / hist o = 0, 1, 2…). */
     static JSONObject toState(JSONObject docIn) throws Exception {
         JSONObject doc = normDoc(docIn);

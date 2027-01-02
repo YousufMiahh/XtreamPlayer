@@ -10,7 +10,7 @@ rep() { for i in $(seq "$2"); do key "$1"; done; }
 U=19 D=20 L=21 R=22 OK=23 BACK=4 MENU=82
 seed() { # theme
   adb shell am force-stop $P; adb push "$1.xml" /data/local/tmp/x.xml >/dev/null; adb shell chmod 644 /data/local/tmp/x.xml
-  adb shell "run-as $P sh -c 'mkdir -p shared_prefs; cp /data/local/tmp/x.xml shared_prefs/xtream.xml; echo \"<map><boolean name=\\\"asked\\\" value=\\\"true\\\" /></map>\" > shared_prefs/coach.xml'"
+  adb shell "run-as $P sh -c 'mkdir -p shared_prefs; rm -f shared_prefs/xtream_new.xml; cp /data/local/tmp/x.xml shared_prefs/xtream.xml; echo \"<map><boolean name=\\\"asked\\\" value=\\\"true\\\" /></map>\" > shared_prefs/coach.xml'"
 }
 fast() { adb shell input keyevent "$@"; } # one after another, too quick for a tab to open on the way past
 hold() { adb shell input keyevent --longpress $OK; sleep 2; }
