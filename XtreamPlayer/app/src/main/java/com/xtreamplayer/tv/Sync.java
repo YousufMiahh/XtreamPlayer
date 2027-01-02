@@ -79,7 +79,7 @@ final class Sync {
         p.raw().registerOnSharedPreferenceChangeListener(watcher);
         Async.MAIN.postDelayed(new Runnable() {
             public void run() {
-                if (foreground) now(); // another device's changes show within half a minute
+                if (foreground && !holdingOff()) now(); // another device's changes show within half a minute
                 Async.MAIN.postDelayed(this, 30000);
             }
         }, 30000);
@@ -129,7 +129,7 @@ final class Sync {
     static void soon(long ms) {
         if (app == null) return;
         if (pending != null) Async.MAIN.removeCallbacks(pending);
-        pending = new Runnable() { public void run() { pending = null; now(); } };
+        pending = new Runnable() { public void run() { pending = null; if (!holdingOff()) now(); } };
         pendingAt = System.currentTimeMillis() + ms;
         Async.MAIN.postDelayed(pending, ms);
     }
@@ -156,6 +156,14 @@ final class Sync {
 
     static void addListener(Listener l) { LISTENERS.add(l); }
     static void removeListener(Listener l) { LISTENERS.remove(l); }
+
+    /** After a failure, automatic syncs wait longer each time (a minute, two… up to ten): a server in trouble isn't helped by being asked over and over. */
+    private static volatile int fails;
+    private static volatile long failedAt;
+    private static volatile boolean serverTrouble;
+    private static boolean holdingOff() {
+        return fails > 0 && System.currentTimeMillis() - failedAt < Math.min(600_000L, 30_000L << Math.min(5, fails));
+    }
 
     /** Sync now (or straight after the one running). Main thread. */
     static void now() {
@@ -201,7 +209,7 @@ final class Sync {
         if (!p.syncEnabled()) return "Off";
         SharedPreferences s = store(c);
         long ok = s.getLong(p.ns() + "ok_at", 0), fail = s.getLong(p.ns() + "fail_at", 0);
-        if (fail > ok) return "Couldn't reach the sync server";
+        if (fail > ok) return serverTrouble ? "The sync server is having trouble. Trying again soon" : "Couldn't reach the sync server";
         if (ok == 0) return "Not synced yet";
         long min = (System.currentTimeMillis() - ok) / 60000;
         if (min < 1) return "Synced just now";
@@ -255,11 +263,15 @@ final class Sync {
                 if (!p.ns().equals(n)) return false;
                 boolean changed = writeLocal(p, SyncCore.toState(doc), prev);
                 s.edit().putString(n + "shadow", doc.toString()).putLong(n + "ok_at", System.currentTimeMillis()).apply();
+                fails = 0;
                 return changed;
             }
         } catch (Exception e) {
             android.util.Log.w("YMSync", "sync failed", e);
+            serverTrouble = String.valueOf(e.getMessage()).contains("HTTP 5") || e instanceof java.net.SocketTimeoutException;
         }
+        fails++;
+        failedAt = System.currentTimeMillis();
         s.edit().putLong(n + "fail_at", System.currentTimeMillis()).apply();
         return false;
     }

@@ -78,25 +78,20 @@ public class SearchActivity extends Screen implements TopBar.Reselect {
         box = Ui.input(this, "Search", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         box.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.sp(this, 22));
         box.setSingleLine(true);
+        box.setTextColor(Ui.TEXT); // its background stays dark, whether or not it has the focus
         box.setBackground(Ui.rounded(this, Ui.DARK ? 0x47000000 : 0x14000000, 0, 15)); // sunk into the pane: it only shows what you type
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         blp.bottomMargin = Ui.dp(this, 14);
         left.addView(box, blp);
         keys = new KeyPad(this, box, 7);
         left.addView(keys, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        final TextView mic = Ui.medium(this, "Speak to search", 17, Ui.TEXT);
-        mic.setTypeface(Ui.semibold());
-        mic.setGravity(Gravity.CENTER);
-        mic.setTextColor(Ui.focusText(Ui.TEXT));
-        mic.setBackground(Ui.pill(this, Ui.SURFACE, 12));
-        mic.setFocusable(true);
-        mic.setMinHeight(Ui.dp(this, 44));
-        mic.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { speak(); } });
+        LinearLayout voice = new LinearLayout(this);
+        voice.addView(voiceKey("Speak to search", new Runnable() { public void run() { speak(); } }), voiceLp(2));
+        voice.addView(voiceKey("Use phone", new Runnable() { public void run() { phoneUsed = true; linkPhone(true); } }), voiceLp(1));
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        mlp.leftMargin = mlp.rightMargin = Ui.dp(this, 3);
         mlp.topMargin = Ui.dp(this, 4);
         mlp.bottomMargin = Ui.dp(this, 6);
-        left.addView(mic, mlp);
+        left.addView(voice, mlp);
         gridWidth = getResources().getDisplayMetrics().widthPixels - leftW - Ui.dp(this, 128);
 
         ScrollView scroll = new ScrollView(this);
@@ -155,7 +150,11 @@ public class SearchActivity extends Screen implements TopBar.Reselect {
             public void afterTextChanged(Editable s) {
                 Async.MAIN.removeCallbacks(pending);
                 Async.MAIN.postDelayed(pending, 120);
+                dictated(s.length());
             }
+        });
+        box.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+            public void onFocusChange(View v, boolean has) { if (!has) v.post(new Runnable() { public void run() { if (!box.hasFocus()) endDictation(); } }); }
         });
         // The keyboard's action button says "Search" and, whatever it's labelled, searches and closes the keyboard.
         box.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
@@ -165,7 +164,7 @@ public class SearchActivity extends Screen implements TopBar.Reselect {
                 if (e != null && e.getAction() != KeyEvent.ACTION_DOWN) return true;
                 Async.MAIN.removeCallbacks(pending);
                 search();
-                closeKeyboard();
+                showFound();
                 return true;
             }
         });
@@ -291,7 +290,7 @@ public class SearchActivity extends Screen implements TopBar.Reselect {
         boolean all = ready[0] && ready[1] && ready[2];
         String q = query();
         if (q.length() < 2) {
-            status.setText(all ? "Type to search everything" : "Getting your library ready…");
+            status.setText(dictating ? "Hold the microphone button on your remote and say what to find" : all ? "Type to search everything" : "Getting your library ready…");
             return;
         }
         int total = found[0] + found[1] + found[2];
@@ -401,22 +400,6 @@ public class SearchActivity extends Screen implements TopBar.Reselect {
         TopBar.back(this);
     }
 
-    private void closeKeyboard() {
-        android.view.inputmethod.InputMethodManager imm =
-                (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
-        if (imm != null) imm.hideSoftInputFromWindow(box.getWindowToken(), 0);
-        // Move to the first result if there is one, otherwise the Search tab
-        View first = null;
-        for (LinearLayout s : slots) {
-            if (s.getChildCount() > 0) {
-                View f = findFirstFocusable(s);
-                if (f != null) { first = f; break; }
-            }
-        }
-        if (first != null) first.requestFocus();
-        else TopBar.focusTab(this, TopBar.SEARCH);
-    }
-
     private View findFirstFocusable(View v) {
         if (v.isFocusable() && v.getVisibility() == View.VISIBLE && !(v instanceof android.widget.EditText)) return v;
         if (v instanceof android.view.ViewGroup) {
@@ -436,10 +419,101 @@ public class SearchActivity extends Screen implements TopBar.Reselect {
     private PhoneLink phone;
     private GlassDialog.Panel phoneCode;
 
+    private TextView voiceKey(String label, final Runnable r) {
+        TextView k = Ui.medium(this, label, 17, Ui.TEXT);
+        k.setTypeface(Ui.semibold());
+        k.setGravity(Gravity.CENTER);
+        k.setTextColor(Ui.focusText(Ui.TEXT));
+        k.setBackground(Ui.pill(this, Ui.SURFACE, 12));
+        k.setFocusable(true);
+        k.setMinHeight(Ui.dp(this, 44));
+        k.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { r.run(); } });
+        return k;
+    }
+
+    private LinearLayout.LayoutParams voiceLp(float weight) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weight);
+        lp.leftMargin = lp.rightMargin = Ui.dp(this, 3);
+        return lp;
+    }
+
+    private boolean dictating;
+    private int lengthBefore;
+
     /**
-     * Where the TV lets apps listen (Android TV, Google TV), its own voice box. A Fire TV keeps the remote's
-     * microphone for Alexa, so there it's the microphone on your phone: scan the code once.
+     * A Fire TV gives apps no microphone, but its own keyboard takes dictation: with that open, holding the
+     * remote's microphone button types what you say. So this opens it on the search box, once.
      */
+    private void dictate() {
+        dictating = true;
+        lengthBefore = 0;
+        box.setText("");
+        box.setInputType(InputType.TYPE_CLASS_TEXT); // dictation can be off for boxes that turn suggestions down
+        box.setFocusable(true);
+        box.setFocusableInTouchMode(true);
+        box.setShowSoftInputOnFocus(true);
+        box.setCursorVisible(true);
+        box.requestFocus();
+        updateStatus();
+        box.post(new Runnable() {
+            public void run() {
+                android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+                if (dictating && imm != null) imm.showSoftInput(box, 0);
+            }
+        });
+    }
+
+    /** The box only shows what's typed again, as KeyPad has it. */
+    private void endDictation() {
+        if (!dictating) return;
+        dictating = false;
+        Async.MAIN.removeCallbacks(said);
+        box.setFocusable(false);
+        box.setFocusableInTouchMode(false);
+        box.setShowSoftInputOnFocus(false);
+        box.setCursorVisible(false);
+        updateStatus();
+    }
+
+    /** Several letters at once were spoken, not typed: when no more come, put the keyboard away and show what was found. */
+    private final Runnable said = new Runnable() {
+        public void run() {
+            if (!dictating || query().length() < 2) return;
+            search();
+            showFound();
+        }
+    };
+
+    /** Puts the TV's keyboard away and goes to the first result, as soon as there is one. */
+    private void showFound() {
+        Async.MAIN.removeCallbacks(said);
+        final android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (imm != null) imm.hideSoftInputFromWindow(box.getWindowToken(), 0);
+        Async.MAIN.postDelayed(new Runnable() {
+            int tries;
+            public void run() {
+                if (isFinishing() || !box.hasFocus()) return; // you've moved on already
+                View first = null;
+                for (LinearLayout s : slots) if (first == null && s.getChildCount() > 0) first = findFirstFocusable(s);
+                if (first != null) first.requestFocus();
+                else if (++tries < 15) Async.MAIN.postDelayed(this, 100);
+                else keys.focusFirst();
+            }
+        }, 200);
+    }
+
+    private void dictated(int length) {
+        if (!dictating) return;
+        if (length - lengthBefore >= 3) heard = true;
+        lengthBefore = length;
+        if (length == 0) heard = false;
+        Async.MAIN.removeCallbacks(said);
+        if (heard) Async.MAIN.postDelayed(said, 1800);
+    }
+
+    private boolean heard;
+
+    /** Where the TV lets apps listen (Android TV, Google TV), its own voice box; on a Fire TV, its keyboard's dictation. */
     private void speak() {
         android.content.Intent i = new android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH)
@@ -448,10 +522,9 @@ public class SearchActivity extends Screen implements TopBar.Reselect {
             try {
                 startActivityForResult(i, LISTEN);
                 return;
-            } catch (Exception cannot) { /* the phone, then */ }
+            } catch (Exception cannot) { /* the keyboard's, then */ }
         }
-        phoneUsed = true;
-        linkPhone(true);
+        dictate();
     }
 
     @Override
