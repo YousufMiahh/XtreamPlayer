@@ -1,0 +1,3 @@
+--------- beginning of main
+--------- beginning of system
+01-02 16:22:00.749 W/Looper  (  468): Slow dispatch took 131ms main h=android.app.ActivityThread$H c=android.app.LoadedApk$ServiceDispatcher$RunConnection@541432 m=0

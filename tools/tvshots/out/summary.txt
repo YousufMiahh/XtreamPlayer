@@ -1,0 +1,71 @@
+scene            run    frames  UI ms per frame: median   p90   worst  over16ms | holds over 16 ms: how many  worst  total
+start            old1        0                      0.0     0.0     0.0         0  |                        0       0       0
+start            old2        0                      0.0     0.0     0.0         0  |                        1     131     131
+start            new1        0                      0.0     0.0     0.0         0  |                        0       0       0
+start            new2        0                      0.0     0.0     0.0         0  |                        0       0       0
+along-held       old1       43                      0.6     1.4    46.6         1  |                        0       0       0
+along-held       old2       65                      0.5     2.5    48.3         2  |                        0       0       0
+along-held       new1       70                      0.3     1.1     4.1         0  |                        0       0       0
+along-held       new2       81                      0.4     2.1    37.2         3  |                        0       0       0
+along            old1      120                      0.3     0.7    48.5         5  |                        0       0       0
+along            old2      120                      0.3     0.7    42.8         2  |                        0       0       0
+along            new1      120                      0.3     0.7    45.6         6  |                        0       0       0
+along            new2      120                      0.3     0.8    36.5         4  |                        0       0       0
+back-held        old1       56                      0.3     0.9    39.9         1  |                        0       0       0
+back-held        old2       72                      0.3     1.0    50.9         4  |                        0       0       0
+back-held        new1       92                      0.3     0.7     7.0         0  |                        0       0       0
+back-held        new2       75                      0.3     2.0    40.0         5  |                        0       0       0
+down             old1      120                      0.5     8.8    80.7         8  |                        0       0       0
+down             old2      120                      0.4    11.8   118.0         9  |                        0       0       0
+down             new1      120                      0.5     6.8    45.5         9  |                        0       0       0
+down             new2      120                      0.4     6.6    63.7         7  |                        0       0       0
+live-held        old1       38                      0.5     7.0    27.3         1  |                        0       0       0
+live-held        old2       43                      0.4     2.0     5.0         0  |                        0       0       0
+live-held        new1       44                      0.4     1.5    46.6         1  |                        0       0       0
+live-held        new2       51                      0.4     3.1    42.5         1  |                        0       0       0
+live-step        old1        0                      0.0     0.0     0.0         0  |                        0       0       0
+live-step        old2        0                      0.0     0.0     0.0         0  |                        0       0       0
+live-step        new1        0                      0.0     0.0     0.0         0  |                        0       0       0
+live-step        new2        0                      0.0     0.0     0.0         0  |                        0       0       0
+movies-held      old1        0                      0.0     0.0     0.0         0  |                        0       0       0
+movies-held      old2        0                      0.0     0.0     0.0         0  |                        0       0       0
+movies-held      new1        0                      0.0     0.0     0.0         0  |                        0       0       0
+movies-held      new2        0                      0.0     0.0     0.0         0  |                        0       0       0
+movies-step      old1        1                      0.7     0.7     0.7         0  |                        0       0       0
+movies-step      old2        3                      0.5     0.5     0.5         0  |                        0       0       0
+movies-step      new1        1                      0.3     0.3     0.3         0  |                        0       0       0
+movies-step      new2        1                      0.3     0.3     0.3         0  |                        0       0       0
+search           old1        2                      1.0     1.0     1.0         0  |                        0       0       0
+search           old2        2                      1.0     1.0     1.0         0  |                        0       0       0
+search           new1        2                      1.1     1.1     1.1         0  |                        0       0       0
+search           new2        2                      1.2     1.2     1.2         0  |                        0       0       0
+search2          old1       25                      4.9    13.6    25.4         1  |                        0       0       0
+search2          old2       27                      6.3    25.3    43.8         5  |                        0       0       0
+search2          new1       28                      5.2    34.9    37.7         4  |                        0       0       0
+search2          new2       22                      4.7    16.7    27.0         3  |                        0       0       0
+tabs-again       old1       31                      0.2     0.3    65.0         2  |                        0       0       0
+tabs-again       old2       29                      0.2     1.0    98.9         2  |                        0       0       0
+tabs-again       new1       30                      0.2     0.5   118.3         2  |                        0       0       0
+tabs-again       new2       28                      0.2     3.9    76.7         1  |                        0       0       0
+tabs             old1       29                      0.2    26.2   146.4         3  |                        0       0       0
+tabs             old2       25                      0.2     7.3   129.9         2  |                        0       0       0
+tabs             new1       27                      0.2    46.6   246.9         4  |                        0       0       0
+tabs             new2       27                      0.2    30.6   127.0         4  |                        0       0       0
+up               old1      120                      0.4     4.5    48.0         6  |                        0       0       0
+up               old2      120                      0.3     3.1    43.8         8  |                        0       0       0
+up               new1      120                      0.3     9.9    55.3         9  |                        0       0       0
+up               new2      120                      0.4    10.4    55.5         9  |                        0       0       0
+
+What held the main thread longest (new app):
+new1-mem.txt 
+new1-start-cold.txt TotalTime: 1533
+new1-start.txt TotalTime: 1518
+new2-mem.txt 
+new2-start-cold.txt TotalTime: 1435
+new2-start.txt TotalTime: 1599
+old1-mem.txt 
+old1-start-cold.txt TotalTime: 1480
+old1-start.txt TotalTime: 1468
+old2-mem.txt 
+old2-start-cold.txt TotalTime: 1590
+old2-start.txt TotalTime: 1391
