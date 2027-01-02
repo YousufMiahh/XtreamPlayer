@@ -188,16 +188,6 @@ public class BrowseActivity extends Screen implements TopBar.Reselect {
         head.setVisibility(View.GONE); // the highlighted category on the left already says where you are
         mid.addView(head);
 
-        // Search box (only while "Search" is the chosen category)
-        searchBox = Ui.input(this, live ? "Search all channels" : Item.MOVIE.equals(type) ? "Search all movies" : "Search all series",
-                android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        searchBox.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-        searchBox.setImeActionLabel("Search", android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
-        searchBox.setVisibility(View.GONE);
-        LinearLayout.LayoutParams sbl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        sbl.bottomMargin = Ui.dp(this, 14);
-        mid.addView(searchBox, sbl);
-
         FrameLayout contentFrame = new FrameLayout(this);
         contentFrame.setClipChildren(false);
         if (live) {
@@ -284,7 +274,7 @@ public class BrowseActivity extends Screen implements TopBar.Reselect {
         logoBox.setBackground(Ui.glass(this, 16));
         logoBox.setClipToOutline(true);
         previewBox = logoBox;
-        infoLogo = new ImageView(this);
+        infoLogo = new Cards.Picture(this, null);
         infoLogo.setBackgroundColor(Ui.DARK ? 0xFF24252C : 0xFFE6E6EB);
         infoLogo.setScaleType(ImageView.ScaleType.FIT_CENTER);
         int lp = Ui.dp(this, 26);
@@ -341,6 +331,21 @@ public class BrowseActivity extends Screen implements TopBar.Reselect {
         return pOuter;
     }
 
+    /** The search box, made the first time "Search" is opened: a text box takes Android a while to make. */
+    private void makeSearchBox() {
+        if (searchBox != null) return;
+        searchBox = Ui.input(this, live ? "Search all channels" : Item.MOVIE.equals(type) ? "Search all movies" : "Search all series",
+                android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        searchBox.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        searchBox.setImeActionLabel("Search", android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        LinearLayout.LayoutParams sbl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sbl.bottomMargin = Ui.dp(this, 14);
+        ((LinearLayout) midBox).addView(searchBox, 1, sbl); // under the heading
+        wireSearch();
+    }
+
+    private String typed() { return searchBox == null ? "" : searchBox.getText().toString().trim(); }
+
     private void wireSearch() {
         searchBox.addTextChangedListener(new android.text.TextWatcher() {
             public void beforeTextChanged(CharSequence x, int a, int b, int c) {}
@@ -367,12 +372,12 @@ public class BrowseActivity extends Screen implements TopBar.Reselect {
 
     private void hideKeyboard() {
         android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
-        if (imm != null) imm.hideSoftInputFromWindow(searchBox.getWindowToken(), 0);
+        if (imm != null && searchBox != null) imm.hideSoftInputFromWindow(searchBox.getWindowToken(), 0);
     }
 
     /** Searches everything in this section (not just the category), best matches first. */
     private void runSearch() {
-        final String q = searchBox.getText().toString().trim();
+        final String q = typed();
         final int t = ++searchToken;
         if (new Match.Query(q).usable()) spinner.setVisibility(View.VISIBLE);
         Async.run(new Async.Work<List<Item>>() {
@@ -392,7 +397,6 @@ public class BrowseActivity extends Screen implements TopBar.Reselect {
     }
 
     private void wire() {
-        wireSearch();
         catList.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
                 Adapters.refresh(catList);
@@ -430,7 +434,7 @@ public class BrowseActivity extends Screen implements TopBar.Reselect {
             public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
                 Adapters.refresh(content);
                 if (pos >= 0 && pos < contentAdapter.getCount()) Ambient.tint(BrowseActivity.this, contentAdapter.getItem(pos).icon);
-                if (live) showChannelInfo(pos);
+                if (live) soonChannelInfo(pos);
             }
             public void onNothingSelected(AdapterView<?> p) { Adapters.refresh(content); }
         });
@@ -468,7 +472,11 @@ public class BrowseActivity extends Screen implements TopBar.Reselect {
     private void loadCategories() {
         spinner.setVisibility(View.VISIBLE);
         Async.run(new Async.Work<List<Item>>() {
-            public List<Item> run() throws Exception { return Repo.categories(api, type); }
+            public List<Item> run() throws Exception {
+                first = specialList(live ? RECENT : CONTINUE);
+                prefs.favs(type); // read now, remembered for when it's asked for
+                return Repo.categories(api, type);
+            }
         }, new Async.Done<List<Item>>() {
             public void done(List<Item> cats, Exception e) {
                 if (isFinishing()) return;
@@ -480,7 +488,7 @@ public class BrowseActivity extends Screen implements TopBar.Reselect {
                 catAdapter.set(all);
                 if (e != null) emptyText.setText("Couldn't load categories\n" + Async.message(e));
                 int start = !prefs.favs(type).isEmpty() ? 1
-                        : !specialList(all.get(2).id).isEmpty() ? 2
+                        : !(first != null ? first : specialList(all.get(2).id)).isEmpty() ? 2
                         : (all.size() > firstReal ? firstReal : firstReal - 1);
                 // The list starts at the top (Search) whether you arrived by hovering the tab or
                 // pressing OK on it; the category shown underneath is still the usual one.
@@ -490,9 +498,13 @@ public class BrowseActivity extends Screen implements TopBar.Reselect {
                 catList.setSelection(0);
                 Async.MAIN.postDelayed(new Runnable() { public void run() { if (!isFinishing()) tour(); } }, 600);
                 openCategory(all.get(start), start, false);
+                first = null;
             }
         });
     }
+
+    /** Recent Channels or Continue Watching, read along with the categories. */
+    private volatile List<Item> first;
 
     private List<Item> rawCats = new ArrayList<>();
 
@@ -597,6 +609,7 @@ public class BrowseActivity extends Screen implements TopBar.Reselect {
     private void showKeys(boolean on) {
         if (searchKeys == null) {
             if (!on) return;
+            makeSearchBox();
             searchKeys = new KeyPad(this, searchBox); // made the first time it's needed: forty keys take a moment
             searchKeys.setPadding(Ui.dp(this, 4), Ui.dp(this, 10), Ui.dp(this, 4), 0);
             searchKeys.setOnLeftEdge(new Runnable() { public void run() { backToCategories(); } });
@@ -710,7 +723,8 @@ public class BrowseActivity extends Screen implements TopBar.Reselect {
         count.setText("");
         final int token = ++loadToken;
         boolean searching = SEARCH.equals(cat.id);
-        searchBox.setVisibility(searching ? View.VISIBLE : View.GONE);
+        if (searching) makeSearchBox();
+        if (searchBox != null) searchBox.setVisibility(searching ? View.VISIBLE : View.GONE);
         if (!searching) showKeys(false);
         if (searching) {
             show(searchResults, false);
@@ -718,7 +732,7 @@ public class BrowseActivity extends Screen implements TopBar.Reselect {
             return;
         }
         if (isSpecial(cat.id)) {
-            show(specialList(cat.id), focusContent);
+            show(first != null && !FAV.equals(cat.id) ? first : specialList(cat.id), focusContent);
             return;
         }
         contentAdapter.set(null);
@@ -765,7 +779,7 @@ public class BrowseActivity extends Screen implements TopBar.Reselect {
         count.setText(list.size() == 1 ? "1 item" : list.size() + " items");
         boolean fav = currentCat != null && FAV.equals(currentCat.id);
         boolean searching = currentCat != null && SEARCH.equals(currentCat.id);
-        String q = searchBox.getText().toString().trim();
+        String q = typed();
         emptyText.setText(list.isEmpty()
                 ? (searching ? (q.length() < 2 ? "Type the name of a " + (live ? "channel" : Item.MOVIE.equals(type) ? "film" : "series")
                         : "No results for \"" + q + "\"")
@@ -831,7 +845,24 @@ public class BrowseActivity extends Screen implements TopBar.Reselect {
         if (has) infoFav.setText(prefs.isFav(contentAdapter.getItem(pos)) ? "♥  In Favourites" : "♡  Add to Favourites");
     }
 
+    private long lastInfo;
+    private final Runnable pendingInfo = new Runnable() {
+        public void run() { if (!isFinishing()) showChannelInfo(content.getSelectedItemPosition()); }
+    };
+
+    /** Straight away for one press; with the key held, once the channels stop going by. */
+    private void soonChannelInfo(int pos) {
+        long now = android.os.SystemClock.uptimeMillis(), since = now - lastInfo;
+        lastInfo = now;
+        if (since > 150) { showChannelInfo(pos); return; }
+        stopPreview(); // not on that channel any more
+        Async.MAIN.removeCallbacks(pendingEpg);
+        Async.MAIN.removeCallbacks(pendingInfo);
+        Async.MAIN.postDelayed(pendingInfo, 120);
+    }
+
     private void showChannelInfo(int pos) {
+        Async.MAIN.removeCallbacks(pendingInfo);
         if (infoName == null) return;
         if (pos < 0 || pos >= contentAdapter.getCount()) {
             infoName.setText("");
@@ -1334,8 +1365,8 @@ public class BrowseActivity extends Screen implements TopBar.Reselect {
 
     private void stopPreview() {
         Async.MAIN.removeCallbacks(pendingPreview);
+        if (preview != null && previewItem != null) preview.stopPlayback(); // once: not for every channel gone past
         previewItem = null;
-        if (preview != null) preview.stopPlayback();
         if (infoLogo != null) {
             infoLogo.animate().cancel();
             infoLogo.setAlpha(1f);
@@ -1355,6 +1386,7 @@ public class BrowseActivity extends Screen implements TopBar.Reselect {
     protected void onDestroy() {
         Async.MAIN.removeCallbacks(pendingCat);
         Async.MAIN.removeCallbacks(pendingEpg);
+        Async.MAIN.removeCallbacks(pendingInfo);
         Async.MAIN.removeCallbacks(pendingSearch);
         releasePreview();
         super.onDestroy();

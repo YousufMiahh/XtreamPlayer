@@ -29,8 +29,13 @@ slow() { for k in $2; do adb shell input keyevent $k; sleep $1; done; } # second
 measure() {
   seed dark; go HomeActivity "" 20; key $D $D; sleep 2
   trace home-down slow 1.2 "$D $D $D"; trace home-up slow 1.2 "$U $U"; trace home-along slow 1.5 "$R $R $R $R"; trace home-held fast $R $R $R $R $R $R $R $R $R $R $R $R $R $R
-  key $L $L $L $L $L; sleep 3; film home 14; slow 1.3 "$R $R $L $L $D $U"; fast $R $R $R $R $R $R; filmed home
-  rep $U 8; sleep 2
+  key $L $L $L $L $L; sleep 3; film home 14; slow 1.3 "$R $R $L $L $D $U"; fast $R $R $R $R $R $R; filmed home; fast $L $L $L $L $L $L $L $L; shot 90-held-back; sleep 2; shot 90-rest
+  # Eight times slower, so every stage of a move can be seen (the drawing is done in software here: a few frames a second)
+  adb shell settings put global animator_duration_scale 8; go HomeActivity "" 14; key $D $D; sleep 6; key $R; sleep 5
+  film slow 40; slow 4.5 "$R $R $L $L $D $U"; fast $R $R $R $R $R; sleep 5; filmed slow
+  adb shell settings put global animator_duration_scale 1
+  adb shell settings put global animator_duration_scale 0; go HomeActivity "" 12; key $D $D $R; sleep 2; shot 91-still; key $D; sleep 2; shot 91-still-down; adb shell settings put global animator_duration_scale 1 # no movement at all
+  go HomeActivity "" 12; rep $U 3; sleep 2
   trace tab-live slow 2.2 "$R"; trace tab-movies slow 2.2 "$R"; trace tab-series slow 2.2 "$R"; trace tab-search slow 2.2 "$R"; trace tab-settings slow 1 "$R $OK"; key $L; sleep 2; trace tab-back slow 1.8 "$L $L $L $L"
 }
 [ -n "$NOMEASURE" ] || measure

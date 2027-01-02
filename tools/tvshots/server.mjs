@@ -40,7 +40,7 @@ http.createServer(async (req, res) => {
   try {
     if (url.pathname === '/player_api.php') { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(api(url.searchParams)).replaceAll('"/art/', `"${origin}/art/`)); return; }
     const m = url.pathname.match(/^\/art\/(poster|backdrop|still|logo)\/(\d+)\.svg$/);
-    if (m) { const b = await picture(m[1], m[2]); res.writeHead(200, { 'Content-Type': 'image/png' }); res.end(b); return; }
+    if (m) { const b = await picture(m[1], m[2]); if (process.env.BIG) await new Promise((r) => setTimeout(r, 120)); /* a picture server is some way off */ res.writeHead(200, { 'Content-Type': 'image/png' }); res.end(b); return; }
     const vod = /\.(mp4|mkv|avi)$/.test(url.pathname); const file = vod ? 'film.mp4' : 'live.ts';
     const size = statSync(file).size; const r = /bytes=(\d+)-(\d*)/.exec(req.headers.range || '');
     const from = r ? Number(r[1]) : 0; const to = r && r[2] ? Number(r[2]) : size - 1;

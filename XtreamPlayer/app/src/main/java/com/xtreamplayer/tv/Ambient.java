@@ -25,7 +25,12 @@ public final class Ambient {
         int current, base;
         String url;
         ValueAnimator anim;
+        Runnable next;
+        long drawn;
     }
+
+    /** The colour waits for you to stop moving: it changes the whole screen, and that's not for while things slide. */
+    private static final int SETTLE_MS = 240, STEP_MS = 30;
 
     private static final WeakHashMap<Activity, Holder> HOLDERS = new WeakHashMap<>();
 
@@ -64,18 +69,24 @@ public final class Ambient {
     }
 
     /** Fade the background towards the main colour of this artwork. */
-    public static void tint(Context c, String imageUrl) {
+    public static void tint(Context c, final String imageUrl) {
         final Activity a = activity(c);
         if (a == null || imageUrl == null) return;
         final Holder h = HOLDERS.get(a);
         if (h == null || imageUrl.equals(h.url)) return;
         h.url = imageUrl;
-        ImageLoader.color(imageUrl, new ImageLoader.ColorCallback() {
-            public void color(int avg) {
-                if (a.isFinishing()) return;
-                animateTo(h, tone(avg));
+        if (h.next != null) Async.MAIN.removeCallbacks(h.next); // passed already: its picture needn't be looked at
+        h.next = new Runnable() {
+            public void run() {
+                ImageLoader.color(imageUrl, new ImageLoader.ColorCallback() {
+                    public void color(int avg) {
+                        if (a.isFinishing() || !imageUrl.equals(h.url)) return;
+                        animateTo(h, tone(avg));
+                    }
+                });
             }
-        });
+        };
+        Async.MAIN.postDelayed(h.next, SETTLE_MS);
     }
 
     /** Fade back to a fixed colour. */
@@ -97,6 +108,9 @@ public final class Ambient {
         h.anim.setStartDelay(delay);
         h.anim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             public void onAnimationUpdate(ValueAnimator v) {
+                long now = android.os.SystemClock.uptimeMillis();
+                if (now - h.drawn < STEP_MS && v.getAnimatedFraction() < 1f) return; // a slow fade: every other frame looks the same
+                h.drawn = now;
                 h.current = (Integer) v.getAnimatedValue();
                 h.g.setColor(h.current);
             }

@@ -66,7 +66,16 @@ final class Glass extends Drawable {
         r.set(b);
         e.set(r);
         e.inset(line / 2f, line / 2f);
-        float w = b.width(), h = b.height();
+        shaded = false;
+    }
+
+    private boolean shaded;
+
+    /** Its colours, worked out only if it's drawn in layers (most are covered by a picture, or a picture themselves). */
+    private void shade() {
+        if (shaded) return;
+        shaded = true;
+        float w = r.width(), h = r.height();
         if (w <= 0 || h <= 0) return;
         float dx = 0.643f, dy = 0.766f, len = (w * dx + h * dy) / 2f, cx = r.centerX(), cy = r.centerY(); // 140 degrees, corner to corner
         float[] at = {0f, 0.45f, 1f};
@@ -75,8 +84,8 @@ final class Glass extends Drawable {
     }
 
     /** Panes and buttons already drawn, by kind and size: from then on each is one picture, not two or three layers. */
-    private static final android.util.LruCache<String, android.graphics.Bitmap> DRAWN = new android.util.LruCache<String, android.graphics.Bitmap>(10 * 1024) {
-        @Override protected int sizeOf(String k, android.graphics.Bitmap b) { return Math.max(1, b.getByteCount() / 1024); }
+    private static final android.util.LruCache<Long, android.graphics.Bitmap> DRAWN = new android.util.LruCache<Long, android.graphics.Bitmap>(10 * 1024) {
+        @Override protected int sizeOf(Long k, android.graphics.Bitmap b) { return Math.max(1, b.getByteCount() / 1024); }
     };
     private static final int BIGGEST = 500_000; // pixels
     private final Paint whole = new Paint(Paint.FILTER_BITMAP_FLAG);
@@ -96,7 +105,7 @@ final class Glass extends Drawable {
         if (drawn != null) return drawn;
         int w = Math.round(r.width()), h = Math.round(r.height());
         if (kind == Kind.FOCUS || kind == Kind.RIM || w <= 0 || h <= 0 || w * h > BIGGEST) return null;
-        String k = kind.name() + Ui.DARK + w + "x" + h + "r" + radius;
+        Long k = (long) kind.ordinal() << 60 | (Ui.DARK ? 1L << 59 : 0) | (long) radius << 40 | (long) w << 20 | h;
         drawn = DRAWN.get(k);
         if (drawn == null && android.os.SystemClock.uptimeMillis() < moving) { // drawn in layers until it settles
             if (!waiting) {
@@ -137,6 +146,7 @@ final class Glass extends Drawable {
     }
 
     private void layers(Canvas c) {
+        shade();
         float rad = Math.min(radius, Math.min(r.width(), r.height()) / 2f);
         if (kind != Kind.RIM) {
             if (kind == Kind.SHEET) c.drawRoundRect(r, rad, rad, base);

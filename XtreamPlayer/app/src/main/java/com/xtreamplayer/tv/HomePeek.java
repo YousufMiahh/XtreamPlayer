@@ -1,8 +1,8 @@
 package com.xtreamplayer.tv;
 
-import android.animation.ValueAnimator;
 import android.app.Activity;
-import android.graphics.Rect;
+import android.graphics.Bitmap;
+import android.text.TextPaint;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
@@ -12,510 +12,534 @@ import android.widget.LinearLayout;
 import java.util.List;
 
 /**
- * Home, Netflix-style: the film or series card you're on widens straight away into a 16:9 picture
- * (its TMDB backdrop, with the title's logo over it, when there is one), then starts playing
- * (muted) inside the card as soon as it can. Moving on puts it back and widens the next one at
- * once. Settings → Film & Series Previews turns it off.
+ * Home, Netflix-style: one big 16:9 card stands over the first place of the row you're on, with the
+ * title's wide picture (TMDB's), its logo and its details, and starts playing (muted) once you've
+ * stopped on it. Along a row, the next title fades in while the row slides past behind it. Up or
+ * down, the page slides and the next row gets the big card. Settings → Film & Series Previews
+ * turns it off.
+ *
+ * Everything here moves by sliding and fading what's already laid out. What you've moved to is
+ * looked at once a frame, just before drawing, however many presses came in.
  */
 final class HomePeek {
-    private static final long WIDEN_AFTER_MS = 0, PLAY_AFTER_MS = 450; // play once you've stopped on it
+    private static final long PLAY_AFTER_MS = 450; // play once you've stopped on it
     private static final long FILM_START_MS = 5 * 60_000L, EPISODE_START_MS = 3 * 60_000L;
+    private static final int PAGE_MS = Ui.ANIM_MS + 60;
+    /** Presses closer together than this are a key being held. */
+    private static final long HELD_MS = 150;
+
+    /** The screen, with everything on Home in one tall piece that slides up and down in it. */
+    static final class Page extends FrameLayout {
+        final FrameLayout all, over;
+        final LinearLayout col;
+
+        Page(Activity a, LinearLayout col) {
+            super(a);
+            this.col = col;
+            all = new FrameLayout(a);
+            all.setClipChildren(false);
+            all.addView(col, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            over = new FrameLayout(a); // the big cards, over the rows
+            over.setClipChildren(false);
+            all.addView(over, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            addView(all, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+
+        @Override protected void measureChildWithMargins(View child, int w, int usedW, int h, int usedH) {
+            super.measureChildWithMargins(child, w, usedW, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED), 0);
+        }
+    }
 
     private final Activity a;
     private final Prefs prefs;
     private final XtreamApi api;
     private final Preview preview;
-    private final android.widget.ScrollView page;
+    private final Page page;
     private final View topBar;
-    private LinearLayout card;     // the one that's widened (or about to)
-    private int baseW;
-    private FrameLayout host;
-    /** Each card's own width animation and normal width: moving on quickly must shrink every one back. */
-    private final java.util.WeakHashMap<View, ValueAnimator> anims = new java.util.WeakHashMap<>();
-    private final java.util.WeakHashMap<View, Integer> normalW = new java.util.WeakHashMap<>();
     private boolean active = true;
 
-    HomePeek(Activity a, Prefs prefs, XtreamApi api, View root, android.widget.ScrollView page, View topBar) {
-        this.page = page;
-        this.topBar = topBar;
+    /** The row you're on, and the big card when it's over it. */
+    private Cards.SlotRow row;
+    private BigCard big;
+    private final java.util.ArrayList<BigCard> cards = new java.util.ArrayList<>();
+
+    HomePeek(Activity a, Prefs prefs, XtreamApi api, Page page, View topBar) {
         this.a = a;
         this.prefs = prefs;
         this.api = api;
-        FrameLayout dummy = new FrameLayout(a);
-        preview = new Preview(a, prefs, api, dummy, null);
+        this.page = page;
+        this.topBar = topBar;
+        preview = new Preview(a, prefs, api, new FrameLayout(a), null);
         preview.setPicture(Engine.PIC_FILL);
-        root.getViewTreeObserver().addOnGlobalFocusChangeListener(new ViewTreeObserver.OnGlobalFocusChangeListener() {
-            public void onGlobalFocusChanged(View old, View now) { focusMoved(now); }
+        page.getViewTreeObserver().addOnGlobalFocusChangeListener(new ViewTreeObserver.OnGlobalFocusChangeListener() {
+            public void onGlobalFocusChanged(View old, View now) { look(); }
+        });
+        if (prefs.homePreviews() != 0) Async.whenQuiet(new Runnable() { // ready for the first move down
+            public void run() {
+                if (HomePeek.this.a.isFinishing()) return;
+                while (count(Cards.Shape.HOME_POSTER) < 2) make(Cards.Shape.HOME_POSTER);
+            }
         });
     }
 
     void pause() {
         active = false;
-        collapse(false);
+        quiet();
+        dropSpent();
     }
 
     void resume() { active = true; }
 
-    /** Home is on screen: the card that already has the focus (just opened, or back from a film) widens too. */
+    /** Home is on screen (just opened, or back from a film): the card you're on plays again. */
     void wake() {
-        View f = a.getCurrentFocus();
-        if (active && card == null && f != null && f.getTag() instanceof Item) focusMoved(f);
+        if (!active) return;
+        look();
+        if (big != null && host == null && !over) playSoon();
     }
 
     void release() {
-        collapse(false);
+        active = false;
+        quiet();
+        dropSpent();
         preview.release();
+        for (Runnable r : new Runnable[]{rest, landing, describe, around, redress}) Async.MAIN.removeCallbacks(r);
+        wanted = java.util.Collections.emptySet();
     }
 
-    private final Runnable widen = new Runnable() {
-        public void run() {
-            if (card == null || !active || !card.hasFocus() && !card.isFocused()) return;
-            final View art = card.getChildAt(0);
-            ViewGroup.LayoutParams lp = art.getLayoutParams();
-            Integer known = normalW.get(card);
-            baseW = known != null ? known : lp.width; // not a width caught half way through shrinking
-            normalW.put(card, baseW);
-            int target = Math.round(lp.height * 16f / 9f);
-            if (target > baseW + 4) animateWidth(lp.width, target, card);
-            makeRoom(card);
-            follow(card);
-            dress(card);
-            Async.MAIN.postDelayed(play, PLAY_AFTER_MS);
-        }
-    };
+    // ------------------------------------------------------------ where you are
 
-    private final Runnable play = new Runnable() {
-        public void run() {
-            final LinearLayout c = card;
-            if (c == null || !active || !c.isFocused()) return;
-            final Item it = (Item) c.getTag();
-            if (Item.MOVIE.equals(it.type)) {
-                long pos = prefs.position(it);
-                start(c, it, pos > 0 ? pos : FILM_START_MS);
-            } else if (Item.EPISODE.equals(it.type)) {
-                long pos = prefs.position(it);
-                start(c, it, pos > 0 ? pos : EPISODE_START_MS);
-            } else if (Item.SERIES.equals(it.type)) {
-                // The episode you were on, or the first one
-                for (Item h : prefs.history(false)) {
-                    if (Item.EPISODE.equals(h.type) && it.id.equals(h.parentId)) {
-                        long pos = prefs.position(h);
-                        start(c, h, pos > 0 ? pos : EPISODE_START_MS);
-                        return;
-                    }
-                }
-                final Item probe = new Item(Item.EPISODE, "peek", it.name);
-                probe.parentId = it.id;
-                probe.parentName = it.name;
-                probe.parentIcon = it.icon;
-                probe.season = 1;
-                Async.run(new Async.Work<List<Item>>() {
-                    public List<Item> run() throws Exception { return Episodes.following(api, probe); }
-                }, new Async.Done<List<Item>>() {
-                    public void done(List<Item> eps, Exception e) {
-                        if (eps != null && !eps.isEmpty() && card == c && active && c.isFocused()) start(c, eps.get(0), EPISODE_START_MS);
-                    }
-                });
-            }
-        }
-    };
+    private boolean looking;
 
-    private void start(LinearLayout c, Item what, long fromMs) {
-        FrameLayout art = (FrameLayout) c.getChildAt(0);
-        host = new FrameLayout(a);
-        // over the artwork and backdrop, under the logo
-        int at = backdrop != null && backdrop.getParent() == art ? art.indexOfChild(backdrop) + 1 : 1;
-        art.addView(host, at, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        // The video sits above the artwork, see-through until it's ready
-        host.setAlpha(0.01f); // not quite 0: the video's surface is only made once it's drawn
-        preview.moveTo(host, null);
-        preview.setOnReady(new Runnable() {
-            public void run() {
-                if (host == null) return;
-                host.animate().alpha(1f).setStartDelay(250).setDuration(450).start();
-                showChips();
-            }
-        });
-        preview.setOnOver(new Runnable() { // finished, or the stream dropped: back to the picture, still on this card
-            public void run() {
-                hideChips();
-                if (host == null) return;
-                host.animate().cancel();
-                host.animate().alpha(0f).setStartDelay(0).setDuration(400).start();
-            }
-        });
-        preview.play(what, fromMs);
-    }
-
-    private void focusMoved(View now) {
-        if (now == card) return;
-        collapse(true);
-        stopScroll();
-        if (shownInfo != null && (now == null || Cards.infoBox(now) != shownInfo)) {
-            // Putting away the details of a row above pulls this one up: the scroll makes up for it
-            int[] was = new int[2], here = new int[2];
-            if (now != null) {
-                shownInfo.getLocationInWindow(was);
-                now.getLocationInWindow(here);
-                if (was[1] < here[1]) pulledUp = shownInfo.getHeight();
-            }
-            shownInfo.setVisibility(View.GONE);
-            shownInfo = null;
-        }
-        if (!active || now == null) return;
-        if (topBar.hasFocus()) { toTop(); return; }
-        reveal(now); // every row, channels too
-        if (!(now instanceof LinearLayout) || !(now.getTag() instanceof Item)) return;
-        Item it = (Item) now.getTag();
-        boolean film = Item.MOVIE.equals(it.type) || Item.SERIES.equals(it.type) || Item.EPISODE.equals(it.type);
-        if (prefs.homePreviews() == 0 || !film || !(((LinearLayout) now).getChildAt(0) instanceof FrameLayout)) {
-            follow((LinearLayout) now); // it doesn't widen, but it still shouldn't touch the side of the screen
-            return;
-        }
-        card = (LinearLayout) now;
-        Async.MAIN.post(widen); // straight away, like Netflix
-    }
-
-    private void collapse(boolean animate) {
-        Async.MAIN.removeCallbacks(widen);
-        Async.MAIN.removeCallbacks(play);
-        preview.stop();
-        preview.setOnReady(null);
-        preview.setOnOver(null);
-        hideChips();
-        if (host != null) {
-            final FrameLayout h = host;
-            host = null;
-            h.animate().cancel();
-            if (h.getParent() instanceof ViewGroup) ((ViewGroup) h.getParent()).removeView(h);
-        }
-        for (View v : new View[]{backdrop, logoLayer}) if (v != null && v.getParent() instanceof ViewGroup) ((ViewGroup) v.getParent()).removeView(v);
-        // the details under the row stay while you move along it (the next card's replace them);
-        // moving to another row or off the cards puts them away
-        if (shownInfo != null && !animate) { shownInfo.setVisibility(View.GONE); shownInfo = null; }
-        backdrop = null;
-        logoLayer = null;
-        if (card != null) {
-            View art = card.getChildAt(0);
-            View fresh = art.findViewWithTag("new");
-            if (fresh != null) fresh.setVisibility(View.VISIBLE);
-            int w = art.getLayoutParams().width;
-            ValueAnimator running = anims.remove(card);
-            if (running != null) running.cancel();
-            if (baseW > 0 && w != baseW) {
-                if (animate) animateWidth(w, baseW, card);
-                else setWidth(card, baseW);
-            }
-        }
-        card = null;
-        baseW = 0;
-    }
-
-    // ------------------------------------------------------------ backdrop + logo (TMDB)
-
-    private android.widget.ImageView backdrop;
-    private FrameLayout logoLayer;
-
-    /** The widened card's picture: TMDB's wide backdrop and the title's logo, faded in when they're here. */
-    private void dress(final LinearLayout c) {
-        final Item it = (Item) c.getTag();
-        if (it == null) return;
-        final FrameLayout art = (FrameLayout) c.getChildAt(0);
-        final boolean film = Item.MOVIE.equals(it.type);
-        View fresh = art.findViewWithTag("new");
-        if (fresh != null) fresh.setVisibility(View.INVISIBLE);
-        backdrop = new android.widget.ImageView(a);
-        backdrop.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
-        backdrop.setAlpha(0f);
-        art.addView(backdrop, 1, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        logoLayer = new FrameLayout(a);
-        logoLayer.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP,
-                new int[]{0xB3000000, 0x00000000}));
-        logoLayer.setAlpha(0f);
-        final android.widget.ImageView logo = new android.widget.ImageView(a);
-        logo.setAdjustViewBounds(true);
-        logo.setScaleType(android.widget.ImageView.ScaleType.FIT_START);
-        FrameLayout.LayoutParams llp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                android.view.Gravity.BOTTOM | android.view.Gravity.START);
-        int m = Ui.dp(a, 14);
-        llp.setMargins(m, m, m, m);
-        logoLayer.addView(logo, llp);
-        art.addView(logoLayer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        final android.widget.ImageView back = backdrop;
-        final FrameLayout layer = logoLayer;
-        Async.run(new Async.Work<Tmdb.Details>() {
-            public Tmdb.Details run() {
-                return card != c ? null : Tmdb.about(a, api, it); // moved on already: nothing to look up
-            }
-        }, new Async.Done<Tmdb.Details>() {
-            public void done(Tmdb.Details d, Exception e) {
-                if (card != c || backdrop != back) return;
-                if (d == null) { // not the last one's details
-                    LinearLayout box = Cards.infoBox(c);
-                    if (box != null) { box.removeAllViews(); box.setVisibility(View.GONE); }
-                    return;
-                }
-                int artH = art.getHeight();
-                logo.setMaxHeight(Math.max(1, Math.round(artH * 0.38f)));
-                logo.setMaxWidth(Math.max(1, Math.round(artH * 16f / 9f * 0.55f)));
-                show(d.backdrop, back, 780, 440, back);
-                show(d.logo, logo, 500, 200, layer);
-                showInfo(c, d, !film);
-            }
-        });
-    }
-
-    private LinearLayout shownInfo;
-
-    // "● Preview" and, when it's muted, a crossed-out speaker, over the card while it plays
-    private FrameLayout chips;
-
-    private void showChips() {
-        if (host == null || !(host.getParent() instanceof FrameLayout) || chips != null) return;
-        FrameLayout art = (FrameLayout) host.getParent();
-        chips = new FrameLayout(a);
-        int m = Ui.dp(a, 12);
-        android.widget.TextView t = Ui.medium(a, "", 12, Ui.W1);
-        android.text.SpannableString s = new android.text.SpannableString("●  Preview");
-        s.setSpan(new android.text.style.ForegroundColorSpan(0xFFFF4D5E), 0, 1, 0);
-        t.setText(s);
-        t.setTypeface(Ui.semibold());
-        t.setPadding(Ui.dp(a, 11), Ui.dp(a, 5), Ui.dp(a, 11), Ui.dp(a, 5));
-        t.setBackground(Ui.rounded(a, 0x80101224, 0, 20));
-        FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.TOP | android.view.Gravity.START);
-        tl.setMargins(m, m, 0, 0);
-        chips.addView(t, tl);
-        if (prefs.homePreviews() == 1) {
-            Icon mute = new Icon(a, Icon.Kind.MUTE, Ui.W1);
-            int p = Ui.dp(a, 7), size = Ui.dp(a, 32);
-            mute.setPadding(p, p, p, p);
-            mute.setBackground(Ui.rounded(a, 0x80101224, 0, 16));
-            FrameLayout.LayoutParams ml = new FrameLayout.LayoutParams(size, size, android.view.Gravity.TOP | android.view.Gravity.END);
-            ml.setMargins(0, m, m, 0);
-            chips.addView(mute, ml);
-        }
-        chips.setAlpha(0f);
-        art.addView(chips, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        chips.animate().alpha(1f).setStartDelay(500).setDuration(300).start();
-    }
-
-    private void hideChips() {
-        if (chips == null) return;
-        chips.animate().cancel();
-        if (chips.getParent() instanceof ViewGroup) ((ViewGroup) chips.getParent()).removeView(chips);
-        chips = null;
-    }
-
-    /** Under the row, like Netflix: "Series · Thriller · 2026 · 2 Seasons (15)" and the summary. */
-    private void showInfo(LinearLayout c, Tmdb.Details d, boolean series) {
-        LinearLayout box = Cards.infoBox(c);
-        if (box == null) return;
-        box.removeAllViews();
-        LinearLayout meta = new LinearLayout(a);
-        meta.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        android.widget.TextView line = Ui.oneLine(Ui.medium(a, d.line(series), 17, Ui.TEXT));
-        line.setTypeface(Ui.semibold());
-        meta.addView(line);
-        if (d.cert != null) {
-            android.widget.TextView badge = Cards.ratingBadge(a, d.cert);
-            int bs = Ui.dp(a, 26);
-            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(bs, bs);
-            bl.leftMargin = Ui.dp(a, 12);
-            meta.addView(badge, bl);
-        }
-        if (c.getTag() instanceof Item && NewEpisodes.has(prefs, (Item) c.getTag())) { // instead of on the card, where the logo goes
-            LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            nl.leftMargin = Ui.dp(a, 14);
-            meta.addView(Cards.newBadge(a, 13), nl);
-        }
-        box.addView(meta);
-        if (d.overview != null) {
-            android.widget.TextView sum = Ui.lines(Ui.text(a, d.overview, 17, Ui.TEXT), 3);
-            sum.setPadding(0, Ui.dp(a, 6), 0, 0);
-            sum.setLineSpacing(0, 1.15f);
-            box.addView(sum, new LinearLayout.LayoutParams(Ui.dp(a, 760), ViewGroup.LayoutParams.WRAP_CONTENT));
-        }
-        if (shownInfo != null && shownInfo != box) shownInfo.setVisibility(View.GONE);
-        shownInfo = box;
-        box.setAlpha(0f);
-        box.setVisibility(View.VISIBLE);
-        box.animate().alpha(1f).setDuration(220).start();
-        reveal(c); // only moves if they turned out taller than the room kept for them
-    }
-
-    // ------------------------------------------------------------ keeping the whole row on screen
-
-    /** Keeps room for the details as soon as you land on a card, so one scroll shows everything. */
-    private void makeRoom(LinearLayout c) {
-        LinearLayout box = Cards.infoBox(c);
-        if (box == null) return;
-        if (box.getVisibility() == View.GONE) {
-            box.removeAllViews();
-            box.setMinimumHeight(Ui.dp(a, 116)); // a line of facts and three of summary
-            box.setVisibility(View.INVISIBLE);
-            shownInfo = box;
-        }
-        reveal(c);
-    }
-
-    private ValueAnimator scrolling;
-    private int pulledUp;
-
-    private void stopScroll() {
-        if (scrolling != null) scrolling.cancel();
-        scrolling = null;
-        pulledUp = 0;
-    }
-
-    /** Scrolls Home, once and smoothly, so the row's title, its cards and the details under them all show. */
-    private void reveal(final View c) {
-        LinearLayout box = Cards.infoBox(c);
-        if (box == null) return;
-        final View shelf = (View) box.getParent();
-        beforeDraw(new Runnable() {
-            public void run() {
-                if (!c.isFocused()) return;
-                Rect r = new Rect(0, 0, shelf.getWidth(), shelf.getHeight());
-                page.offsetDescendantRectToMyCoords(shelf, r);
-                stopPageScroll();
-                if (pulledUp > 0) page.scrollTo(0, Math.max(0, page.getScrollY() - pulledUp));
-                pulledUp = 0;
-                // Like Netflix: the row you're on is always in the same place, at the top; the first one keeps the bar above it
-                int top = r.top < Ui.dp(a, 200) ? 0 : r.top - Ui.dp(a, 12);
-                slideTo(Math.max(0, Math.min(top, page.getChildAt(0).getHeight() - page.getHeight())));
-            }
-        });
-    }
-
-    /** The rows above changed height (another device added something): keep the card you're on in view. */
-    void keepInView() {
-        View f = a.getCurrentFocus();
-        if (f != null && !topBar.hasFocus()) reveal(f);
-    }
-
-    /**
-     * Along the row, like Netflix: the row slides so the card you're on is always in the first place,
-     * with a sliver of the one before it at the side of the screen. Worked out each frame from where
-     * things really are, as that card widens and the one before it shrinks.
-     */
-    private void follow(final LinearLayout c) {
-        if (!(c.getParent() instanceof View) || !(((View) c.getParent()).getParent() instanceof android.widget.HorizontalScrollView)) return;
-        final android.widget.HorizontalScrollView row = (android.widget.HorizontalScrollView) ((View) c.getParent()).getParent();
-        final long began = android.os.SystemClock.uptimeMillis();
-        final long ms = row.getTag() == null ? 1 : Ui.ANIM_MS + 60; // a row just rebuilt goes straight back to its place
-        final int m = Ui.dp(a, 64);
-        row.setTag(c); // the latest card wins; leaving the row part way lets it finish
-        row.smoothScrollBy(0, 0); // its own scroll stops here (twice: see stopPageScroll)
-        row.smoothScrollBy(0, 0);
-        final int from = row.getScrollX();
-        page.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
-            public boolean onPreDraw() {
-                long gone = android.os.SystemClock.uptimeMillis() - began;
-                boolean here = row.getTag() == c && row.isAttachedToWindow();
-                if (here) {
-                    int to = Math.max(0, c.getLeft() - m);
-                    row.scrollTo(Math.round(from + (to - from) * Ui.EASE.getInterpolation(Math.min(1f, gone / (float) ms))), 0);
-                }
-                if (!here || gone > (Ui.ANIM_MS + 60) * 1.3f) { // a little past the end, once the last widths are laid out
-                    page.getViewTreeObserver().removeOnPreDrawListener(this); // the page outlives its rows
-                } else row.postInvalidateOnAnimation();
-                return true;
-            }
-        });
-        row.invalidate();
-    }
-
-    /** On the top bar: all the way to the top, as Home first opened. */
-    private void toTop() {
-        beforeDraw(new Runnable() {
-            public void run() {
-                if (!topBar.hasFocus()) return;
-                stopPageScroll();
-                slideTo(0);
-            }
-        });
-    }
-
-    /** Runs once the rows are laid out, just before they're drawn. */
-    private void beforeDraw(final Runnable r) {
+    /** Looks at where you are once the rows are laid out, just before they're next drawn. Also when the rows have changed. */
+    void look() {
+        if (looking) return;
+        looking = true;
         page.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
             public boolean onPreDraw() {
                 page.getViewTreeObserver().removeOnPreDrawListener(this);
-                r.run();
-                return true;
+                looking = false;
+                int had = cards.size();
+                if (!a.isFinishing()) settle();
+                return cards.size() == had; // a new big card is laid out first
             }
         });
         page.invalidate();
     }
 
-    /**
-     * The page's own scroll (only as far as what has the focus) stops here. Twice: the first call may
-     * start a new (empty) scroll that would hold the page still; one straight after cancels it.
-     */
-    private void stopPageScroll() {
-        page.smoothScrollBy(0, 0);
-        page.smoothScrollBy(0, 0);
-    }
+    private long lastMove;
+    private boolean shown; // the first time, everything's simply there
 
-    private void slideTo(int to) {
-        if (scrolling != null) scrolling.cancel();
-        scrolling = null;
-        int from = page.getScrollY();
-        if (to == from) return;
-        ValueAnimator s = ValueAnimator.ofInt(from, to);
-        s.setDuration(Ui.ANIM_MS + 60);
-        s.setInterpolator(Ui.EASE);
-        s.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
-            public void onAnimationUpdate(ValueAnimator v) { page.scrollTo(0, (Integer) v.getAnimatedValue()); }
-        });
-        scrolling = s;
-        s.start();
-    }
-
-    /** Puts a picture in (now if it's already loaded) and fades `fade` in. */
-    private void show(final String url, final android.widget.ImageView into, int w, int h, final View fade) {
-        if (url == null) return;
-        android.graphics.Bitmap have = ImageLoader.cached(url);
-        if (have != null) {
-            into.setImageBitmap(have);
-            fade.animate().alpha(1f).setDuration(220).start();
+    private void settle() {
+        View f = a.getCurrentFocus();
+        Cards.SlotRow to = f != null && f.getParent() instanceof Cards.SlotRow ? (Cards.SlotRow) f.getParent() : null;
+        int at = to == null ? -1 : to.indexOfChild(f);
+        long now = android.os.SystemClock.uptimeMillis(), every = now - lastMove;
+        if (to == row && (to == null || at == to.at())) { // only the page around you can have changed
+            place(to == null);
             return;
         }
-        ImageLoader.prefetch(url, w, h, new Runnable() {
-            public void run() {
-                android.graphics.Bitmap bm = ImageLoader.cached(url);
-                if (bm == null || fade.getParent() == null) return;
-                into.setImageBitmap(bm);
-                fade.animate().alpha(1f).setDuration(260).start();
-            }
-        });
-    }
-
-    private void animateWidth(int from, int to, final LinearLayout target) {
-        final LinearLayout c = target != null ? target : card;
-        if (c == null) return;
-        ValueAnimator old = anims.remove(c);
-        if (old != null) old.cancel();
-        final ValueAnimator anim = ValueAnimator.ofInt(from, to);
-        anims.put(c, anim);
-        anim.setDuration(Ui.ANIM_MS + 60);
-        anim.setInterpolator(Ui.EASE);
-        anim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
-            public void onAnimationUpdate(ValueAnimator v) {
-                setWidth(c, (Integer) v.getAnimatedValue());
-            }
-        });
-        anim.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override public void onAnimationEnd(android.animation.Animator x) { if (anims.get(c) == anim) anims.remove(c); }
-        });
-        anim.start();
-    }
-
-    private static void setWidth(LinearLayout c, int w) {
-        for (int i = 0; i < c.getChildCount(); i++) {
-            ViewGroup.LayoutParams lp = c.getChildAt(i).getLayoutParams();
-            lp.width = w;
-            c.getChildAt(i).setLayoutParams(lp);
+        lastMove = now;
+        if (to == row) {
+            along(at, every < HELD_MS ? Math.max(40, every) : 0);
+            place(true);
+            return;
         }
+        Cards.SlotRow was = row;
+        BigCard had = big;
+        boolean gone = was != null && !was.isAttachedToWindow(); // the rows were made again
+        row = to;
+        if (to != null) to.slide(at, true, 0);
+        if (gone && had != null && to != null && to.big && to.shape() == had.shape && key(had.tile()).equals(key(to.chosen()))) { // on the same title: nothing to see
+            listen(had.tile(), false);
+            had.row = to;
+            to.open(true, true);
+            to.covered(true);
+            dress(0);
+            place(false);
+            settled();
+            return;
+        }
+        quiet();
+        for (Runnable r : new Runnable[]{rest, landing, describe}) Async.MAIN.removeCallbacks(r);
+        big = null;
+        if (had != null) {
+            listen(had.tile(), false);
+            had.describe(null, false, 0);
+            had.animate().cancel();
+            if (gone) had.setAlpha(0f);
+            else had.animate().alpha(0f).setDuration(BigCard.FADE_MS).setInterpolator(Ui.EASE).withEndAction(null).start();
+        }
+        if (was != null && !gone) { // its poster's back in its place, and the ones after it close up
+            was.covered(false);
+            was.open(false, false);
+        }
+        if (to != null && to.big) {
+            if (every < HELD_MS && shown) Async.MAIN.postDelayed(landing, 120); // rows going by: once you've stopped on one
+            else land();
+        }
+        place(shown && !gone);
+        if (to != null) shown = true;
+    }
+
+    private final Runnable landing = new Runnable() {
+        public void run() {
+            if (row == null || !row.big || big != null || !row.isAttachedToWindow()) return;
+            land();
+            place(true);
+        }
+    };
+
+    /** The big card comes in over the first place of this row, and the row makes room for it. */
+    private void land() {
+        if (row.chosen() == null) return;
+        final BigCard b = spare(row.shape());
+        final Cards.SlotRow r = row;
+        b.animate().cancel();
+        b.row = r;
+        b.detailsAt(r.getHeight() - r.getPaddingTop());
+        b.setTranslationY(yOf(r) + r.getPaddingTop() + Cards.shelfOf(r).getTranslationY()); // the shelf may be on its way somewhere
+        b.goesTo = Float.NaN;
+        b.describe(null, false, 0);
+        big = b;
+        dress(0);
+        r.open(true, !shown);
+        if (!shown) {
+            b.setAlpha(1f);
+            r.covered(true);
+        } else {
+            b.setAlpha(0f);
+            b.animate().alpha(1f).setDuration(BigCard.FADE_MS).setInterpolator(Ui.EASE).withEndAction(new Runnable() {
+                public void run() { if (big == b && row == r) r.covered(true); } // the poster it has come in over
+            }).start();
+        }
+        settled();
+    }
+
+    /** Another title in the same row: it fades in while the row slides by. */
+    private void along(int at, long every) {
+        quiet();
+        if (big == null) { // a channel, or the big card hasn't landed yet
+            row.slide(at, false, every);
+            if (row.big) { Async.MAIN.removeCallbacks(landing); Async.MAIN.postDelayed(landing, 120); }
+            return;
+        }
+        listen(big.tile(), false);
+        row.covered(true);
+        row.slide(at, false, every);
+        big.describe(null, false, 0); // the last one's details go at once
+        Async.MAIN.removeCallbacks(rest);
+        Async.MAIN.removeCallbacks(describe);
+        if (every > 0) { // held: it keeps up as well as it can, one whole fade at a time
+            if (!big.fading()) dress(BigCard.FADE_MS);
+            Async.MAIN.postDelayed(rest, 130);
+            return;
+        }
+        dress(BigCard.FADE_MS);
+        settled();
+    }
+
+    /** You've stopped after running along the row. */
+    private final Runnable rest = new Runnable() {
+        public void run() {
+            if (row == null || big == null) return;
+            dress(BigCard.FADE_MS);
+            settled();
+        }
+    };
+
+    /** On this title for now: its details next, then a preview, and the ones around it are got ready. */
+    private void settled() {
+        Cards.Tile t = row.chosen();
+        listen(t, true);
+        Async.MAIN.removeCallbacks(describe);
+        page.postOnAnimation(describe); // the frame after: the words take a moment to set out
+        java.util.Set<String> one = new java.util.HashSet<>(wanted);
+        one.add(key(t));
+        wanted = one;
+        ask(t.item(), true);
+        Async.MAIN.removeCallbacks(around);
+        Async.MAIN.postDelayed(around, 150);
+        over = false;
+        if (host == null) playSoon();
+    }
+
+    private void playSoon() {
+        Async.MAIN.removeCallbacks(play);
+        Async.MAIN.postDelayed(play, PLAY_AFTER_MS);
+    }
+
+    private static String key(Cards.Tile t) { return t == null || t.item() == null ? "" : t.item().key(); }
+
+    // ------------------------------------------------------------ up and down
+
+    /** Where this is on Home's one tall page, as laid out. */
+    private int yOf(View v) {
+        int y = 0;
+        for (Object p = v; p instanceof View && p != page.all; p = ((View) p).getParent()) y += ((View) p).getTop();
+        return y;
+    }
+
+    /** Where the page is, or is on its way to. */
+    private int pageAt;
+
+    /**
+     * Everything up and down the page: room under the row you're on for its details (the shelves
+     * after it stand lower), and the page slid so that row is always in the same place, at the top.
+     * The first one keeps the bar above it.
+     */
+    private void place(boolean move) {
+        int gap = row != null && row.big ? BigCard.detailsRoom(a) : 0, after = -1;
+        for (int g = 0; g < page.col.getChildCount(); g++) {
+            if (!(page.col.getChildAt(g) instanceof ViewGroup)) continue;
+            ViewGroup group = (ViewGroup) page.col.getChildAt(g);
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View shelf = group.getChildAt(i);
+                Cards.SlotRow r = Cards.rowOf(shelf);
+                if (r == null) continue;
+                if (after >= 0) after++;
+                int want = after > 0 ? gap : 0;
+                if (r.shift != want) {
+                    r.shift = want;
+                    slideTo(shelf, want, move && yOf(shelf) < pageAt + 2 * page.getHeight()); // not the ones a long way down
+                    for (BigCard b : cards) if (b.row == r && b != big) slideTo(b, b.goesTo = yOf(r) + r.getPaddingTop() + want, move); // as it fades
+                }
+                if (r == row) after = 0;
+            }
+        }
+        if (big != null) {
+            float y = yOf(row) + row.getPaddingTop() + row.shift;
+            if (big.goesTo != y) slideTo(big, big.goesTo = y, move);
+        }
+        int to = pageAt;
+        if (row != null) {
+            int top = yOf(Cards.shelfOf(row));
+            to = top < Ui.dp(a, 200) ? 0 : top - Ui.dp(a, 12);
+            to = Math.max(0, Math.min(to, page.col.getHeight() + gap - page.getHeight()));
+        } else if (topBar.hasFocus()) to = 0;
+        if (to != pageAt) slideTo(page.all, -(pageAt = to), move);
+    }
+
+    private static void slideTo(View v, float y, boolean move) {
+        if (v.getTranslationY() == y && !move) return;
+        v.animate().translationY(y).setDuration(move ? PAGE_MS : 0).setInterpolator(Ui.EASE).start();
+        if (!move) v.setTranslationY(y); // now, not in the next frame
+    }
+
+    // ------------------------------------------------------------ the big cards
+
+    /** One that isn't in use: there are two of each shape, so one can go as the other comes. */
+    private BigCard spare(Cards.Shape shape) {
+        BigCard best = null;
+        for (BigCard b : cards) if (b.shape == shape && (best == null || b.getAlpha() < best.getAlpha())) best = b;
+        return best == null || best.getAlpha() > 0 && count(shape) < 2 ? make(shape) : best;
+    }
+
+    private int count(Cards.Shape shape) {
+        int n = 0;
+        for (BigCard b : cards) if (b.shape == shape) n++;
+        return n;
+    }
+
+    private BigCard make(Cards.Shape shape) {
+        BigCard b = new BigCard(a, shape);
+        b.setAlpha(0f);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.leftMargin = Ui.dp(a, 64);
+        page.over.addView(b, lp);
+        cards.add(b);
+        return b;
+    }
+
+    /** The chosen card's own picture stands in until its wide one is here: if that comes in late, it's shown. */
+    private void listen(Cards.Tile t, boolean on) { if (t != null) t.arrived = on ? redress : null; }
+
+    private String dressed = "";
+    private Bitmap wide, logo;
+
+    /** The title you're on, in the big card: as much of it as there is so far. */
+    private void dress(int ms) {
+        Cards.Tile t = row == null ? null : row.chosen();
+        if (big == null || t == null) return;
+        String k = key(t);
+        if (!k.equals(dressed)) { dressed = k; wide = logo = null; }
+        Tmdb.Details d = looks.get(k);
+        if (d != null) {
+            Bitmap b = ImageLoader.cached(d.backdrop), l = ImageLoader.cached(d.logo);
+            if (b != null) wide = b;
+            if (l != null) logo = l;
+        }
+        big.show(t, wide, logo, ms);
+    }
+
+    /** More of it has come: after the fade that's going on, if there is one. */
+    private final Runnable redress = new Runnable() {
+        public void run() {
+            Async.MAIN.removeCallbacks(this);
+            if (big == null || row == null || row.chosen() == null || big.tile() != row.chosen()) return;
+            if (big.fading()) Async.MAIN.postDelayed(this, 30); else dress(220);
+        }
+    };
+
+    private final Runnable describe = new Runnable() {
+        public void run() { describe(90); }
+    };
+
+    private void describe(int ms) {
+        Cards.Tile t = row == null ? null : row.chosen();
+        if (big == null || t == null || big.tile() != t || t.item() == null) return;
+        big.describe(looks.get(key(t)), !Item.MOVIE.equals(t.item().type), ms);
+    }
+
+    // ------------------------------------------------------------ pictures and details (TMDB), ahead of time
+
+    private final android.util.LruCache<String, Tmdb.Details> looks = new android.util.LruCache<>(300);
+    /** The titles worth looking up now: the one you're on and those a press away. Any others still waiting are dropped. */
+    private volatile java.util.Set<String> wanted = java.util.Collections.emptySet();
+    private final java.util.HashSet<String> asking = new java.util.HashSet<>();
+    private static final java.util.concurrent.ExecutorService AHEAD = java.util.concurrent.Executors.newSingleThreadExecutor(Async.behind("ahead"));
+
+    private final Runnable around = new Runnable() {
+        public void run() {
+            if (row == null || big == null) return;
+            java.util.List<Item> next = new java.util.ArrayList<>();
+            for (int by : new int[]{0, 1, -1, 2}) next.add(row.item(row.at() + by));
+            for (int step : new int[]{1, -1}) {
+                Cards.SlotRow r = Cards.beside(row, step);
+                if (r != null && r.big) next.add(r.item(r.at()));
+            }
+            java.util.Set<String> keys = new java.util.HashSet<>();
+            for (Item it : next) if (it != null) keys.add(it.key());
+            wanted = keys;
+            for (int i = 1; i < next.size(); i++) if (next.get(i) != null) ask(next.get(i), false);
+        }
+    };
+
+    private void ask(final Item it, final boolean now) {
+        if (it == null) return;
+        final String k = it.key();
+        Tmdb.Details have = looks.get(k);
+        if (have != null) { fetch(k, have); return; }
+        if (!asking.add(k + now)) return;
+        final TextPaint style = big == null ? null : big.summaryPaint();
+        Async.Work<Tmdb.Details> work = new Async.Work<Tmdb.Details>() {
+            public Tmdb.Details run() {
+                if (!wanted.contains(k)) return null; // moved on already: nothing to look up
+                Tmdb.Details d = Tmdb.about(a, api, it);
+                if (d != null && d.overview != null && style != null) { // the letters are measured here, so setting the words out later is quick
+                    new android.text.StaticLayout(d.overview, style, Ui.dp(a, 760), android.text.Layout.Alignment.ALIGN_NORMAL, 1.15f, 0, false);
+                }
+                return d;
+            }
+        };
+        Async.Done<Tmdb.Details> done = new Async.Done<Tmdb.Details>() {
+            public void done(Tmdb.Details d, Exception e) {
+                asking.remove(k + now);
+                if (d == null || a.isFinishing()) return;
+                looks.put(k, d);
+                fetch(k, d);
+                if (row != null && k.equals(key(row.chosen())) && big != null && big.tile() == row.chosen()) describe(220);
+            }
+        };
+        if (now) Async.run(work, done); else Async.runOn(AHEAD, work, done);
+    }
+
+    private void fetch(String k, Tmdb.Details d) {
+        picture(k, d.backdrop, 780, 440);
+        picture(k, d.logo, 500, 200);
+    }
+
+    private void picture(final String k, final String url, int w, int h) {
+        if (url == null) return;
+        if (ImageLoader.cached(url) == null) ImageLoader.prefetch(url, w, h, new Runnable() { public void run() { came(k, url); } });
+        else came(k, url);
+    }
+
+    private void came(String k, String url) {
+        if (row != null && k.equals(key(row.chosen()))) { redress.run(); return; }
+        Bitmap b = ImageLoader.cached(url);
+        if (b != null && wanted.contains(k)) b.prepareToDraw(); // handed to the graphics chip before it's needed
+    }
+
+    // ------------------------------------------------------------ the preview
+
+    private FrameLayout host, spent;
+    private boolean over; // it has played to its end: once is enough
+
+    private final Runnable play = new Runnable() {
+        public void run() {
+            final Cards.Tile t = row == null ? null : row.chosen();
+            if (t == null || big == null || !active || !t.isFocused()) return;
+            final Item it = t.item();
+            if (Item.MOVIE.equals(it.type) || Item.EPISODE.equals(it.type)) {
+                long pos = prefs.position(it);
+                start(t, it, pos > 0 ? pos : Item.MOVIE.equals(it.type) ? FILM_START_MS : EPISODE_START_MS);
+                return;
+            }
+            if (!Item.SERIES.equals(it.type)) return;
+            Async.run(new Async.Work<Item>() { // the episode you were on, or the first one
+                public Item run() throws Exception {
+                    for (Item h : prefs.history(false)) if (Item.EPISODE.equals(h.type) && it.id.equals(h.parentId)) return h;
+                    Item probe = new Item(Item.EPISODE, "peek", it.name);
+                    probe.parentId = it.id;
+                    probe.parentName = it.name;
+                    probe.parentIcon = it.icon;
+                    probe.season = 1;
+                    List<Item> eps = Episodes.following(api, probe);
+                    return eps == null || eps.isEmpty() ? null : eps.get(0);
+                }
+            }, new Async.Done<Item>() {
+                public void done(Item ep, Exception e) {
+                    if (ep == null || row == null || row.chosen() != t || big == null || !active || !t.isFocused()) return;
+                    long pos = prefs.position(ep);
+                    start(t, ep, pos > 0 ? pos : EPISODE_START_MS);
+                }
+            });
+        }
+    };
+
+    private void start(Cards.Tile t, Item what, long fromMs) {
+        if (host != null || big.tile() != t) return;
+        dropSpent();
+        final BigCard b = big;
+        final FrameLayout h = host = new FrameLayout(a);
+        h.setAlpha(0.01f); // not quite 0: the video's surface is only made once it's drawn
+        b.addVideo(h);
+        preview.moveTo(h, null);
+        preview.setOnReady(new Runnable() {
+            public void run() {
+                if (host != h) return;
+                h.animate().alpha(1f).setStartDelay(250).setDuration(450).start();
+                b.chips(true, prefs.homePreviews() == 1);
+            }
+        });
+        preview.setOnOver(new Runnable() { // finished, or the stream dropped: back to the picture, still on this card
+            public void run() {
+                over = true;
+                b.chips(false, false);
+                if (host != h) return;
+                h.animate().cancel();
+                h.animate().alpha(0f).setStartDelay(0).setDuration(400).start();
+            }
+        });
+        preview.play(what, fromMs);
+    }
+
+    /** No preview from here on: its picture goes at once, and the title's own is there underneath. */
+    private void quiet() {
+        Async.MAIN.removeCallbacks(play);
+        if (host == null) return;
+        preview.setOnReady(null);
+        preview.setOnOver(null);
+        preview.stop();
+        host.animate().cancel();
+        host.setAlpha(0f);
+        spent = host; // taken out later: doing that lays the page out again, and you're moving
+        host = null;
+        for (BigCard b : cards) b.chips(false, false);
+    }
+
+    private void dropSpent() {
+        if (spent != null && spent.getParent() instanceof ViewGroup) ((ViewGroup) spent.getParent()).removeView(spent);
+        spent = null;
     }
 }

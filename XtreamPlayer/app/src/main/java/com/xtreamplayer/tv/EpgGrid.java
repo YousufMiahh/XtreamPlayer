@@ -198,9 +198,15 @@ public class EpgGrid extends View {
             animateScroll();
             requestListings();
         }
-        highlight();
+        long now = android.os.SystemClock.uptimeMillis(), since = now - lastRow;
+        lastRow = now;
+        removeCallbacks(settled);
+        if (since > 150) highlight(); else postDelayed(settled, 120); // key held: what's on, once the channels stop going by
         invalidate();
     }
+
+    private long lastRow;
+    private final Runnable settled = new Runnable() { public void run() { highlight(); } };
 
     private void animateScroll() {
         if (scrollAnim != null) scrollAnim.cancel();
@@ -210,11 +216,46 @@ public class EpgGrid extends View {
         scrollAnim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             public void onAnimationUpdate(ValueAnimator v) {
                 topOffset = (Float) v.getAnimatedValue();
+                moving = v.getAnimatedFraction() < 1f;
                 invalidate();
             }
         });
+        moving = true;
         scrollAnim.start();
     }
+
+    /** Scrolling: logos that aren't here yet aren't asked for until it stops, so the rows passed never are. */
+    private boolean moving;
+
+    /** Names cut to fit, kept: working that out again for every programme in every frame is what scrolling spent its time on. */
+    private static final class Fit { float room; boolean bold; CharSequence words; }
+    private final java.util.HashMap<Object, Fit> fits = new java.util.HashMap<>();
+
+    private CharSequence fit(Object of, String words, float room, boolean bold) {
+        Fit f = fits.get(of);
+        if (f != null && f.room == room && f.bold == bold) return f.words;
+        if (f == null) {
+            if (fits.size() > 800) fits.clear();
+            fits.put(of, f = new Fit());
+        }
+        f.room = room;
+        f.bold = bold;
+        return f.words = TextUtils.ellipsize(words, text, room, TextUtils.TruncateAt.END);
+    }
+
+    /** Times as shown, kept for the same reason. */
+    private final android.util.LongSparseArray<String> times = new android.util.LongSparseArray<>();
+
+    private String time(long t) {
+        String s = times.get(t);
+        if (s != null) return s;
+        if (times.size() > 200) times.clear();
+        times.put(t, s = hm.format(new Date(t * 1000L)));
+        return s;
+    }
+
+    private long minute = -1;
+    private String clock;
 
     private void requestListings() {
         if (listener == null || channels.isEmpty()) return;
@@ -260,11 +301,15 @@ public class EpgGrid extends View {
 
         // Header: date/time on the left, half-hour marks across
         small.setColor(Ui.TEXT2);
-        c.drawText(day.format(new Date(now * 1000L)) + "   " + hm.format(new Date(now * 1000L)),
+        if (now / 60 != minute) {
+            minute = now / 60;
+            clock = day.format(new Date(now * 1000L)) + "   " + hm.format(new Date(now * 1000L));
+        }
+        c.drawText(clock,
                 Ui.dp(getContext(), 12), headerH * 0.62f, small);
         for (long t = windowStart; t < windowStart + windowLength(); t += HALF_HOUR) {
             float x = gridX + (t - windowStart) * perSec;
-            c.drawText(hm.format(new Date(t * 1000L)), x + Ui.dp(getContext(), 8), headerH * 0.62f, small);
+            c.drawText(time(t), x + Ui.dp(getContext(), 8), headerH * 0.62f, small);
             line.setColor(Ui.SURFACE_HI);
             c.drawLine(x, headerH * 0.78f, x, headerH, line);
         }
@@ -295,13 +340,13 @@ public class EpgGrid extends View {
                 r.set(tx + (lw - dw) / 2, y + (rowH - dh) / 2, tx + (lw + dw) / 2, y + (rowH + dh) / 2);
                 src.set(0, 0, logo.getWidth(), logo.getHeight());
                 c.drawBitmap(logo, src, r, null);
-            } else if (ch.icon != null) {
+            } else if (ch.icon != null && !moving) {
                 ImageLoader.prefetch(getContext(), ch.icon, ch, 144, 88, new Runnable() { public void run() { invalidate(); } });
             }
             tx += lw + Ui.dp(getContext(), 12);
             text.setColor(Ui.TEXT);
             text.setTypeface(selRow ? Ui.semibold() : Ui.medium());
-            CharSequence name = TextUtils.ellipsize(ch.name, text, chanW - tx - Ui.dp(getContext(), 10), TextUtils.TruncateAt.END);
+            CharSequence name = fit(ch, ch.name, chanW - tx - Ui.dp(getContext(), 10), selRow);
             c.drawText(name, 0, name.length(), tx, y + rowH / 2f + text.getTextSize() / 3, text);
 
             // programmes
@@ -328,7 +373,7 @@ public class EpgGrid extends View {
                 if (avail < Ui.dp(getContext(), 20)) continue;
                 text.setColor(hl ? Ui.ON_FOCUS : Ui.TEXT);
                 text.setTypeface(hl ? Ui.semibold() : Ui.medium());
-                CharSequence t = TextUtils.ellipsize(p.title == null ? "" : p.title, text, avail, TextUtils.TruncateAt.END);
+                CharSequence t = fit(p, p.title == null ? "" : p.title, avail, hl);
                 c.drawText(t, 0, t.length(), r.left + Ui.dp(getContext(), 12), y + rowH / 2f + text.getTextSize() / 3, text);
             }
         }
@@ -348,6 +393,7 @@ public class EpgGrid extends View {
     @Override
     protected void onFocusChanged(boolean gain, int dir, Rect prev) {
         super.onFocusChanged(gain, dir, prev);
+        if (!gain) removeCallbacks(settled);
         invalidate();
     }
 }

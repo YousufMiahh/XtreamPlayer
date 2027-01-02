@@ -45,7 +45,7 @@ public final class Cards {
             case CHANNEL: w = Ui.dp(c, 220); h = Ui.dp(c, 124); break;
             default: w = Ui.dp(c, 300); h = Ui.dp(c, 169); break;
         }
-        final LinearLayout card = new LinearLayout(c);
+        final Tile card = new Tile(c);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setFocusable(true);
         card.setClipChildren(false);
@@ -54,7 +54,7 @@ public final class Cards {
         Glass pane = new Glass(c, Glass.Kind.PANE, 14);
         art.setBackground(pane);
         art.setClipToOutline(true);
-        ImageView img = new Picture(c, shape == Shape.CHANNEL ? null : pane);
+        final Picture img = new Picture(c, shape == Shape.CHANNEL ? null : pane);
         if (shape == Shape.CHANNEL) {
             img.setScaleType(ImageView.ScaleType.FIT_CENTER);
             int p = Ui.dp(c, 22);
@@ -77,6 +77,10 @@ public final class Cards {
             art.addView(progressBar(c, progress), bp);
         }
         card.addView(art, new LinearLayout.LayoutParams(w, h));
+        card.img = img;
+        card.name = title;
+        card.sub = subtitle;
+        card.progress = progress;
         final FrameLayout artF = art;
         final String imageF = image;
         ImageLoader.load(img, image, what, poster(shape) ? 360 : 480, poster(shape) ? 540 : 270, ph);
@@ -84,29 +88,66 @@ public final class Cards {
         final TextView t = Ui.oneLine(Ui.medium(c, title, 16, Ui.TEXT2));
         t.setPadding(Ui.dp(c, 2), Ui.dp(c, 12), 0, 0);
         card.addView(t, new LinearLayout.LayoutParams(w, ViewGroup.LayoutParams.WRAP_CONTENT));
-        final TextView s = Ui.oneLine(Ui.text(c, subtitle == null ? "" : subtitle, 14, Ui.TEXT3));
-        s.setPadding(Ui.dp(c, 2), Ui.dp(c, 4), 0, 0);
-        if (subtitle != null && !subtitle.isEmpty()) card.addView(s, new LinearLayout.LayoutParams(w, ViewGroup.LayoutParams.WRAP_CONTENT));
+        final TextView s = subtitle == null || subtitle.isEmpty() ? null : Ui.oneLine(Ui.text(c, subtitle, 14, Ui.TEXT3));
+        if (s != null) {
+            s.setPadding(Ui.dp(c, 2), Ui.dp(c, 4), 0, 0);
+            card.addView(s, new LinearLayout.LayoutParams(w, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
 
         card.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             public void onFocusChange(View v, boolean has) {
-                Ui.animateFocus(v, has, v.getContext() instanceof HomeActivity ? 1f : 1.08f); // Home: they widen instead
-                artF.setForeground(has ? Ui.outline(v.getContext(), 14) : null);
                 if (has) Ambient.tint(v.getContext(), imageF);
+                if (card.big) return; // Home: the big card is what shows where you are (see HomePeek)
+                if (!(v.getContext() instanceof HomeActivity)) Ui.animateFocus(v, has, 1.08f);
+                artF.setForeground(has ? Ui.outline(v.getContext(), 14) : null);
                 t.setTextColor(has ? Ui.TEXT : Ui.TEXT2);
-                s.setTextColor(has ? Ui.TEXT2 : Ui.TEXT3);
+                if (s != null) s.setTextColor(has ? Ui.TEXT2 : Ui.TEXT3);
             }
         });
         return card;
     }
 
+    /** A card, and what Home's big card needs to know to stand in for it. */
+    static final class Tile extends LinearLayout {
+        Picture img;
+        String name, sub;
+        float progress;
+        boolean watched, fresh;
+        /** On Home: the big card covers this one while you're on it. */
+        boolean big;
+        /** Told when the picture comes in (only the one you're on is listened to). */
+        Runnable arrived;
+
+        Tile(Context c) { super(c); }
+
+        Item item() { return getTag() instanceof Item ? (Item) getTag() : null; }
+
+        /** The artwork as it is now, or null if it hasn't come yet. */
+        android.graphics.Bitmap picture() {
+            android.graphics.drawable.Drawable d = img.getDrawable();
+            return d instanceof android.graphics.drawable.BitmapDrawable ? ((android.graphics.drawable.BitmapDrawable) d).getBitmap() : null;
+        }
+
+        /** Fades are drawn straight onto the screen, not by way of a picture of the card first. */
+        @Override public boolean hasOverlappingRendering() { return false; }
+    }
+
     /** Artwork that fills its card: the glass behind it isn't drawn once it's in (it couldn't be seen). */
     static final class Picture extends ImageView {
         private final Glass behind;
+        private boolean changing;
         Picture(Context c, Glass behind) { super(c); this.behind = behind; }
+        /** Its place is always a set size, so a picture coming in needn't lay the whole screen out again. */
+        @Override public void requestLayout() { if (!changing || getWidth() == 0) super.requestLayout(); }
         @Override public void setImageDrawable(android.graphics.drawable.Drawable d) {
+            changing = true;
             super.setImageDrawable(d);
+            changing = false;
             if (behind != null) behind.setCovered(d != null && d.getOpacity() == android.graphics.PixelFormat.OPAQUE);
+            if (d != null && getParent() != null && getParent().getParent() instanceof Tile) {
+                Tile t = (Tile) getParent().getParent();
+                if (t.arrived != null) t.arrived.run();
+            }
         }
     }
 
@@ -133,6 +174,7 @@ public final class Cards {
     /** On a poster: at the foot of it, like Netflix. On a wide card, where the progress line is there: in the corner. */
     static void markNew(LinearLayout card, boolean wide) {
         if (!(card.getChildAt(0) instanceof FrameLayout)) return;
+        if (card instanceof Tile) ((Tile) card).fresh = true;
         Context c = card.getContext();
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 wide ? Gravity.TOP | Gravity.START : Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
@@ -143,6 +185,7 @@ public final class Cards {
 
     static void markWatched(LinearLayout card) {
         if (!(card.getChildAt(0) instanceof FrameLayout)) return;
+        if (card instanceof Tile) ((Tile) card).watched = true;
         Context c = card.getContext();
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Ui.dp(c, 28), Ui.dp(c, 28), Gravity.TOP | Gravity.END);
         lp.topMargin = lp.rightMargin = Ui.dp(c, 10);
@@ -256,34 +299,27 @@ public final class Cards {
         h.setPadding(Ui.dp(c, 64), Ui.dp(c, 18), 0, Ui.dp(c, 6));
         box.addView(h);
 
+        if (c instanceof HomeActivity) { // it slides as one piece (see SlotRow), so there's nothing to scroll
+            SlotRow row = new SlotRow(c);
+            row.setPadding(Ui.dp(c, 64), Ui.dp(c, 22), 0, Ui.dp(c, 22));
+            row.hold(items, shape, prefs, pick, menu);
+            box.addView(new Stage(c, row));
+            return box;
+        }
         HorizontalScrollView sv = new HorizontalScrollView(c);
         sv.setHorizontalScrollBarEnabled(false);
         sv.setClipChildren(false);
         sv.setClipToPadding(false);
         sv.setFillViewport(false);
-        boolean home = c instanceof HomeActivity;
-        LinearLayout row = home ? new SlotRow(c) : new LinearLayout(c);
+        LinearLayout row = new LinearLayout(c);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setClipChildren(false);
         row.setClipToPadding(false);
         int vp = Ui.dp(c, 22), end = Ui.dp(c, 64);
-        if (home) { // room for the last card to come to the first place too
-            int w = shape == Shape.HOME_POSTER ? 196 : shape == Shape.CHANNEL ? 220 : 300;
-            end = Math.max(end, c.getResources().getDisplayMetrics().widthPixels - Ui.dp(c, 64) - Ui.dp(c, w));
-        }
         row.setPadding(Ui.dp(c, 64), vp, end, vp);
-        if (home) ((SlotRow) row).hold(items, shape, prefs, pick, menu);
-        else fillShelf(row, items, shape, prefs, pick, menu);
+        fillShelf(row, items, shape, prefs, pick, menu);
         sv.addView(row);
         box.addView(sv);
-        // Home: what the card you're on is (filled in and shown by HomePeek), like Netflix
-        LinearLayout info = new LinearLayout(c);
-        info.setOrientation(LinearLayout.VERTICAL);
-        info.setTag("info");
-        info.setPadding(Ui.dp(c, 64), 0, Ui.dp(c, 64), Ui.dp(c, 8));
-        info.setClipToPadding(false);
-        info.setVisibility(View.GONE);
-        box.addView(info, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return box;
     }
 
@@ -318,14 +354,44 @@ public final class Cards {
         }
     }
 
+    /** Holds a row on Home: as wide as the screen, with the row itself as wide as it likes. */
+    private static final class Stage extends FrameLayout {
+        Stage(Context c, SlotRow row) {
+            super(c);
+            setClipChildren(false);
+            setClipToPadding(false);
+            addView(row, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+
+        @Override protected void measureChildWithMargins(View child, int w, int usedW, int h, int usedH) {
+            child.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+        }
+    }
+
     /**
-     * A row on Home. The card you're on is always in the first place, so moving up or down goes to
-     * the card in the first place of that row, whatever the widths of the cards.
+     * A row on Home, Netflix's way. The card you're on is always in the first place, where the big
+     * card (see BigCard) covers it: it's hidden, and the ones after it stand further along to make
+     * room. Moving along slides the whole row by one place, as one piece; only the card you've left
+     * and the one you're on change, both out of sight under the big card. Nothing is laid out again.
      * Its cards are only made as they're needed: a screenful to start with, then a few ahead of
      * wherever you are along it.
      */
     static final class SlotRow extends LinearLayout {
-        private View last;
+        /** Quick at once, then easing off. */
+        static final android.view.animation.Interpolator SLIDE = new android.view.animation.DecelerateInterpolator(2f);
+        static final int SLIDE_MS = 260, OUT_MS = 50, IN_MS = 90;
+        /**
+         * While a key is held: an even pace for the first third (until the next press comes), then
+         * slowing down, so the row runs along at one speed and glides to a stop.
+         */
+        private static final android.view.animation.Interpolator RUN = new android.view.animation.Interpolator() {
+            public float getInterpolation(float t) {
+                if (t < 1f / 3f) return t * 1.5f;
+                float left = (1f - t) * 1.5f;
+                return 1f - 0.5f * left * left;
+            }
+        };
+
         private java.util.List<Item> items = java.util.Collections.emptyList();
         private int made, screenful;
         private Shape shape;
@@ -333,7 +399,24 @@ public final class Cards {
         private OnPick pick;
         private OnMenu menu;
 
-        SlotRow(Context c) { super(c); }
+        /** The one in the first place, one place's width, and how much wider the big card is than a poster. */
+        private int at, pitch, extra;
+        /** The cards here have the big card over them (films and series, with previews on). */
+        boolean big;
+        /** How far the cards after the chosen one have made room: 0 not at all, 1 as far as they go. */
+        private float open;
+        private boolean covered;
+        private android.animation.ValueAnimator opening;
+        /** How far down the page its shelf has moved, or is on its way to, for the details of the row above. */
+        int shift;
+
+        SlotRow(Context c) {
+            super(c);
+            setOrientation(HORIZONTAL);
+            setBaselineAligned(false);
+            setClipChildren(false);
+            setClipToPadding(false);
+        }
 
         void hold(List<Item> all, Shape shape, Prefs prefs, OnPick pick, OnMenu menu) {
             items = new java.util.ArrayList<>(all);
@@ -342,7 +425,12 @@ public final class Cards {
             int w = shape == Shape.HOME_POSTER ? 196 : shape == Shape.CHANNEL ? 220 : 300, h = shape == Shape.HOME_POSTER ? 294 : shape == Shape.CHANNEL ? 124 : 169;
             screenful = c.getResources().getDisplayMetrics().widthPixels / Ui.dp(c, w + 18) + 2;
             setMinimumHeight(Ui.dp(c, h + (shape == Shape.LANDSCAPE ? 54 : 32)) + getPaddingTop() + getPaddingBottom()); // about what it will be
+            pitch = Ui.dp(c, w) + Ui.dp(c, 18);
+            big = shape != Shape.CHANNEL && prefs.homePreviews() != 0;
+            extra = big ? BigCard.width(c, shape) - Ui.dp(c, w) : 0;
         }
+
+        Shape shape() { return shape; }
 
         /** The first screenful is there. */
         boolean started() { return made >= Math.min(screenful, items.size()); }
@@ -355,42 +443,163 @@ public final class Cards {
             n = Math.min(n, items.size());
             if (n <= made) return;
             List<Item> next = items.subList(made, n);
+            int from = made;
             made = n;
             fillShelf(this, next, shape, prefs, pick, menu);
+            for (int i = from; i < getChildCount(); i++) {
+                ((Tile) getChildAt(i)).big = big;
+                if (i > at) getChildAt(i).setTranslationX(extra * open);
+            }
         }
 
         private final Runnable ahead = new Runnable() {
             public void run() {
-                int want = Math.min(items.size(), indexOfChild(last) + 1 + screenful);
+                int want = Math.min(items.size(), at + 1 + screenful);
                 if (made >= want) return;
-                more(2);
-                postDelayed(this, 16);
+                more(1);
+                postDelayed(this, Async.busy() ? 32 : 16);
             }
         };
 
-        @Override public void requestChildFocus(View child, View focused) {
-            last = child;
-            super.requestChildFocus(child, focused);
-            int at = indexOfChild(child);
-            if (made < at + 3) upTo(at + 3); // never at the end of what's there, however quickly you move
-            removeCallbacks(ahead);
-            post(ahead);
+        Tile chosen() { return tile(at); }
+
+        Tile tile(int i) { return i >= 0 && i < getChildCount() ? (Tile) getChildAt(i) : null; }
+
+        /** What's at this place, made or not. */
+        Item item(int i) { return i >= 0 && i < items.size() ? items.get(i) : null; }
+
+        int at() { return at; }
+
+        // ------------------------------------------------------------ moving
+
+        /**
+         * This one comes to the first place.
+         * @param every while a key is held: how long between presses; otherwise 0
+         */
+        void slide(int to, boolean now, long every) {
+            int was = at;
+            at = to;
+            // The cards between the two change sides. They're under the big card, or still going under it.
+            if (extra > 0) for (int i = Math.min(was, to); i <= Math.max(was, to); i++) if (i != to) getChildAt(i).setTranslationX(i > to ? extra * open : 0);
+            if (covered && was != to) {
+                cover(getChildAt(was), false, now);
+                cover(getChildAt(to), true, now);
+            }
+            animate().cancel();
+            float x = -pitch * (float) to;
+            if (now) { setTranslationX(x); return; }
+            if (x == getTranslationX()) return;
+            animate().translationX(x).setDuration(every > 0 ? 3 * every : SLIDE_MS).setInterpolator(every > 0 ? RUN : SLIDE).start();
         }
 
-        @Override public void addFocusables(java.util.ArrayList<View> views, int direction, int mode) {
-            if ((direction == View.FOCUS_UP || direction == View.FOCUS_DOWN) && !hasFocus() && getChildCount() > 0) {
-                (last != null && last.getParent() == this ? last : getChildAt(0)).addFocusables(views, direction, mode);
-                return;
-            }
-            super.addFocusables(views, direction, mode);
+        /** Under the big card (gone almost at once), or an ordinary poster again. */
+        private void cover(View card, boolean on, boolean now) {
+            card.animate().cancel();
+            if (now) card.setAlpha(on ? 0f : 1f);
+            else card.animate().alpha(on ? 0f : 1f).setStartDelay(on ? 0 : 40).setDuration(on ? OUT_MS : IN_MS).start();
         }
+
+        /** The big card is over the chosen one: hide it. Or it's about to go: show it again. */
+        void covered(boolean on) {
+            if (covered == on) return;
+            covered = on;
+            View card = getChildAt(at);
+            if (card != null) cover(card, on, true);
+        }
+
+        /** Makes room for the big card, or closes up again. */
+        void open(boolean on, boolean now) {
+            float to = on ? 1f : 0f;
+            if (opening != null) opening.cancel();
+            opening = null;
+            if (open == to) return;
+            if (now || extra == 0) { spread(to, true); return; }
+            opening = android.animation.ValueAnimator.ofFloat(open, to);
+            opening.setDuration(SLIDE_MS);
+            opening.setInterpolator(SLIDE);
+            opening.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+                public void onAnimationUpdate(android.animation.ValueAnimator v) { spread((Float) v.getAnimatedValue(), v.getAnimatedFraction() >= 1f); }
+            });
+            opening.start();
+        }
+
+        /** @param all the ones off the side of the screen too, not only those you can see */
+        private void spread(float f, boolean all) {
+            open = f;
+            int end = all ? getChildCount() : Math.min(getChildCount(), at + 1 + screenful);
+            for (int i = at + 1; i < end; i++) getChildAt(i).setTranslationX(extra * f);
+        }
+
+        // ------------------------------------------------------------ the remote
+
+        @Override public void requestChildFocus(View child, View focused) {
+            super.requestChildFocus(child, focused);
+            int i = indexOfChild(child);
+            if (made < i + 3) upTo(i + 3); // never at the end of what's there, however quickly you move
+            removeCallbacks(ahead);
+            postDelayed(ahead, 16);
+        }
+
+        /**
+         * Left and right: the next card. Up and down: the next row, on the card in its first place,
+         * whatever the widths of the cards. (Android's own way is to measure up every card on the page.)
+         */
+        @Override public View focusSearch(View from, int direction) {
+            int i = indexOfChild(from);
+            if (direction == View.FOCUS_LEFT || direction == View.FOCUS_RIGHT) {
+                View next = getChildAt(direction == View.FOCUS_LEFT ? i - 1 : i + 1);
+                return next != null ? next : from;
+            }
+            if (direction == View.FOCUS_DOWN || direction == View.FOCUS_UP) {
+                SlotRow row = beside(this, direction == View.FOCUS_DOWN ? 1 : -1);
+                if (row != null) return row.chosen();
+                if (direction == View.FOCUS_DOWN) return from;
+            }
+            return super.focusSearch(from, direction);
+        }
+
+        /** From outside (the top bar), only the one in the first place can be gone to. */
+        @Override public void addFocusables(java.util.ArrayList<View> views, int direction, int mode) {
+            if (hasFocus() || direction == View.FOCUS_FORWARD || direction == View.FOCUS_BACKWARD) super.addFocusables(views, direction, mode);
+            else if (chosen() != null && (direction == View.FOCUS_UP || direction == View.FOCUS_DOWN)) chosen().addFocusables(views, direction, mode);
+        }
+    }
+
+    /** The row on Home above (-1) or below (1) this one, or null. */
+    static SlotRow beside(SlotRow row, int step) {
+        View shelf = shelfOf(row);
+        if (shelf == null || !(shelf.getParent() instanceof ViewGroup)) return null;
+        ViewGroup group = (ViewGroup) shelf.getParent();
+        SlotRow r = next(group, group.indexOfChild(shelf) + step, step);
+        if (r != null || !(group.getParent() instanceof ViewGroup)) return r;
+        ViewGroup page = (ViewGroup) group.getParent(); // your own rows are one group, the rest another
+        for (int i = page.indexOfChild(group) + step; i >= 0 && i < page.getChildCount(); i += step) {
+            if (!(page.getChildAt(i) instanceof ViewGroup)) continue;
+            ViewGroup g = (ViewGroup) page.getChildAt(i);
+            r = next(g, step > 0 ? 0 : g.getChildCount() - 1, step);
+            if (r != null) return r;
+        }
+        return null;
+    }
+
+    private static SlotRow next(ViewGroup group, int from, int step) {
+        for (int i = from; i >= 0 && i < group.getChildCount(); i += step) {
+            SlotRow r = rowOf(group.getChildAt(i));
+            if (r != null && r.getChildCount() == 0) r.start(); // not got to yet
+            if (r != null && r.getChildCount() > 0) return r;
+        }
+        return null;
     }
 
     /** The row of cards in one of Home's shelves. */
     static SlotRow rowOf(View shelf) {
-        View sv = shelf instanceof ViewGroup ? ((ViewGroup) shelf).getChildAt(1) : null;
-        View row = sv instanceof HorizontalScrollView ? ((ViewGroup) sv).getChildAt(0) : null;
-        return row instanceof SlotRow ? (SlotRow) row : null;
+        View stage = shelf instanceof ViewGroup ? ((ViewGroup) shelf).getChildAt(1) : null;
+        return stage instanceof Stage ? (SlotRow) ((ViewGroup) stage).getChildAt(0) : null;
+    }
+
+    /** The shelf a row is in. */
+    static View shelfOf(SlotRow row) {
+        return row.getParent() instanceof Stage && row.getParent().getParent() instanceof View ? (View) row.getParent().getParent() : null;
     }
 
     /** Makes sure a row's cards are there as far as this one (if it's in the row), and at least this many. */
@@ -399,15 +608,6 @@ public final class Cards {
         SlotRow r = (SlotRow) row;
         for (int i = 0; key != null && i < r.items.size(); i++) if (r.items.get(i).key().equals(key)) { atLeast = Math.max(atLeast, i + 1); break; }
         r.upTo(Math.max(atLeast, r.screenful));
-    }
-
-    /** The details area under a card's shelf (see shelf()), or null. */
-    static LinearLayout infoBox(View card) {
-        Object box = card; // up three: the row, its scroller, the shelf (the window's root isn't a View)
-        for (int i = 0; i < 3; i++) box = box instanceof View ? ((View) box).getParent() : null;
-        if (!(box instanceof LinearLayout)) return null;
-        View info = ((LinearLayout) box).findViewWithTag("info");
-        return info instanceof LinearLayout ? (LinearLayout) info : null;
     }
 
     /** The UK age rating as a round badge in the BBFC's colours ("15" pink, "18" red…). */

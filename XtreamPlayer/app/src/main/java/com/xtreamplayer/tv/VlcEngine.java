@@ -41,7 +41,7 @@ public class VlcEngine implements Engine {
                         l.onBuffering(e.getBuffering() < 100f);
                         break;
                     case MediaPlayer.Event.Playing:
-                        markStarting(false); // VLC got going without crashing
+                        if (!ops.isShutdown()) ops.execute(new Runnable() { public void run() { if (!released) markStarting(false); } }); // VLC got going without crashing
                         prefs.raw().edit().putInt("vlc_crashes", 0).apply();
                         l.onBuffering(false);
                         if (!ready && !waitForPicture) {
@@ -115,7 +115,10 @@ public class VlcEngine implements Engine {
         mp.setVideoScale(scale);
     }
 
-    /** Remembered across a crash: see App. Written synchronously so it survives a native crash. */
+    /**
+     * Remembered across a crash: see App. Written synchronously so it survives a native crash, but never
+     * on the screen thread: the settings file can take a Fire TV Stick a while to write.
+     */
     private void markStarting(boolean on) {
         prefs.raw().edit().putBoolean("vlc_in_flight", on).commit();
     }
@@ -123,7 +126,6 @@ public class VlcEngine implements Engine {
     public void load(String url, long startMs) {
         ready = false;
         attach();
-        markStarting(true);
         final Media m = new Media(vlc, Uri.parse(url));
         m.setHWDecoderEnabled(true, false);
         m.addOption(":http-user-agent=" + prefs.userAgent());
@@ -144,6 +146,7 @@ public class VlcEngine implements Engine {
                     m.release();
                     return;
                 }
+                markStarting(true); // on the device before VLC starts
                 mp.setMedia(m); // stops the previous channel, which can take a moment
                 m.release();
                 mp.play();
@@ -266,13 +269,13 @@ public class VlcEngine implements Engine {
     public void release() {
         if (released) return;
         released = true;
-        markStarting(false);
         try {
             if (attached) mp.detachViews(); // views must be let go of on the screen thread
         } catch (Throwable ignored) {
         }
         ops.execute(new Runnable() {
             public void run() {
+                markStarting(false);
                 try {
                     mp.stop();
                     mp.release(); // the shared LibVLC stays alive for the next channel

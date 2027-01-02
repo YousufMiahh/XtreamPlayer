@@ -69,9 +69,9 @@ public final class Adapters {
 
     /** A row in a list: optional number and logo, title, subtitle, trailing text. */
     public static class RowCell extends LinearLayout implements Hot {
-        final TextView num, title, sub, trail;
+        final TextView num, sub, trail; // num and logo only if it has them
+        final Ui.Label title;
         final ImageView logo;
-        final FrameLayout logoBox;
         private boolean hot, active;
         /** The list draws a gliding highlight behind the rows, so the row itself stays clear. */
         boolean glide;
@@ -82,24 +82,27 @@ public final class Adapters {
             setGravity(Gravity.CENTER_VERTICAL);
             int p = Ui.dp(c, 14);
             setPadding(p + Ui.dp(c, 4), p, p + Ui.dp(c, 4), p);
-            num = Ui.medium(c, "", 16, Ui.TEXT2);
-            num.setMinWidth(Ui.dp(c, 44));
-            if (withNumber) addView(num);
-            logoBox = new FrameLayout(c);
-            logoBox.setBackground(Ui.glass(c, 8));
-            logo = new ImageView(c);
-            logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            int lp = Ui.dp(c, 5);
-            logo.setPadding(lp, lp, lp, lp);
-            logoBox.addView(logo, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            num = withNumber ? Ui.medium(c, "", 16, Ui.TEXT2) : null;
+            if (withNumber) {
+                num.setMinWidth(Ui.dp(c, 44));
+                addView(num);
+            }
+            logo = withLogo ? new Cards.Picture(c, null) : null;
             if (withLogo) {
+                FrameLayout logoBox = new FrameLayout(c);
+                logoBox.setBackground(Ui.glass(c, 8));
+                logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                int lp = Ui.dp(c, 5);
+                logo.setPadding(lp, lp, lp, lp);
+                logoBox.addView(logo, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
                 LayoutParams llp = new LayoutParams(Ui.dp(c, 72), Ui.dp(c, 44));
                 llp.rightMargin = Ui.dp(c, 16);
                 addView(logoBox, llp);
             }
             LinearLayout col = new LinearLayout(c);
             col.setOrientation(VERTICAL);
-            title = Ui.oneLine(Ui.medium(c, "", 19, Ui.TEXT));
+            title = Ui.label(c, 19, Ui.TEXT, Ui.medium());
+            Ui.oneLine(title);
             sub = Ui.oneLine(Ui.text(c, "", 14, Ui.TEXT2));
             sub.setPadding(0, Ui.dp(c, 4), 0, 0);
             col.addView(title);
@@ -116,13 +119,13 @@ public final class Adapters {
 
         /** @param what the channel, so a logo can be found if the provider's won't load */
         public void bind(String n, String icon, String t, String s, String tr, Item what) {
-            num.setText(n == null ? "" : n);
+            if (num != null) num.setText(n == null ? "" : n);
             title.setText(t == null ? "" : t);
             sub.setText(s == null ? "" : s);
             sub.setVisibility(s == null || s.isEmpty() ? GONE : VISIBLE);
             trail.setText(tr == null ? "" : tr);
             trail.setVisibility(tr == null || tr.isEmpty() ? GONE : VISIBLE);
-            if (logoBox.getParent() != null) ImageLoader.load(logo, icon, what, 144, 88);
+            if (logo != null) ImageLoader.load(logo, icon, what, 144, 88);
         }
 
         /** Whether the active row (the playing channel) keeps a soft background; categories don't. */
@@ -158,10 +161,10 @@ public final class Adapters {
             else if (active && activeBg) setBackground(Ui.tile(c, 15));
             else setBackground(null);
             title.setTextColor(hot ? Ui.ON_FOCUS : Ui.TEXT);
-            title.setTypeface(hot || active ? Ui.semibold() : Ui.medium());
+            title.weight(hot || active ? Ui.semibold() : Ui.medium());
             int second = hot ? Ui.ON_FOCUS2 : Ui.TEXT2;
             sub.setTextColor(second);
-            num.setTextColor(second);
+            if (num != null) num.setTextColor(second);
             trail.setTextColor(hot ? Ui.ON_FOCUS : Ui.TEXT2);
         }
     }
@@ -170,7 +173,8 @@ public final class Adapters {
     public static class PosterCell extends LinearLayout implements Hot {
         final ImageView img;
         final FrameLayout frame;
-        final TextView title;
+        final Ui.Label title;
+        private android.graphics.drawable.Drawable ring;
         TextView badge;
 
         private final TextView fresh;
@@ -203,7 +207,7 @@ public final class Adapters {
             FrameLayout.LayoutParams nlp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
             nlp.bottomMargin = Ui.dp(c, 10);
             frame.addView(fresh, nlp);
-            title = Ui.text(c, "", 15, Ui.TEXT2);
+            title = Ui.label(c, 15, Ui.TEXT2, Ui.regular());
             Ui.lines(title, 2);
             title.setGravity(Gravity.CENTER_HORIZONTAL);
             title.setPadding(0, Ui.dp(c, 10), 0, 0);
@@ -215,9 +219,10 @@ public final class Adapters {
         public void setHot(boolean h, boolean animate) {
             if (h == hot) return;
             hot = h;
-            frame.setForeground(h ? Ui.outline(getContext(), 12) : null);
+            if (ring == null) ring = Ui.outline(getContext(), 12);
+            frame.setForeground(h ? ring : null);
             title.setTextColor(h ? Ui.TEXT : Ui.TEXT2);
-            title.setTypeface(h ? Ui.semibold() : Ui.regular());
+            title.weight(h ? Ui.semibold() : Ui.regular());
             float s = h ? 1.09f : 1f;
             if (animate) {
                 Ui.animateFocus(this, h, 1.09f);

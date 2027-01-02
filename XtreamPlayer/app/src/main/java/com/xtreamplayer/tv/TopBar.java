@@ -80,8 +80,11 @@ public final class TopBar {
         @Override protected void onDraw(android.graphics.Canvas c) {
             if (w <= 0) return;
             int l = Math.round(x) - getLeft(), t = top - getTop();
-            d.setBounds(l, t, l + Math.round(w), t + h);
+            d.setBounds(0, 0, Math.round(w), h); // moved, not remade
+            c.save();
+            c.translate(l, t);
             d.draw(c);
+            c.restore();
         }
     }
 

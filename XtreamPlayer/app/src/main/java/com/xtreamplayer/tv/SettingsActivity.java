@@ -68,6 +68,7 @@ public class SettingsActivity extends Screen {
             int next = 1;
             public void run() {
                 if (isFinishing() || next >= side.getChildCount()) return;
+                if (Async.busy()) { Async.MAIN.postDelayed(this, 200); return; } // not while you're moving about
                 fill(next++);
                 Async.MAIN.postDelayed(this, 60);
             }
@@ -114,8 +115,9 @@ public class SettingsActivity extends Screen {
     private void open(int at) {
         fill(at);
         if (at == openAt) return;
+        int was = openAt;
         openAt = at;
-        for (int i = 0; i < side.getChildCount(); i++) {
+        for (int i : was < 0 ? new int[]{at} : new int[]{was, at}) { // only the two that change
             TextView t = (TextView) side.getChildAt(i);
             t.setBackground(Ui.pill(this, i == at ? Ui.tile(this, 15) : null, 15));
             t.setTypeface(i == at ? Ui.semibold() : Ui.medium());

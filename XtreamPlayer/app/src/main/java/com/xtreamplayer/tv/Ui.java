@@ -186,7 +186,7 @@ public final class Ui {
     }
 
     public static TextView text(Context c, String s, float sp, int color) {
-        init(c);
+        if (regular == null) init(c); // each screen has done this already: not again for every word on it
         TextView t = new TextView(c);
         t.setText(s);
         t.setTextSize(TypedValue.COMPLEX_UNIT_PX, sp(c, sp));
@@ -195,6 +195,61 @@ public final class Ui {
         t.setIncludeFontPadding(false);
         t.setLineSpacing(0, 1.15f);
         return t;
+    }
+
+    /** Words that turn bolder when you're on them, without the whole list being laid out again each time. */
+    static final class Label extends TextView {
+        private boolean quiet;
+
+        Label(Context c) { super(c); }
+
+        @Override public void requestLayout() { if (!quiet) super.requestLayout(); }
+
+        void weight(Typeface f) {
+            if (f == getTypeface()) return;
+            int w = getWidth(), h = getHeight();
+            if (w == 0 || isLayoutRequested()) { setTypeface(f); return; } // about to be laid out anyway
+            quiet = true;
+            setTypeface(f);
+            forceLayout();
+            measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+            quiet = false;
+            if (getMeasuredHeight() != h) requestLayout(); // it takes another line like this
+            else layout(getLeft(), getTop(), getRight(), getBottom());
+        }
+    }
+
+    static Label label(Context c, float sp, int color, Typeface f) {
+        Label t = new Label(c);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, sp(c, sp));
+        t.setTextColor(color);
+        t.setTypeface(f);
+        t.setIncludeFontPadding(false);
+        t.setLineSpacing(0, 1.15f);
+        return t;
+    }
+
+    /**
+     * What Android's own text box, lists and spinner are drawn with is read from files the first time one is made.
+     * Done ahead, away from the screen, that isn't part of opening the first section.
+     */
+    static void warm(Context c) {
+        final android.content.res.Resources.Theme theme = c.getTheme();
+        new Thread(new Runnable() {
+            public void run() {
+                android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+                int[] styles = {android.R.attr.editTextStyle, android.R.attr.listViewStyle, android.R.attr.gridViewStyle,
+                        android.R.attr.progressBarStyle, android.R.attr.buttonStyle};
+                int[] parts = {android.R.attr.background, android.R.attr.textCursorDrawable, android.R.attr.textSelectHandle,
+                        android.R.attr.textSelectHandleLeft, android.R.attr.textSelectHandleRight, android.R.attr.listSelector,
+                        android.R.attr.divider, android.R.attr.indeterminateDrawable};
+                for (int s : styles) for (int p : parts) try { // one at a time: an array of them has to be in order
+                    android.content.res.TypedArray t = theme.obtainStyledAttributes(null, new int[]{p}, s, 0);
+                    t.getDrawable(0);
+                    t.recycle();
+                } catch (Throwable none) { /* not one of its parts on this Android */ }
+            }
+        }, "warm").start();
     }
 
     public static TextView medium(Context c, String s, float sp, int color) {
@@ -224,7 +279,7 @@ public final class Ui {
 
     /** tvOS button: translucent pill, white with dark text when focused, lifts slightly. */
     public static Button button(Context c, String s) {
-        init(c);
+        if (regular == null) init(c);
         Button b = new Button(c);
         b.setText(s);
         b.setAllCaps(false);
@@ -244,7 +299,7 @@ public final class Ui {
     }
 
     public static EditText input(Context c, String hint, int inputType) {
-        init(c);
+        if (regular == null) init(c);
         EditText e = new EditText(c);
         e.setHint(hint);
         e.setInputType(inputType);

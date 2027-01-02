@@ -378,7 +378,7 @@ public class SearchActivity extends Screen implements TopBar.Reselect {
         Async.MAIN.postDelayed(new Runnable() {
             public void run() {
                 if (isFinishing() || t != token || box.getParent() == null) return;
-                int to = Math.min(hits.size(), from + (grid ? (Integer) box.getTag() : 4));
+                int to = Math.min(hits.size(), from + (grid ? (Integer) box.getTag() : Async.busy() ? 2 : 4));
                 if (grid) Cards.fillGrid(box, hits.subList(from, to), shape, prefs, pick, menu);
                 else Cards.fillShelf((LinearLayout) ((ViewGroup) box.getChildAt(1)).getChildAt(0), hits.subList(from, to), shape, prefs, pick, menu);
                 more(box, grid, hits, to, shape, pick, menu, t, 30);

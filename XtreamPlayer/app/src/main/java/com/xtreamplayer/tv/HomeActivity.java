@@ -40,10 +40,6 @@ public class HomeActivity extends Screen {
 
         FrameLayout root = new FrameLayout(this);
         Ambient.install(this, Ambient.HOME);
-        ScrollView scroll = new ScrollView(this);
-        scroll.setVerticalScrollBarEnabled(false);
-        scroll.setClipChildren(false);
-        scroll.setSmoothScrollingEnabled(true);
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setClipChildren(false);
@@ -65,10 +61,11 @@ public class HomeActivity extends Screen {
         empty.setPadding(0, Ui.dp(this, 80), 0, 0);
         col.addView(empty, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        scroll.addView(col);
-        root.addView(scroll, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        HomePeek.Page page = new HomePeek.Page(this, col); // slides up and down in one piece, as the rows do sideways
+        big = page.over;
+        root.addView(page, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
-        peek = new HomePeek(this, prefs, api, root, scroll, topBar);
+        peek = new HomePeek(this, prefs, api, page, topBar);
         root.getViewTreeObserver().addOnGlobalFocusChangeListener(new android.view.ViewTreeObserver.OnGlobalFocusChangeListener() {
             public void onGlobalFocusChanged(View old, View now) {
                 fillRows();
@@ -78,6 +75,7 @@ public class HomeActivity extends Screen {
         });
 
         buildLocalRows();
+        Async.whenQuiet(new Runnable() { public void run() { if (!isFinishing()) Ui.warm(HomeActivity.this); } });
         startLibrary();
         showCrashNotice();
         focusFirstCard();
@@ -106,7 +104,22 @@ public class HomeActivity extends Screen {
         }, 3000);
     }
 
-    private View topBar;
+    private View topBar, big;
+
+    /** ▼ from the top bar: the first row, on the card in its first place. */
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent e) {
+        if (e.getAction() == android.view.KeyEvent.ACTION_DOWN && e.getKeyCode() == android.view.KeyEvent.KEYCODE_DPAD_DOWN && TopBar.tabFocused(this)) {
+            java.util.List<Cards.SlotRow> l = allRows();
+            if (!l.isEmpty()) {
+                Async.keyPressed();
+                l.get(0).start();
+                if (l.get(0).chosen() != null) l.get(0).chosen().requestFocus();
+                return true;
+            }
+        }
+        return super.dispatchKeyEvent(e);
+    }
     private HomePeek peek;
 
     /** However Home comes up, something is always highlighted. */
@@ -228,7 +241,7 @@ public class HomeActivity extends Screen {
             if (inLocal || getCurrentFocus() == null) focusFirstCard();
         }
         resumedOnce = true;
-        TopBar.onHomeResumed(this, localRows, remoteRows, empty);
+        TopBar.onHomeResumed(this, localRows, remoteRows, empty, big);
         Sync.addListener(synced);
     }
 
@@ -237,7 +250,7 @@ public class HomeActivity extends Screen {
         public void changed() {
             if (isFinishing()) return;
             refreshKeepingPlace(getCurrentFocus());
-            if (peek != null) peek.keepInView();
+            if (peek != null) peek.look();
         }
     };
 
@@ -444,6 +457,7 @@ public class HomeActivity extends Screen {
         if (prefs.homeShows("fav_series")) add(localRows, "Favourite Series", prefs.favs(Item.SERIES), Cards.Shape.POSTER);
         startRows();
         updateEmpty();
+        if (peek != null) peek.look();
     }
 
     private void buildRemoteRows() {
@@ -465,6 +479,7 @@ public class HomeActivity extends Screen {
         if (newSeries != null && prefs.homeShows("new_series")) add(remoteRows, "Recently Added Series", newSeries, Cards.Shape.POSTER);
         startRows();
         updateEmpty();
+        if (peek != null) peek.look();
     }
 
     /** Hold OK on a "Because you watched" card: this title's options, or stop basing rows on that one. */
@@ -623,8 +638,7 @@ public class HomeActivity extends Screen {
     }
 
     private View firstFocusable(View v) {
-        // A row's scroller can take the focus too, but nothing shows when it does: the card inside it is what's wanted
-        if (v.isFocusable() && v.getVisibility() == View.VISIBLE && !(v instanceof android.widget.HorizontalScrollView)) return v;
+        if (v.isFocusable() && v.getVisibility() == View.VISIBLE) return v;
         if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;
             for (int i = 0; i < g.getChildCount(); i++) {

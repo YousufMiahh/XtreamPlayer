@@ -22,12 +22,16 @@ jobs:
       - name: Check for code too new for old sticks, and build
         working-directory: XtreamPlayer
         env: { KEYSTORE_PASSWORD: unused }
-        run: gradle lintDebug assembleDebug --no-daemon 2>&1 | tail -40
+        run: |
+          # a smoothness run: what writes down how it went goes into both apps' debug builds (see watch/Watch.java)
+          if [ -f ../tools/tvshots/PERF ]; then mkdir -p app/src/debug/java; cp ../tools/tvshots/watch/Watch.java app/src/debug/java/; cp ../tools/tvshots/watch/AndroidManifest.xml app/src/debug/; fi
+          gradle lintDebug assembleDebug --no-daemon 2>&1 | tail -40
       - name: The app as it was, to compare with (only for a smoothness run)
         run: |
           [ -f tools/tvshots/PERF ] || exit 0
           cp XtreamPlayer/app/build/outputs/apk/debug/app-debug.apk /tmp/new.apk
           git fetch -q --depth=1 origin "$(cat tools/tvshots/PERF)"; git worktree add -q /tmp/old FETCH_HEAD
+          cp -r XtreamPlayer/app/src/debug /tmp/old/XtreamPlayer/app/src/
           cd /tmp/old/XtreamPlayer && KEYSTORE_PASSWORD=unused gradle assembleDebug --no-daemon 2>&1 | tail -5
           cp app/build/outputs/apk/debug/app-debug.apk /tmp/old.apk
       - uses: actions/setup-node@v4
