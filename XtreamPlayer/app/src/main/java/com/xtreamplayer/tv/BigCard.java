@@ -96,10 +96,10 @@ final class BigCard extends FrameLayout {
     private int line(TextView t, int y) {
         t.setText("Ag");
         t.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
-        t.setText("");
         LayoutParams lp = new LayoutParams(w, t.getMeasuredHeight());
         lp.topMargin = y;
         addView(t, lp);
+        t.setText(""); // only now: words can't be changed once measured without a place to be
         return t.getMeasuredHeight();
     }
 
